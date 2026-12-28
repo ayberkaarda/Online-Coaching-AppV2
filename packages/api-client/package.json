@@ -15,6 +15,7 @@
     "./api/types": "./src/api/types.ts",
     "./api/ai": "./src/api/ai.ts",
     "./api/workout-session": "./src/api/workout-session.ts",
+    "./api/push-token": "./src/api/push-token.ts",
     "./query/keys": "./src/query/keys.ts",
     "./query/queryClient": "./src/query/queryClient.ts",
     "./query/security-event": "./src/query/security-event.ts",
@@ -27,6 +28,7 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "@repo/domain": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/types": "workspace:*",
     "@supabase/supabase-js": "^2.121.0",

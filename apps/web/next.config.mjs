@@ -103,7 +103,7 @@ const nextConfig = {
   // listelenerek TS/JSX derlemesine dahil edilir. Listeye eklenmeyen bir paket ham TS
   // sözdizimiyle bundle'a girer ve build "Unexpected token" ile düşer (ÖLÇÜLDÜ: commit 4'te
   // @repo/types için).
-  transpilePackages: ['@repo/types', '@repo/api-client', '@repo/logger'],
+  transpilePackages: ['@repo/types', '@repo/api-client', '@repo/domain', '@repo/logger'],
   async headers() {
     return [
       {

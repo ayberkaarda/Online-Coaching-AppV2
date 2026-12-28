@@ -178,7 +178,14 @@ export default function WorkoutSessionScreen() {
   function selectFreeExercise() {
     const trimmed = freeExerciseName.trim()
     if (trimmed.length === 0) return
-    setSelectedExercise({ planExerciseId: null, name: trimmed, sets: 0, reps: 0, videoUrl: null })
+    setSelectedExercise({
+      planExerciseId: null,
+      name: trimmed,
+      sets: 0,
+      reps: 0,
+      weightKg: null,
+      videoUrl: null,
+    })
   }
 
   /**

@@ -306,6 +306,9 @@ importers:
 
   packages/api-client:
     dependencies:
+      '@repo/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@repo/logger':
         specifier: workspace:*
         version: link:../logger

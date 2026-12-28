@@ -193,6 +193,41 @@ export type Database = {
           },
         ]
       }
+      device_push_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          platform: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_push_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercises: {
         Row: {
           body_part: string | null
@@ -787,6 +822,57 @@ export type Database = {
           },
         ]
       }
+      progression_decisions: {
+        Row: {
+          client_id: string
+          decided_at: string
+          decided_by: string | null
+          decision: string
+          evidence_at: string
+          exercise_name: string
+          from_weight_kg: number
+          id: string
+          to_weight_kg: number
+        }
+        Insert: {
+          client_id: string
+          decided_at?: string
+          decided_by?: string | null
+          decision: string
+          evidence_at: string
+          exercise_name: string
+          from_weight_kg: number
+          id?: string
+          to_weight_kg: number
+        }
+        Update: {
+          client_id?: string
+          decided_at?: string
+          decided_by?: string | null
+          decision?: string
+          evidence_at?: string
+          exercise_name?: string
+          from_weight_kg?: number
+          id?: string
+          to_weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progression_decisions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progression_decisions_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workout_logs: {
         Row: {
           client_id: string
@@ -1074,9 +1160,32 @@ export type Database = {
           total_seconds: number
         }[]
       }
+      coach_queue: {
+        Args: { p_silent_days?: number }
+        Returns: {
+          client_id: string
+          client_name: string
+          detail: string
+          item_count: number
+          kind: string
+          ref_id: string
+          waiting_since: string
+        }[]
+      }
       consume_attachment_verification: {
         Args: { p_bucket: string; p_path: string }
         Returns: boolean
+      }
+      decide_progression: {
+        Args: {
+          p_client_id: string
+          p_decision: string
+          p_evidence_at: string
+          p_exercise_name: string
+          p_from_weight_kg: number
+          p_to_weight_kg: number
+        }
+        Returns: undefined
       }
       delete_account: {
         Args: {
@@ -1186,6 +1295,10 @@ export type Database = {
           p_target_id?: string
         }
         Returns: string
+      }
+      register_push_token: {
+        Args: { p_platform: string; p_token: string }
+        Returns: undefined
       }
       revoke_activity_consent: { Args: { p_user_id: string }; Returns: Json }
       save_nutrition_plan: {

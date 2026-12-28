@@ -200,3 +200,33 @@ export async function assertValidImageFile(
   }
   return { mime: result.mime, extension: result.extension }
 }
+
+/**
+ * An image picked outside the browser. React Native has no usable `File`, so the mobile app
+ * reads the bytes itself; they go through the same size and magic-byte checks.
+ */
+export interface ImageBytes {
+  bytes: Uint8Array<ArrayBuffer>
+  mimeType: string | null | undefined
+}
+
+/** Validates a `File` or raw bytes and returns what the storage client should send. */
+export async function prepareImageUpload(
+  source: File | ImageBytes
+): Promise<{ body: File | ArrayBuffer; mime: AllowedImageMime; extension: string }> {
+  // Not `'bytes' in source`: `File` has a `bytes()` method.
+  if (!('mimeType' in source)) {
+    return { body: source, ...(await assertValidImageFile(source)) }
+  }
+  const { bytes, mimeType } = source
+  if (bytes.length > MAX_UPLOAD_BYTES) {
+    throw new UploadValidationError('TOO_LARGE', REJECTION_MESSAGES.TOO_LARGE)
+  }
+  const result = validateImageBytes(bytes.subarray(0, MAGIC_BYTE_SNIFF_LENGTH), mimeType)
+  if (!result.ok) throw new UploadValidationError(result.code, result.message)
+  return {
+    body: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    mime: result.mime,
+    extension: result.extension,
+  }
+}
