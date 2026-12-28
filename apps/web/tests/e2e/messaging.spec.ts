@@ -169,7 +169,7 @@ test.describe('Mesajlaşma Akışı', () => {
           )
         await expect.poll(stored).toEqual([])
         await coachPage.reload()
-        await expect(coachPage.getByRole('heading', { level: 1 }).first()).toBeVisible()
+        await expect(coachPage.getByRole('main').getByRole('heading').first()).toBeVisible()
         await page.reload()
         await page.getByRole('tab', { name: /sohbet/i }).click()
         await expect(received).toHaveCount(1)
