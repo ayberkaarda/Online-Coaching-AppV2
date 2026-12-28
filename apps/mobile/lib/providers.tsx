@@ -4,7 +4,7 @@
 // ADR-0024 KANITI: `@repo/api-client` üç enjeksiyon portu tanımlar — Supabase istemcisi
 // (`SupabaseClientProvider`), bildirim (`NotifierProvider`) ve TanStack Query
 // (`QueryClientProvider`). Web bunlara cookie tabanlı istemci + `sonner` enjekte eder;
-// mobil AYNI portlara SecureStore tabanlı istemci + RN `Alert` notifier enjekte eder.
+// mobil AYNI portlara SecureStore tabanlı istemci + kendi toast'ını (`lib/toast.ts`) enjekte eder.
 // Paketin kendisi hiçbir platforma dallanmaz.
 
 import { SupabaseClientProvider } from '@repo/api-client/context'
@@ -13,9 +13,9 @@ import { makeQueryClient } from '@repo/api-client/query/queryClient'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 
-import { alertNotifier } from './notifier'
 import { createMobileSupabaseClient } from './supabase'
 import { SyncEngine } from './sync/SyncEngine'
+import { toastNotifier } from './toast'
 
 export function AppProviders({ children }: { children: ReactNode }) {
   // `useState` fabrikaları ZORUNLU (referans kararlılığı): Supabase istemcisi ve
@@ -26,7 +26,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <SupabaseClientProvider client={supabaseClient}>
-      <NotifierProvider notifier={alertNotifier}>
+      <NotifierProvider notifier={toastNotifier}>
         <QueryClientProvider client={queryClient}>
           {/* Offline outbox sürücüsü (C4): supabase istemcisine erişmek için
               QueryClientProvider İÇİNDE mount edilir; hiçbir şey render etmez. */}
