@@ -13,7 +13,7 @@ import {
   useProgressionSuggestions,
   useSaveWorkoutPlan,
 } from '@repo/api-client'
-import type { Profile } from '@repo/types'
+import type { Profile, ProgramApproval } from '@repo/types'
 
 import { AlsoApplyTo } from '@/components/client-page/AlsoApplyTo'
 import { SaveBar } from '@/components/client-page/SaveBar'
@@ -21,7 +21,7 @@ import { SessionHistory } from '@/components/client-page/SessionHistory'
 import { ExerciseVideos } from '@/components/training/ExerciseVideos'
 import { MesocycleEditor } from '@/components/training/MesocycleEditor'
 import { ProgressionSuggestions } from '@/components/training/ProgressionSuggestions'
-import { ChipFilter, buttonOutline, buttonPrimary } from '@/components/ui'
+import { ChipFilter, SkeletonTable, buttonOutline, buttonPrimary } from '@/components/ui'
 import { ExerciseLibrary } from '@/components/workout/ExerciseLibrary'
 import { ProgramGeneratorForm } from '@/components/workout/ProgramGeneratorForm'
 import { WeekPlanTable } from '@/components/workout/WeekPlanTable'
@@ -55,14 +55,31 @@ export function CoachTrainingTab({
   const draft = usePlanDraft(clientId)
   const savePlan = useSaveWorkoutPlan()
   const { suggestions } = useProgressionSuggestions(clientId)
+  const approvals = usePendingApprovals(clientId)
   useUnsavedWarning('workout', draft.isDirty)
 
   const open: Section = SECTIONS.find((item) => item === section) ?? 'program'
 
+  // A waiting draft sits above everything else, so nothing is shown until it is known.
+  if (approvals.isLoading) return <SkeletonTable rows={7} cols={2} />
+
   return (
     <div className="space-y-6">
+      {approvals.isError ? (
+        <p role="alert" className="text-base text-fg">
+          Onay bekleyen program var mı, okunamadı.{' '}
+          <button
+            type="button"
+            onClick={() => void approvals.refetch()}
+            className="min-h-11 font-bold text-accent"
+          >
+            Yeniden dene
+          </button>
+        </p>
+      ) : null}
       <ApprovalBanner
         clientId={clientId}
+        approval={approvals.data?.[0]}
         onShowDraft={(plan) => {
           draft.replace(plan)
           onSectionChange(null)
@@ -141,14 +158,14 @@ export function CoachTrainingTab({
 
 function ApprovalBanner({
   clientId,
+  approval,
   onShowDraft,
 }: {
   clientId: string
+  approval: ProgramApproval | undefined
   onShowDraft: (plan: ReturnType<typeof jsonToWorkoutPlan>) => void
 }): JSX.Element | null {
-  const { data } = usePendingApprovals(clientId)
   const approve = useApproveProgram()
-  const approval = data?.[0]
   if (!approval) return null
   const plan = jsonToWorkoutPlan(approval.workout_data)
 

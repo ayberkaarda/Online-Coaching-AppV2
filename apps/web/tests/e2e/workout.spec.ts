@@ -56,6 +56,8 @@ const workoutDayField = (page: Page, day: string) =>
  */
 async function clearPendingApprovals(coachPage: Page): Promise<void> {
   const approveButton = coachPage.getByRole('button', { name: /Onayla ve programa işle/ })
+  // Bekleyen onay okunmadan sekme içeriği çizilmez; tablo görünüyorsa buton da kesindir.
+  await expect(panelOf(coachPage).getByLabel('Pazartesi antrenman içeriği')).toBeVisible()
   await expect(async () => {
     if ((await approveButton.count()) > 0) await approveButton.first().click()
     await expect(approveButton).toHaveCount(0)

@@ -308,6 +308,8 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
       // bir 'pending' kayıt üretir, yani kuyruk test biterken yine 1 bekleyen kayıtla
       // kalır — ister seed'in ilk kaydı ister bu testin önceki koşusunun bıraktığı
       // kayıt olsun, davranış aynı: testi kendi ürettiği fikstürle "kendi temizler".
+      // Bekleyen onay okunmadan sekme içeriği çizilmez; alan görünüyorsa buton da kesindir.
+      await expect(workoutDayField(coachPage, day)).toBeVisible()
       await expect(async () => {
         if ((await approveButton.count()) > 0) await approveButton.first().click()
         await expect(approveButton).toHaveCount(0)
