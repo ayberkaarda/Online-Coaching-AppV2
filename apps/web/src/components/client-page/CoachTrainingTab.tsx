@@ -17,6 +17,7 @@ import type { Profile } from '@repo/types'
 
 import { AlsoApplyTo } from '@/components/client-page/AlsoApplyTo'
 import { SaveBar } from '@/components/client-page/SaveBar'
+import { SessionHistory } from '@/components/client-page/SessionHistory'
 import { ExerciseVideos } from '@/components/training/ExerciseVideos'
 import { MesocycleEditor } from '@/components/training/MesocycleEditor'
 import { ProgressionSuggestions } from '@/components/training/ProgressionSuggestions'
@@ -24,7 +25,6 @@ import { ChipFilter, buttonOutline, buttonPrimary } from '@/components/ui'
 import { ExerciseLibrary } from '@/components/workout/ExerciseLibrary'
 import { ProgramGeneratorForm } from '@/components/workout/ProgramGeneratorForm'
 import { WeekPlanTable } from '@/components/workout/WeekPlanTable'
-import { WorkoutSessionLog } from '@/components/workout/WorkoutSessionLog'
 import { usePlanDraft } from '@/components/workout/use-plan-draft'
 import { capitalize, formatWhen } from '@/lib/format'
 import { useUnsavedWarning } from '@/lib/unsaved'
@@ -134,7 +134,7 @@ export function CoachTrainingTab({
       {open === 'suggestions' ? <ProgressionSuggestions clientId={clientId} /> : null}
       {open === 'blocks' ? <MesocycleEditor clientId={clientId} /> : null}
       {open === 'videos' ? <ExerciseVideos clientId={clientId} /> : null}
-      {open === 'log' ? <WorkoutSessionLog clientId={clientId} /> : null}
+      {open === 'log' ? <SessionHistory clientId={clientId} /> : null}
     </div>
   )
 }

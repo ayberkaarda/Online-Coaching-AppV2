@@ -3,11 +3,10 @@
 // One client at a time: the list beside it, the sections, and the conversation on wide
 // screens. Client, tab and section live in the URL.
 
-import Link from 'next/link'
 import type { JSX } from 'react'
 import { useEffect } from 'react'
 
-import { useCoachQueue, useNotifications, useProfiles, useSession } from '@repo/api-client'
+import { useCoachQueue, useProfiles, useSession } from '@repo/api-client'
 import type { Profile } from '@repo/types'
 
 import { ClientHeader } from '@/components/client-page/ClientHeader'
@@ -15,16 +14,16 @@ import { ClientList } from '@/components/client-page/ClientList'
 import { ClientTabList } from '@/components/client-page/ClientTabList'
 import { CoachNutritionTab } from '@/components/client-page/CoachNutritionTab'
 import { CoachTrainingTab } from '@/components/client-page/CoachTrainingTab'
+import { DailyReportsTab } from '@/components/client-page/DailyReportsTab'
+import { FormHistoryTab } from '@/components/client-page/FormHistoryTab'
+import { MeasurementsTab } from '@/components/client-page/MeasurementsTab'
 import { OverviewTab } from '@/components/client-page/OverviewTab'
-import AnnouncementsTab from '@/components/tabs/AnnouncementsTab'
-import DailyLogTab from '@/components/tabs/DailyLogTab'
-import FormCheckTab from '@/components/tabs/FormCheckTab'
+import { ReceivedAnnouncementsTab } from '@/components/client-page/ReceivedAnnouncementsTab'
 import MessagesTab from '@/components/tabs/MessagesTab'
-import StatsTab from '@/components/tabs/StatsTab'
 import { Skeleton, buttonOutline } from '@/components/ui'
 import { recordTabView } from '@/lib/activity/emit'
 import { parseTab, visibleTabs, type ClientTab } from '@/lib/coach/client-tabs'
-import { buildClientRows } from '@/lib/coach/clients'
+import { buildClientRows, nameOf } from '@/lib/coach/clients'
 import { confirmLeave } from '@/lib/unsaved'
 import { useUrlParams } from '@/lib/url-params'
 import { useImageExport } from '@/lib/use-image-export'
@@ -162,19 +161,11 @@ function ClientDetail({
 }: ClientDetailProps): JSX.Element {
   const now = useNow()
   const { data: queue } = useCoachQueue()
-  const { data: announcements } = useNotifications(profile.id, { sinceDays: 30 })
   const { ref: panelRef, download } = useImageExport<HTMLDivElement>(tab)
 
   useEffect(() => {
     recordTabView(tab)
   }, [tab])
-
-  const tabProps = {
-    targetId: profile.id,
-    currentUserId: coachId,
-    userRole: 'coach' as const,
-    selectedClientIds: [profile.id],
-  }
 
   return (
     <div className="mx-auto max-w-5xl px-5 pt-5 pb-10 md:px-8">
@@ -210,22 +201,22 @@ function ClientDetail({
         {tab === 'nutrition' ? (
           <CoachNutritionTab clientId={profile.id} others={others} onDownloadImage={download} />
         ) : null}
-        {tab === 'stats' ? <StatsTab {...tabProps} /> : null}
-        {tab === 'formCheck' ? <FormCheckTab {...tabProps} /> : null}
-        {tab === 'daily' ? <DailyLogTab {...tabProps} /> : null}
-        {tab === 'announcements' ? (
-          <div className="space-y-5">
-            <Link href={`/announcements?to=${profile.id}`} className={buttonOutline}>
-              Bu danışana duyuru yaz
-            </Link>
-            <AnnouncementsTab
-              announcements={announcements ?? []}
-              userRole="coach"
-              selectedClientIds={[profile.id]}
-            />
-          </div>
+        {tab === 'stats' ? <MeasurementsTab clientId={profile.id} /> : null}
+        {tab === 'formCheck' ? (
+          <FormHistoryTab clientId={profile.id} clientName={nameOf(profile)} now={now} />
         ) : null}
-        {tab === 'messages' ? <MessagesTab {...tabProps} /> : null}
+        {tab === 'daily' ? <DailyReportsTab clientId={profile.id} now={now} /> : null}
+        {tab === 'announcements' ? (
+          <ReceivedAnnouncementsTab clientId={profile.id} now={now} />
+        ) : null}
+        {tab === 'messages' ? (
+          <MessagesTab
+            targetId={profile.id}
+            currentUserId={coachId}
+            userRole="coach"
+            selectedClientIds={[profile.id]}
+          />
+        ) : null}
       </div>
     </div>
   )

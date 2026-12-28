@@ -16,8 +16,7 @@ import { useQueryClient } from '@tanstack/react-query'
 
 import { describePrescription, explainSuggestion } from '@/components/training/labels'
 import { QueryState, SkeletonCard, buttonOutline, buttonPrimary, field } from '@/components/ui'
-import { formatDayMonth, formatDelta, formatKg } from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { formatDayMonth, formatDelta, formatKg, formatNumber } from '@/lib/format'
 
 export function ProgressionSuggestions({ clientId }: { clientId: string }): JSX.Element {
   const queryClient = useQueryClient()
@@ -79,7 +78,7 @@ function SuggestionRow({
 }): JSX.Element {
   const inputId = useId()
   const decide = useDecideProgression(clientId)
-  const [weight, setWeight] = useState(String(suggestion.toWeightKg))
+  const [weight, setWeight] = useState(formatNumber(suggestion.toWeightKg))
 
   const toWeightKg = Number(weight.replace(',', '.'))
   const isValid = weight.trim() !== '' && Number.isFinite(toWeightKg) && toWeightKg > 0
@@ -107,7 +106,7 @@ function SuggestionRow({
 
       <div className="mt-4 shrink-0 space-y-2 @2xl:mt-0">
         <div className="flex flex-wrap items-end gap-2">
-          <div>
+          <div className="w-32">
             <label htmlFor={inputId} className="mb-1 block text-sm font-bold text-fg">
               Yeni ağırlık (kg)
               <span className="sr-only">, {exerciseName}</span>
@@ -118,7 +117,7 @@ function SuggestionRow({
               value={weight}
               onChange={(event) => setWeight(event.target.value)}
               aria-invalid={!isValid}
-              className={cn(field, 'w-28 font-mono font-bold')}
+              className={`${field} font-mono font-bold`}
             />
           </div>
           <button

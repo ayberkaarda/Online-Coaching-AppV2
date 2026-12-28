@@ -52,9 +52,9 @@ export function WeekPlanTable({
         <caption className="sr-only">
           Haftalık antrenman planı: gün ve o güne ait hareketler.
         </caption>
-        <thead className="border-b border-border bg-surface">
+        <thead className={cn('border-b border-border', !compact && 'bg-surface')}>
           <tr>
-            <th scope="col" className="p-3">
+            <th scope="col" className={compact ? 'w-28 py-2 pr-3' : 'p-3'}>
               Gün
             </th>
             <th scope="col" className="p-3">
@@ -65,7 +65,13 @@ export function WeekPlanTable({
         <tbody>
           {DAYS.map((day) => (
             <tr key={day} className="border-b border-border">
-              <th scope="row" className="p-3 text-left font-semibold text-fg">
+              <th
+                scope="row"
+                className={cn(
+                  'text-left font-semibold text-fg',
+                  compact ? 'py-4 pr-3 align-top text-base' : 'p-3'
+                )}
+              >
                 {day}
               </th>
               <td className="p-2">
@@ -87,7 +93,9 @@ export function WeekPlanTable({
                   placeholder={placeholder}
                   className={cn(
                     'w-full rounded-control border bg-transparent p-2 text-fg',
-                    compact ? 'field-sizing-content min-h-14 text-base' : 'min-h-[120px]',
+                    compact
+                      ? 'field-sizing-content min-h-11 resize-none text-base'
+                      : 'min-h-[120px]',
                     dragOverDay === day
                       ? 'border-accent bg-accent/5 ring-2 ring-accent/50'
                       : 'border-transparent hover:border-border focus:border-accent'

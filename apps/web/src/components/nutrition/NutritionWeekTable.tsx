@@ -66,7 +66,7 @@ export function NutritionWeekTable({
                       value={plan[day].items}
                       onChange={(e) => onChangeDay(day, e.target.value)}
                       placeholder="Yulaf:80, Tavuk Göğsü:200"
-                      className="field-sizing-content min-h-14 w-full rounded-control border border-transparent bg-transparent p-2 text-base text-fg hover:border-border-control focus:border-accent"
+                      className="field-sizing-content min-h-11 w-full resize-none rounded-control border border-transparent bg-transparent p-2 text-base text-fg hover:border-border-control focus:border-accent"
                     />
                   ) : (
                     <input

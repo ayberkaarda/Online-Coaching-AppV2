@@ -232,7 +232,11 @@ export default function MessagesTab({
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-2">
         <div className="flex items-center gap-2">
           <h4 className="text-base font-bold text-fg">
-            {userRole === 'coach' ? 'Danışan ile Sohbet' : 'Koç ile Sohbet'}
+            {layout === 'fill'
+              ? 'Sohbet'
+              : userRole === 'coach'
+                ? 'Danışan ile Sohbet'
+                : 'Koç ile Sohbet'}
           </h4>
           {unreadCount > 0 && (
             <span

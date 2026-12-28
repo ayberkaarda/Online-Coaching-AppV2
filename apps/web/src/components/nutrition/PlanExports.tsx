@@ -3,6 +3,7 @@ import type { JSX } from 'react'
 
 import { DAY_NAMES, type NutritionPlan } from '@repo/types'
 
+import { buttonOutline } from '@/components/ui'
 import { downloadCSV } from '@/lib/utils'
 
 export function PlanExports({
@@ -19,20 +20,12 @@ export function PlanExports({
   }
 
   return (
-    <div className="flex gap-2">
-      <button
-        type="button"
-        onClick={onDownloadImage}
-        className="flex items-center gap-1.5 rounded-control bg-accent/10 px-3 py-1.5 text-xs font-bold text-accent"
-      >
-        <Download aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> Görsel İndir
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={onDownloadImage} className={buttonOutline}>
+        <Download aria-hidden="true" className="h-5 w-5 shrink-0" /> Görsel indir
       </button>
-      <button
-        type="button"
-        onClick={downloadPlan}
-        className="flex items-center gap-1.5 rounded-control bg-success/10 px-3 py-1.5 text-xs font-bold text-success"
-      >
-        <FileSpreadsheet aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> CSV İndir
+      <button type="button" onClick={downloadPlan} className={buttonOutline}>
+        <FileSpreadsheet aria-hidden="true" className="h-5 w-5 shrink-0" /> CSV indir
       </button>
     </div>
   )

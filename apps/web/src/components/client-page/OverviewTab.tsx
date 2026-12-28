@@ -21,7 +21,13 @@ import { CalorieChart } from '@/components/charts/CalorieChart'
 import { WeightChart } from '@/components/charts/WeightChart'
 import { WeekTable } from '@/components/client-page/WeekTable'
 import { KIND_ICONS } from '@/components/queue/QueueList'
-import { QueryState, SkeletonChart, SkeletonTable, buttonPrimary } from '@/components/ui'
+import {
+  QueryState,
+  SkeletonChart,
+  SkeletonTable,
+  buttonOutline,
+  buttonPrimary,
+} from '@/components/ui'
 import type { ClientTab } from '@/lib/coach/client-tabs'
 import { buildWeightPoints } from '@/lib/coach/progress'
 import { describeItem, itemId } from '@/lib/coach/queue'
@@ -71,7 +77,7 @@ export function OverviewTab({ clientId, now, waiting, onOpenTab }: OverviewTabPr
     <div className="space-y-9">
       {waiting.length > 0 || suggestions.length > 0 ? (
         <ul className="space-y-2">
-          {waiting.map((item) => {
+          {waiting.map((item, index) => {
             const Icon = KIND_ICONS[item.kind]
             const text = WAITING_TEXT[item.kind]
             return (
@@ -88,7 +94,7 @@ export function OverviewTab({ clientId, now, waiting, onOpenTab }: OverviewTabPr
                 </p>
                 <Link
                   href={`/?item=${encodeURIComponent(itemId(item))}`}
-                  className={`${buttonPrimary} max-sm:w-full`}
+                  className={index === 0 ? buttonPrimary : buttonOutline}
                 >
                   {text.action}
                 </Link>
@@ -96,7 +102,7 @@ export function OverviewTab({ clientId, now, waiting, onOpenTab }: OverviewTabPr
             )
           })}
           {suggestions.length > 0 ? (
-            <li className="flex flex-wrap items-center justify-between gap-x-4 rounded-control bg-surface-sunken p-3 pl-4 text-base text-fg">
+            <li className="flex flex-wrap items-center justify-between gap-x-4 rounded-control bg-surface-sunken px-4 py-1.5 text-base text-fg">
               {suggestions.length} hareket için ağırlık önerisi var.
               <button
                 type="button"

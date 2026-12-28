@@ -63,7 +63,7 @@ export function ClientHeader({ profile, now, onBack }: ClientHeaderProps): JSX.E
               : 'Tanımlı antrenman bloğu yok.'}
         </p>
       </div>
-      <dl className="flex flex-wrap gap-x-7 gap-y-3">
+      <dl className="grid grid-cols-2 gap-x-7 gap-y-3 max-sm:w-full sm:flex sm:flex-wrap">
         {stats.map((stat) => (
           <div key={stat.label}>
             <dt className="max-w-40 truncate text-sm text-fg-muted" title={stat.label}>
