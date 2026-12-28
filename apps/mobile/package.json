@@ -11,7 +11,7 @@
     "export": "expo export",
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
-    "test": "node --import ./lib/test-resolve.mts --test lib/palette-parity.test.mts lib/format.test.mts lib/today.test.mts lib/sync/engine.test.mts lib/workout/session.test.mts lib/workout/outbox.test.mts"
+    "test": "node --import ./lib/test-resolve.mts --test lib/palette-parity.test.mts lib/format.test.mts lib/today.test.mts lib/sync/engine.test.mts lib/workout/session.test.mts lib/workout/outbox.test.mts lib/push/rules.test.mts lib/chart.test.mts lib/queue.test.mts"
   },
   "expo": {
     "install": {
