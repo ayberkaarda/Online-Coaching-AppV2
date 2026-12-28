@@ -104,7 +104,7 @@ describe('useMarkConversationRead', () => {
     })
     queryClient.setQueryData(queryKeys.session(), session)
     const { result } = renderHook(() => useMarkConversationRead('client'), { wrapper: Wrapper })
-    return { result, batches: () => filters.filter(([method]) => method === 'in') }
+    return { result, filters, batches: () => filters.filter(([method]) => method === 'in') }
   }
 
   it('marks only the given messages, in batches', async () => {
@@ -121,5 +121,12 @@ describe('useMarkConversationRead', () => {
     const { result, batches } = setup()
     await act(() => result.current.mutateAsync())
     expect(batches()).toEqual([])
+  })
+
+  it('marks messages of the conversation that is named with them', async () => {
+    const { result, filters } = setup()
+    await act(() => result.current.mutateAsync({ clientId: 'other', ids: ['m1'] }))
+    expect(filters).toContainEqual(['eq', 'client_id', 'other'])
+    expect(filters).toContainEqual(['in', 'id', ['m1']])
   })
 })
