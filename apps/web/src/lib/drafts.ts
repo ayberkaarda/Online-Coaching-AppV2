@@ -6,6 +6,7 @@
 // were changed, so the rest always follows what the server has.
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { toast } from 'sonner'
 
 /** A complete value opened in an editor to look at, for example a program to approve. */
 interface OpenedValue {
@@ -24,6 +25,8 @@ interface DraftEntry {
 
 const entries = new Map<string, DraftEntry>()
 const listeners = new Set<() => void>()
+/** Keys with a save on its way, so a second press does not send twice. */
+const saving = new Set<string>()
 
 function notify(): void {
   for (const listener of listeners) listener()
@@ -66,7 +69,7 @@ export interface ServerDraftOptions<T> {
   key: string
   /** What the server has, from the cache or fresh; undefined until it is known. */
   saved: T | undefined
-  refetch: () => Promise<{ isError: boolean }>
+  refetch: () => Promise<{ isError: boolean; data: T | undefined }>
   /** Compares one part of the value. */
   isSame: (a: T[keyof T], b: T[keyof T]) => boolean
   /** Keeps the edits when the editor closes. Otherwise they go with it. */
@@ -88,7 +91,11 @@ export interface ServerDraft<T> {
   /** Shows a complete value that is not an edit; `source` names it for `releaseSource`. */
   open: (value: T, source: string) => void
   discard: () => void
-  /** Saves what is on screen and then drops the edits. False when that failed. */
+  /**
+   * Saves what is on screen and then drops the edits. The whole value is written, so it first
+   * looks whether somebody else saved in the meantime. Then nothing is sent and the newer
+   * value is shown below the edits. False when nothing was saved.
+   */
   save: (run: (value: T) => Promise<unknown>) => Promise<boolean>
 }
 
@@ -169,17 +176,39 @@ export function useServerDraft<T extends object>({
       setEntry(key, { opened: { source, parts: partsOf(next) }, patch: {}, isEdited: false }),
     discard: () => setEntry(key, null),
     save: async (run) => {
-      if (!value) return false
+      if (!value || !saved || saving.has(key)) return false
+      saving.add(key)
+      // The edits that go out now. Anything typed while this runs stays unsaved.
       const sent = entries.get(key)?.patch
       try {
-        await run(value)
-      } catch {
-        return false // The mutation has already told the user why; the edits stay.
+        // An opened value replaces every part on purpose, whatever is saved now.
+        if (!entry?.opened) {
+          const latest = await refetch()
+          if (latest.isError || !latest.data) {
+            toast.error(
+              'Kaydedilmedi: güncel hâli okunamadı. Bağlantını kontrol edip yeniden dene.'
+            )
+            return false
+          }
+          if (differs(partsOf(latest.data), saved)) {
+            toast.info(
+              'Kaydedilmedi: bu arada başka bir yerden değişti. Yeni hâline bak ve yeniden kaydet.'
+            )
+            return false
+          }
+        }
+        try {
+          await run(value)
+        } catch {
+          return false // The mutation has already told the user why; the edits stay.
+        }
+        // Only after the new value is here: without it the old text would flash up.
+        const { isError } = await refetch()
+        if (!isError && entries.get(key)?.patch === sent) setEntry(key, null)
+        return true
+      } finally {
+        saving.delete(key)
       }
-      // Only after the new value is here: without it the old text would flash up.
-      const { isError } = await refetch()
-      if (!isError && entries.get(key)?.patch === sent) setEntry(key, null)
-      return true
     },
   }
 }

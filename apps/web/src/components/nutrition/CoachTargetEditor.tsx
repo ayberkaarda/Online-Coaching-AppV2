@@ -64,7 +64,10 @@ export function CoachTargetEditor({ clientId }: { clientId: string }): JSX.Eleme
   const draft = useServerDraft<TargetDraft>({
     key: `targets:${clientId}`,
     saved,
-    refetch: targetsQuery.refetch,
+    refetch: async () => {
+      const { data, isError } = await targetsQuery.refetch()
+      return { isError, data: data && targetsToDraft(data) }
+    },
     isSame: isSameText,
     keep: true,
   })

@@ -460,16 +460,17 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
     mockNutritionHooks()
     const savePlan = mockMutation()
     const setTargets = mockMutation()
-    const refetch = vi.fn().mockResolvedValue({ isError: false })
     vi.mocked(useNutritionPlan).mockReturnValue(
-      mockQuery({ data: emptyNutritionPlan(), refetch }) as unknown as ReturnType<
-        typeof useNutritionPlan
-      >
+      mockQuery({
+        data: emptyNutritionPlan(),
+        refetch: vi.fn().mockResolvedValue({ data: emptyNutritionPlan(), isError: false }),
+      }) as unknown as ReturnType<typeof useNutritionPlan>
     )
     vi.mocked(useNutritionTargets).mockReturnValue(
-      mockQuery({ data: EMPTY_TARGETS_UI, refetch }) as unknown as ReturnType<
-        typeof useNutritionTargets
-      >
+      mockQuery({
+        data: EMPTY_TARGETS_UI,
+        refetch: vi.fn().mockResolvedValue({ data: EMPTY_TARGETS_UI, isError: false }),
+      }) as unknown as ReturnType<typeof useNutritionTargets>
     )
     vi.mocked(useSaveNutritionPlan).mockReturnValue(
       savePlan as unknown as ReturnType<typeof useSaveNutritionPlan>

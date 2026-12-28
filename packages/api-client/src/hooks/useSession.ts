@@ -270,11 +270,6 @@ export function useCoachResetClientPassword() {
     // # açmamak için `account/delete` ile aynı gerekçe). Bu yüzden          #
     // # `useInviteClient` deseni izlenir: token `supabase.auth.getSession()`#
     // # ten okunup başlığa ELLE konur.                                     #
-    // #                                                                    #
-    // # NEDEN UYKUDA KALDI: bu hook henüz HİÇBİR arayüzden çağrılmıyor      #
-    // # (koç arayüzüne bağlanmamış). Başlıksız çağrı yalnızca UI'a          #
-    // # bağlandığında 401 üretirdi; o güne kadar sessizce kırık kalırdı —   #
-    // # bu düzeltme, bağlanmadan ÖNCE deseni doğrusuyla hizalar.            #
     // ######################################################################
     mutationFn: async (
       input: CoachResetClientPasswordInput

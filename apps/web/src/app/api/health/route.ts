@@ -14,6 +14,8 @@ import { NextResponse } from 'next/server'
 
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 
+import packageJson from '../../../../package.json'
+
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
@@ -41,7 +43,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     ? {
         status: 'ok' as const,
         timestamp: new Date().toISOString(),
-        version: process.env.npm_package_version ?? '0.1.0',
+        version: packageJson.version,
       }
     : {
         status: 'ok' as const,

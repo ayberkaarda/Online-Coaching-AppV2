@@ -12,6 +12,7 @@
 // `ActivityConsent.tsx`in işidir.
 
 import type { JSX } from 'react'
+import { useState } from 'react'
 
 import {
   activityEventLabel,
@@ -26,7 +27,7 @@ import {
 } from '@repo/api-client'
 
 import { AccountSection } from '@/components/account/AccountSection'
-import { Notice, QueryState, Skeleton } from '@/components/ui'
+import { Notice, QueryState, Skeleton, buttonOutline } from '@/components/ui'
 import { formatClock, formatDayMonth } from '@/lib/format'
 
 export interface ClientActivityLogProps {
@@ -95,6 +96,37 @@ function RowList({
   return <ul className="divide-y divide-border">{children}</ul>
 }
 
+const ROWS_AT_ONCE = 100
+
+/** All rows can be reached, but months of events are not drawn at once. */
+function Paged<T>({
+  rows,
+  empty,
+  children,
+}: {
+  rows: readonly T[]
+  empty: string
+  children: (row: T) => JSX.Element
+}): JSX.Element {
+  const [limit, setLimit] = useState(ROWS_AT_ONCE)
+  return (
+    <>
+      <RowList empty={rows.length === 0 ? empty : null}>
+        {rows.slice(0, limit).map(children)}
+      </RowList>
+      {rows.length > limit ? (
+        <button
+          type="button"
+          onClick={() => setLimit((count) => count + ROWS_AT_ONCE)}
+          className={buttonOutline}
+        >
+          Daha eskileri göster ({rows.length - limit})
+        </button>
+      ) : null}
+    </>
+  )
+}
+
 function NoRecord({ children }: { children: string }): JSX.Element {
   return (
     <AccountSection headingId="client-activity-none-heading" title="Kayıtlar">
@@ -156,20 +188,20 @@ export function ClientActivityLog({ userId }: ClientActivityLogProps): JSX.Eleme
     >
       <>
         <AccountSection headingId="client-activity-sessions-heading" title="Oturumlar">
-          <RowList empty={sessions.length === 0 ? 'Kayıtlı oturum yok.' : null}>
-            {sessions.map((session) => (
+          <Paged rows={sessions} empty="Kayıtlı oturum yok.">
+            {(session) => (
               <Row
                 key={session.id}
                 title={sessionRange(session)}
                 detail={activityPlatformLabel(session.platform)}
                 duration={formatDurationLabel(sessionDurationSec(session))}
               />
-            ))}
-          </RowList>
+            )}
+          </Paged>
         </AccountSection>
         <AccountSection headingId="client-activity-events-heading" title="Olaylar">
-          <RowList empty={events.length === 0 ? 'Kayıtlı olay yok.' : null}>
-            {events.map((event) => (
+          <Paged rows={events} empty="Kayıtlı olay yok.">
+            {(event) => (
               <Row
                 key={event.id}
                 title={activityEventLabel(event.event)}
@@ -178,8 +210,8 @@ export function ClientActivityLog({ userId }: ClientActivityLogProps): JSX.Eleme
                   event.duration_sec === null ? null : formatDurationLabel(event.duration_sec)
                 }
               />
-            ))}
-          </RowList>
+            )}
+          </Paged>
         </AccountSection>
       </>
     </QueryState>

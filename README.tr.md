@@ -286,9 +286,9 @@ Değişkenlerin tamamı açıklamalarıyla [`apps/web/.env.example`](apps/web/.e
 
 | Katman                                    | Komut                                  | Büyüklük          |
 | ----------------------------------------- | -------------------------------------- | ----------------- |
-| Birim ve bileşen (web, paketler)          | `pnpm run test`                        | 1.198 test        |
+| Birim ve bileşen (web, paketler)          | `pnpm run test`                        | 1.208 test        |
 | Mobil mantık                              | `pnpm --filter mobile run test`        | 52 test           |
-| Satır güvenliği                           | `pnpm run test:rls`                    | 163 senaryo       |
+| Satır güvenliği                           | `pnpm run test:rls`                    | 165 senaryo       |
 | Plan dönüştürme (SQL)                     | `pnpm run test:transform`              | 26 senaryo        |
 | Uçtan uca (masaüstü ve telefon genişliği) | `pnpm run test:e2e`                    | 62 test           |
 | Planlama servisi                          | `cd ai_backend && uv run pytest`       | en az %70 kapsama |
@@ -337,7 +337,7 @@ packages/
   logger/         günlük çekirdeği ve gizlenen alanlar
   config/         ortak TypeScript ve ESLint ayarları
 ai_backend/       FastAPI planlama servisi
-supabase/         43 migration, edge fonksiyonu, demo veri, SQL testleri
+supabase/         44 migration, edge fonksiyonu, demo veri, SQL testleri
 scripts/          marka görselleri, ekran görüntüleri, katalog aktarımı, yedekleme
 docs/             mimari, kararlar, işletim, güvenlik
 ```

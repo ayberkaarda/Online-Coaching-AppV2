@@ -1,6 +1,7 @@
 // When the coach screens open, and that nothing stays behind for the next account.
 
 import { act, renderHook } from '@testing-library/react'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useIsCoach, useMfaStatus, useSession } from '@repo/api-client'
@@ -68,7 +69,7 @@ describe('changing the account', () => {
       useServerDraft({
         key: 'x',
         saved: { a: '' },
-        refetch: async () => ({ isError: false }),
+        refetch: async () => ({ isError: false, data: { a: '' } }),
         isSame: (a, b) => a === b,
         keep: true,
       })
@@ -88,7 +89,10 @@ describe('changing the account', () => {
     return { result, change, isClean, queryClient }
   }
 
+  const dismiss = vi.spyOn(toast, 'dismiss')
+
   beforeEach(() => {
+    dismiss.mockClear()
     sessionStorage.clear()
     resetQueueSession()
     clearDrafts()
@@ -98,6 +102,7 @@ describe('changing the account', () => {
     const { result, change, isClean, queryClient } = setup(session('a'))
     change(null)
     expect(isClean()).toBe(true)
+    expect(dismiss).toHaveBeenCalledOnce()
     expect(queryClient.getQueryData(queryKeys.session())).toBeNull()
     expect(result.current).toBe(0)
   })
@@ -117,5 +122,6 @@ describe('changing the account', () => {
     const known = setup(undefined)
     known.change(session('a'))
     expect(known.isClean()).toBe(false)
+    expect(dismiss).not.toHaveBeenCalled()
   })
 })

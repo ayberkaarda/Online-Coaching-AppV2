@@ -31,7 +31,14 @@ export function AlsoApplyTo({
   const [search, setSearch] = useState('')
   if (others.length === 0) return null
   const shown = others.filter((profile) => matchesName(profile, search))
-  const isAll = selectedIds.length === others.length
+  // The button only touches the names on screen: a search must not reach anybody else.
+  const isAll = shown.length > 0 && shown.every((profile) => selectedIds.includes(profile.id))
+  const chosen = others.filter((profile) => selectedIds.includes(profile.id))
+
+  function toggleShown(): void {
+    const rest = selectedIds.filter((id) => !shown.some((profile) => profile.id === id))
+    onChange(isAll ? rest : [...rest, ...shown.map((profile) => profile.id)])
+  }
 
   return (
     <details className="group">
@@ -53,13 +60,26 @@ export function AlsoApplyTo({
             className={field}
           />
         ) : null}
-        <button
-          type="button"
-          onClick={() => onChange(isAll ? [] : others.map((profile) => profile.id))}
-          className="min-h-11 text-base font-bold text-accent"
-        >
-          {isAll ? 'Seçimi temizle' : 'Hepsini seç'}
-        </button>
+        {chosen.length > 0 ? (
+          <p className="text-base [overflow-wrap:anywhere] text-fg">
+            Seçilenler: {chosen.map(nameOf).join(', ')}
+          </p>
+        ) : null}
+        {shown.length > 0 ? (
+          <button
+            type="button"
+            onClick={toggleShown}
+            className="min-h-11 text-base font-bold text-accent"
+          >
+            {search.trim() === ''
+              ? isAll
+                ? 'Seçimi temizle'
+                : 'Hepsini seç'
+              : isAll
+                ? 'Bulunanları bırak'
+                : 'Bulunanları seç'}
+          </button>
+        ) : null}
         <ul className="max-h-60 overflow-y-auto">
           {shown.map((profile) => (
             <li key={profile.id}>

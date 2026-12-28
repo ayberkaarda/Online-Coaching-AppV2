@@ -5,7 +5,9 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { JSX } from 'react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
 
 import { useCreateDailyLog, useDailyLogs } from '@repo/api-client'
 import { todayIsoDate } from '@repo/api-client/date'
@@ -34,7 +36,8 @@ const wholeNumber = (value: unknown): unknown =>
 
 export function DailyReportForm({ clientId }: { clientId: string }): JSX.Element {
   const createDailyLog = useCreateDailyLog()
-  const { data: reports } = useDailyLogs(clientId)
+  const { data: reports, refetch } = useDailyLogs(clientId)
+  const [isChecking, setIsChecking] = useState(false)
   const today = todayIsoDate()
   const sent = reports?.find((report) => report.log_date === today)
 
@@ -57,7 +60,20 @@ export function DailyReportForm({ clientId }: { clientId: string }): JSX.Element
     resetOptions: { keepDirtyValues: true },
   })
 
-  const onSubmit = handleSubmit((values) => {
+  const onSubmit = handleSubmit(async (values) => {
+    // Every field is written, and an empty one as 0. So today's report has to be on screen as
+    // it is now, also when it was sent from another device.
+    setIsChecking(true)
+    const latest = await refetch().finally(() => setIsChecking(false))
+    if (latest.isError || !latest.data) {
+      toast.error('Rapor gönderilmedi: bugünün kaydı okunamadı. Birazdan yeniden dene.')
+      return
+    }
+    const now = latest.data.find((report) => report.log_date === today)
+    if (JSON.stringify(now) !== JSON.stringify(sent)) {
+      toast.info('Bugünün raporu bu arada değişti. Alanlara bak ve yeniden gönder.')
+      return
+    }
     createDailyLog.mutate(
       {
         clientId,
@@ -71,6 +87,8 @@ export function DailyReportForm({ clientId }: { clientId: string }): JSX.Element
       { onSuccess: () => recordActivityEvent('daily_log_submitted') }
     )
   })
+
+  const isBusy = isChecking || createDailyLog.isPending
 
   return (
     <form onSubmit={onSubmit} noValidate aria-labelledby="daily-form-title" className="space-y-4">
@@ -101,8 +119,8 @@ export function DailyReportForm({ clientId }: { clientId: string }): JSX.Element
       </div>
       <button
         type="submit"
-        disabled={createDailyLog.isPending}
-        aria-busy={createDailyLog.isPending}
+        disabled={isBusy}
+        aria-busy={isBusy}
         className={`${buttonPrimary} max-sm:w-full`}
       >
         {sent ? 'Raporu güncelle' : 'Raporu gönder'}

@@ -69,6 +69,7 @@ describe('useLiveWorkout', () => {
       clientId: 'c-1',
       sets: [
         {
+          client_mutation_id: expect.any(String),
           exercise_name: 'Bench Press',
           set_number: 1,
           plan_exercise_id: 'row-1',

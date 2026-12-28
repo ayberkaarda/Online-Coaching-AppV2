@@ -361,6 +361,8 @@ rollback;
 -- MUTLAK DEĞİL, FARK (delta) ÖLÇÜLÜR: veritabanında bu bildirimden önceden
 -- (E2E koşusu, gerçek kullanım, seed) satır olabilir; test veriden BAĞIMSIZ olmalı.
 begin;
+-- One program waits at a time, and the demo data has one already.
+delete from public.program_approvals where client_id = '22222222-2222-2222-2222-222222222222' and status = 'pending';
 
 create temp table zz_notify_base as
 select count(*) as n
@@ -3189,6 +3191,7 @@ rollback;
 -- =============================================================================
 -- Senaryo 12'deki gibi FARK (delta) ölçülür — test veriden bağımsızdır.
 begin;
+delete from public.program_approvals where client_id = '22222222-2222-2222-2222-222222222222' and status = 'pending';
 
 create temp table zz_notify_base_77 as
 select
@@ -11203,8 +11206,95 @@ rollback;
 
 
 -- =============================================================================
+-- 164) ONE PROGRAM WAITS AT A TIME (20261228150000)
+--   The second submission stops with PT409 and writes neither an approval nor a notification.
+--   After the coach has decided, the client can send the next one.
+-- =============================================================================
+begin;
+delete from public.program_approvals where client_id = '22222222-2222-2222-2222-222222222222' and status = 'pending';
+create temp table zz_notes_164 as
+select count(*) as n from public.notifications where client_id = '11111111-1111-1111-1111-111111111111';
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+do $$
+declare
+  c_a constant uuid := '22222222-2222-2222-2222-222222222222';
+  v_caught  boolean := false;
+  v_pending bigint;
+begin
+  perform public.submit_program_for_approval(c_a, '{"Pazartesi":"1. zz-164 Squat - 5x5"}');
+  begin
+    perform public.submit_program_for_approval(c_a, '{"Pazartesi":"1. zz-164 Squat - 5x5"}');
+  exception when sqlstate 'PT409' then v_caught := true;
+  end;
+  if not v_caught then raise exception 'BASARISIZ [164]: ikinci taslak kabul edildi'; end if;
+  select count(*) into v_pending from public.program_approvals where client_id = c_a and status = 'pending';
+  if v_pending <> 1 then raise exception 'BASARISIZ [164]: % bekleyen taslak var, beklenen 1', v_pending; end if;
+end $$;
+
+reset role;
+do $$
+declare
+  v_new bigint;
+begin
+  select count(*) - (select n from zz_notes_164) into v_new
+    from public.notifications where client_id = '11111111-1111-1111-1111-111111111111';
+  if v_new <> 1 then raise exception 'BASARISIZ [164 bildirim]: koca % bildirim gitti, beklenen 1', v_new; end if;
+end $$;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal2"}';
+update public.program_approvals set status = 'rejected'
+ where client_id = '22222222-2222-2222-2222-222222222222' and status = 'pending';
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+do $$
+begin
+  perform public.submit_program_for_approval(
+    '22222222-2222-2222-2222-222222222222', '{"Pazartesi":"1. zz-164 yeni - 5x5"}');
+  raise notice 'GECTI [164 ayni anda tek taslak bekler, karardan sonra yenisi gonderilir]';
+end $$;
+rollback;
+
+
+-- =============================================================================
+-- 165) A SET OF A REMOVED EXERCISE IS KEPT (20261228150000)
+--   The plan row is gone when the set arrives: the set is stored without the link. A row of
+--   another client's plan is still refused with 42501.
+-- =============================================================================
+begin;
+insert into public.workout_plans (id, client_id, version, is_active)
+values ('b0000000-0000-0000-0000-000000000165', '33333333-3333-3333-3333-333333333333', 9165, false);
+insert into public.workout_plan_exercises (id, plan_id, day, position, raw_line)
+values ('b0000000-0000-0000-0000-000000001651', 'b0000000-0000-0000-0000-000000000165', 'Pazartesi', 0, 'zz-165');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+do $$
+declare
+  c_a constant uuid := '22222222-2222-2222-2222-222222222222';
+  v_link   uuid := gen_random_uuid();
+  v_caught boolean := false;
+begin
+  insert into public.workout_logs (client_id, exercise_name, reps, plan_exercise_id)
+  values (c_a, 'zz-165 Squat', 5, v_link)
+  returning plan_exercise_id into v_link;
+  if v_link is not null then raise exception 'BASARISIZ [165]: silinmis satira bag kaldi'; end if;
+
+  begin
+    insert into public.workout_logs (client_id, exercise_name, reps, plan_exercise_id)
+    values (c_a, 'zz-165 Row', 5, 'b0000000-0000-0000-0000-000000001651');
+  exception when insufficient_privilege then v_caught := true;
+  end;
+  if not v_caught then raise exception 'BASARISIZ [165]: baska danisanin plan satirina baglandi'; end if;
+  raise notice 'GECTI [165 silinen hareketin seti bagsiz saklanir, baskasinin satiri reddedilir]';
+end $$;
+rollback;
+
+
+-- =============================================================================
 -- TOPLAM ÖZET
--- Bu noktaya yalnızca YUKARIDAKİ 163 senaryonun HEPSİ GECTI verdiyse ulaşılır --
+-- Bu noktaya yalnızca YUKARIDAKİ 165 senaryonun HEPSİ GECTI verdiyse ulaşılır --
 -- herhangi biri BASARISIZ olsaydı raise exception + ON_ERROR_STOP psql'i
 -- daha önce sıfırdan farklı çıkış koduyla durdururdu.
 --   * 1–19  : Faz 1a ve öncesi (profiles, notifications, form_checks, daily_logs,
@@ -11478,6 +11568,7 @@ rollback;
 --             koç sırası (161); push adresleri ve metinsiz push isteği (162).
 --             İki kapı 18 -> 20 (131 / 152c), silme dökümü 17 -> 21 (143)
 --   * 163   : approve_program yalnızca bekleyen kaydı onaylar (20261228140000)
+--   * 164–165: tek bekleyen taslak ve silinen hareketin seti (20261228150000)
 --
 -- NOT: `nutrition_logs`, `progress_entries` ve `progress_photos` ayrıca senaryo
 -- 73 (yetki) ve 74 (RLS+FORCE) tarafından DİNAMİK olarak kapsanır — o iki
@@ -11485,5 +11576,5 @@ rollback;
 -- =============================================================================
 do $$
 begin
-  raise notice 'TUM RLS TESTLERI GECTI (163 senaryo)';
+  raise notice 'TUM RLS TESTLERI GECTI (165 senaryo)';
 end $$;

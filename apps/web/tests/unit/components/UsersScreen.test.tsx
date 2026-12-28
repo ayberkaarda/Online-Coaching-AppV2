@@ -68,6 +68,9 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 // kapsamı DEĞİLDİR — bkz. `apps/web/tests/unit/activity-views.test.tsx`. Burada
 // yalnızca "drawer hâlâ açılıyor ve trend/makro/poz akışı bozulmadı" testleri
 // kilitlenir; bu yüzden bileşen zararsız bir gövdeyle STUB'lanır.
+// Has its own test and needs a real Supabase client.
+vi.mock('@/components/users/PasswordReset', () => ({ PasswordReset: () => null }))
+
 vi.mock('@/components/activity/CoachActivitySummary', () => ({
   CoachActivitySummary: () => null,
 }))

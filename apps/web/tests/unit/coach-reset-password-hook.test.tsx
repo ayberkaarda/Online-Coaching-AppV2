@@ -3,10 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // `useCoachResetClientPassword` hook'unun birim testleri (kardeş `useInviteClient`'ın
 // invite-client-ui.test.tsx'teki iddialarına PARALEL).
 //
-// NEDEN AYRI/DOĞRUDAN HOOK TESTİ: bu hook henüz HİÇBİR arayüzden çağrılmıyor (koç
-// arayüzüne bağlanmamış), bu yüzden piggyback edilecek bir bileşen testi YOK. Route
-// (`/api/coach/reset-client-password`) kimliği YALNIZCA `Authorization: Bearer`'dan
-// okur (cookie kabul etmez) — başlık gönderilmezse hook UI'a bağlandığı an 401 alırdı.
+// The button has its own test (`coach/password-reset-button.test.tsx`). The route reads the
+// identity only from `Authorization: Bearer`, so a call without the header would answer 401.
 // Bu dosya iki değişmezi ölçer:
 //   1) session varken `Authorization: Bearer <token>` başlığı GÖNDERİLİR,
 //   2) session/token yokken hook `ApiError(401, 'NOT_AUTHENTICATED')` fırlatır ve
