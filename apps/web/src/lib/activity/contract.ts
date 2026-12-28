@@ -89,7 +89,7 @@ export const activityBodySchema = z
      */
     event: z.enum(ACTIVITY_EVENTS).nullish(),
     /** İstemcinin elindeki oturum; yoksa sunucu yeni oturum açar ve id'yi döner. */
-    session_id: z.string().uuid({ message: 'Geçersiz oturum kimliği.' }).nullish(),
+    session_id: z.string().guid({ message: 'Geçersiz oturum kimliği.' }).nullish(),
     tab: z
       .string()
       .regex(TAB_PATTERN, { message: 'Geçersiz sekme etiketi.' })

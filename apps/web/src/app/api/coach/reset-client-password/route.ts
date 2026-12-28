@@ -77,7 +77,7 @@ const AUDIT_UNAVAILABLE_MESSAGE =
 const AUDIT_WRITE_FAILED_MESSAGE = 'Sıfırlama işlemi gerçekleştirilemedi. Lütfen tekrar deneyin.'
 
 const bodySchema = z.object({
-  clientId: z.string({ required_error: 'Danışan kimliği zorunludur.' }).uuid({
+  clientId: z.string({ error: 'Danışan kimliği zorunludur.' }).guid({
     message: 'Geçersiz danışan kimliği.',
   }),
 })

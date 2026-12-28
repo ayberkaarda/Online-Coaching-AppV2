@@ -113,7 +113,7 @@ const AUDIT_WRITE_FAILED_MESSAGE = 'Davet gerçekleştirilemedi. Lütfen tekrar 
 const bodySchema = z
   .object({
     email: z
-      .string({ required_error: 'E-posta adresi zorunludur.' })
+      .string({ error: 'E-posta adresi zorunludur.' })
       .trim()
       .toLowerCase()
       .email({ message: 'Geçerli bir e-posta adresi girin.' })

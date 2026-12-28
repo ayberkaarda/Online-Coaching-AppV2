@@ -168,7 +168,7 @@ export const bodyMetricsSchema = z.object({
   height_cm: z.preprocess(
     emptyToNull,
     z.coerce
-      .number({ invalid_type_error: 'Boy sayı olmalıdır.' })
+      .number({ error: 'Boy sayı olmalıdır.' })
       .min(HEIGHT_CM_MIN, { message: `Boy en az ${HEIGHT_CM_MIN} cm olmalıdır.` })
       .max(HEIGHT_CM_MAX, { message: `Boy en fazla ${HEIGHT_CM_MAX} cm olabilir.` })
       // DB `scale(height_cm) <= 1` istiyor. Kayan nokta yüzünden `n * 10`

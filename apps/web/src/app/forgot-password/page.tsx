@@ -25,7 +25,7 @@ import { clientEnv } from '@/env'
 // tanımlanır.
 const forgotPasswordSchema = z.object({
   email: z
-    .string({ required_error: 'E-posta zorunludur.' })
+    .string({ error: 'E-posta zorunludur.' })
     .trim()
     .min(1, { message: 'E-posta zorunludur.' })
     .email({ message: 'Geçerli bir e-posta adresi girin.' }),

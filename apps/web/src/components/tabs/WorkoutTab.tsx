@@ -65,7 +65,7 @@ import {
 import { recordActivityEvent } from '@/lib/activity/emit'
 import { calculateAge } from '@/lib/body-metrics'
 import { DAYS, getTodayName } from '@/lib/utils'
-import { aiWorkoutSchema, type AiWorkoutInput } from '@repo/types/schemas'
+import { aiWorkoutSchema } from '@repo/types/schemas'
 import {
   DAY_NAMES,
   parseWorkoutPlan,
@@ -223,7 +223,7 @@ export default function WorkoutTab({
     handleSubmit,
     setValue,
     formState: { errors },
-  } = useForm<AiWorkoutInput>({
+  } = useForm({
     resolver: zodResolver(aiWorkoutSchema),
     defaultValues: { user_prompt: '' },
   })

@@ -57,7 +57,7 @@ export const dynamic = 'force-dynamic'
  */
 const signInBodySchema = z.object({
   email: z
-    .string({ required_error: 'E-posta zorunludur.' })
+    .string({ error: 'E-posta zorunludur.' })
     // `.trim()` DOĞRULAMADAN ÖNCE uygulanır: kullanıcının kopyala-yapıştır ile getirdiği
     // baştaki/sondaki boşluk 422'ye yol açmasın ve — daha önemlisi — `"  a@b.com"` ile
     // `"a@b.com"` AYNI hız sınırı kovasına düşsün.
@@ -70,9 +70,7 @@ const signInBodySchema = z.object({
     // gerçektir ve orada ele alınır (bkz. `normalizeEmail`: `IBRAHIM@x.com` tr-TR locale'inde
     // `ıbrahim@x.com` olurdu → farklı kova → limit atlatılırdı).
     .email({ message: 'Geçerli bir e-posta adresi girin.' }),
-  password: z
-    .string({ required_error: 'Şifre zorunludur.' })
-    .min(1, { message: 'Şifre zorunludur.' }),
+  password: z.string({ error: 'Şifre zorunludur.' }).min(1, { message: 'Şifre zorunludur.' }),
 })
 
 /**

@@ -159,7 +159,7 @@ function BodyMetricsSection({ profile }: { profile: ProfileWithAvatar }): JSX.El
     handleSubmit: handleSubmitMetrics,
     reset: resetMetrics,
     formState: { errors: metricErrors },
-  } = useForm<BodyMetricsInput>({
+  } = useForm({
     resolver: zodResolver(bodyMetricsSchema),
     defaultValues,
   })

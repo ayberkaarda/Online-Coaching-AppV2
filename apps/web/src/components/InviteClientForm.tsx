@@ -32,7 +32,7 @@ import { ApiError } from '@repo/api-client/api/client'
 
 const inviteClientFormSchema = z.object({
   email: z
-    .string({ required_error: 'E-posta adresi zorunludur.' })
+    .string({ error: 'E-posta adresi zorunludur.' })
     .trim()
     .min(1, { message: 'E-posta adresi zorunludur.' })
     .email({ message: 'Geçerli bir e-posta adresi girin.' }),
