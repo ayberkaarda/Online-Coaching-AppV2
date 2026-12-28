@@ -1,6 +1,6 @@
 'use client'
 
-// One record a day: a second entry for the same day updates it. Only the client can write;
+// One record a day: a second entry for the same day changes only the filled fields. Only the client can write;
 // the coach sees the same numbers in `MeasurementsTab`.
 
 import type { FormEvent, JSX } from 'react'
@@ -83,7 +83,7 @@ export function MeasurementForm({ clientId }: { clientId: string }): JSX.Element
           Ölçüm gir
         </h2>
         <p className="max-w-prose text-base text-fg-muted">
-          Yalnızca ölçtüğünü yaz. Aynı güne yeniden girersen o günün kaydı değişir.
+          Yalnızca ölçtüğünü yaz. O güne daha önce girdiğin diğer değerler olduğu gibi kalır.
         </p>
       </div>
       <TextField

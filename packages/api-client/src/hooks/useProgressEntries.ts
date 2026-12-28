@@ -366,6 +366,16 @@ export function useProgressTrend(
 // YAZMA — AC-4.1 (upsert)
 // ---------------------------------------------------------------------------
 
+/** The columns that carry a value; the others keep what the day already has. */
+function filledColumns(input: ProgressEntryValues): Partial<ProgressEntryValues> {
+  const columns: Partial<ProgressEntryValues> = {}
+  for (const { key } of PROGRESS_METRICS) {
+    if (input[key] !== null) columns[key] = input[key]
+  }
+  if (input.notes) columns.notes = input.notes
+  return columns
+}
+
 export interface UpsertProgressEntryInput extends ProgressEntryValues {
   clientId: string
   /**
@@ -393,10 +403,9 @@ export interface UpsertProgressEntryInput extends ProgressEntryValues {
  *     yeni satır dener -> yine `23505`.
  * Doğru arbiter `progress_entries_client_date_uniq` kısıtıdır.
  *
- * TÜM ölçüm kolonları HER ZAMAN gönderilir (boş bırakılan alan `null` gider):
- * upsert kısmi değil TAM satır semantiğindedir — "bugünün kaydı ekranda ne
- * görünüyorsa odur". Alanı göndermemek eski değeri sessizce KORURDU ve
- * kullanıcı sildiğini sandığı ölçüyü grafikte görmeye devam ederdi.
+ * Only the filled fields are sent. A client weighs in the morning and measures the waist in the
+ * evening; a form check also writes its weight to this row. Sending the empty fields as `null`
+ * erased what was already there. A wrong value is corrected by entering the right one.
  */
 export function useUpsertProgressEntry() {
   const supabase = useSupabaseClient()
@@ -412,13 +421,7 @@ export function useUpsertProgressEntry() {
             client_id: input.clientId,
             // DAİMA istemciden gelir — DB varsayılanına (UTC) ASLA düşülmez.
             entry_date: input.entryDate,
-            weight_kg: input.weight_kg,
-            waist_cm: input.waist_cm,
-            chest_cm: input.chest_cm,
-            arm_cm: input.arm_cm,
-            thigh_cm: input.thigh_cm,
-            hip_cm: input.hip_cm,
-            notes: input.notes ?? null,
+            ...filledColumns(input),
           },
           { onConflict: 'client_id,entry_date' }
         )
