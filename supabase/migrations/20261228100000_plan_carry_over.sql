@@ -6,11 +6,19 @@
 -- and publishing a new version also dropped the mesocycles. This version carries
 -- both over from the previous active plan.
 --
--- Every old row is used at most once. Matching runs in three passes:
+-- Every old row is used at most once. Matching runs in four passes:
 --   1. same day, exercise, sets and reps
---   2. same day and exercise (the sets or reps were edited)
---   3. same exercise on another day, only when exactly one old and one new row are left
+--   2. same exercise, sets and reps on another day (the row was moved)
+--   3. same day and exercise (the sets or reps were edited)
+--   4. same exercise on another day
+-- Passes 2 and 4 need exactly one old and one new candidate, otherwise nothing is copied.
 -- A new row without a match still gets the video of the same exercise, never its targets.
+--
+-- A matched row of a draft also keeps its id: a phone that logged sets offline still
+-- refers to it.
+--
+-- Saves of one client's plan run one after another, and an edit of a plan row waits for a
+-- save in progress, so an accepted weight cannot be overwritten by an older snapshot.
 --
 -- Rows of an archived plan version can no longer be changed by users, so an editor that
 -- was left open cannot write to the old version unnoticed.
@@ -50,7 +58,17 @@ security invoker
 set search_path = public, pg_temp
 as $$
 begin
-  if public.is_end_user_write() and exists (
+  if not public.is_end_user_write() then
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+
+  -- Waits for a save in progress; the check below then sees its result.
+  perform 1 from public.workout_plans wp
+    where wp.id in (case when tg_op <> 'INSERT' then old.plan_id end,
+                    case when tg_op <> 'DELETE' then new.plan_id end)
+      for share;
+
+  if exists (
     select 1 from public.workout_plans wp
      where not wp.is_active
        -- An inactive plan with no newer version is a draft, not an archive.
@@ -113,10 +131,13 @@ begin
     end if;
   end loop;
 
-  foreach v_client_id in array p_client_ids loop
+  -- Fixed order, so two saves for overlapping client lists cannot deadlock.
+  for v_client_id in select x from unnest(p_client_ids) as x order by x loop
     if v_client_id is null then
       raise exception 'save_workout_plan: client_id NULL olamaz.' using errcode = '22023';
     end if;
+
+    perform pg_advisory_xact_lock(hashtextextended('workout_plan:' || v_client_id::text, 0));
 
     v_plan_id := null;
     v_prev_id := null;
@@ -127,12 +148,14 @@ begin
       from public.workout_plans wp
      where wp.client_id = v_client_id
        and wp.is_active
-     limit 1;
+     limit 1
+       for update;
 
     -- Read before the draft branch deletes the rows. Rows without any target are included:
     -- they have to use up their own match, or another day's targets would land on them.
     select coalesce(jsonb_agg(jsonb_build_object(
              'idx',     r.idx,
+             'id',      r.id,
              'day',     r.day,
              'key',     r.key,
              'sets',    r.target_sets,
@@ -180,48 +203,49 @@ begin
 
     v_used := '{}';
     v_done := '{}';
-    for v_pass in 1..3 loop
+    for v_pass in 1..4 loop
       with old_rows as (
         select o.*,
                row_number() over w as nth,
-               count(*) over (partition by o.key) as same_key
+               count(*) over w2 as candidates
           from jsonb_to_recordset(v_carry)
-               as o(idx int, day text, key text, sets int, reps int,
+               as o(idx int, id uuid, day text, key text, sets int, reps int,
                     video text, weight numeric, rpe numeric, percent numeric)
          where o.idx <> all (v_used)
-        window w as (partition by o.key,
-                                  case when v_pass < 3 then o.day end,
-                                  case when v_pass = 1 then o.sets end,
-                                  case when v_pass = 1 then o.reps end
-                     order by o.idx)
+        window w2 as (partition by o.key,
+                                  case when v_pass in (1, 3) then o.day end,
+                                  case when v_pass <= 2 then o.sets end,
+                                  case when v_pass <= 2 then o.reps end),
+               w as (w2 order by o.idx)
       ),
       new_rows as (
         select t.id, t.day, t.target_sets as sets, t.target_reps as reps, k.key,
                row_number() over w as nth,
-               count(*) over (partition by k.key) as same_key
+               count(*) over w2 as candidates
           from public.workout_plan_exercises t
          cross join lateral (select lower(btrim(coalesce(t.name, t.raw_line))) as key) k
          where t.plan_id = v_plan_id
            and t.id <> all (v_done)
-        window w as (partition by k.key,
-                                  case when v_pass < 3 then t.day end,
-                                  case when v_pass = 1 then t.target_sets end,
-                                  case when v_pass = 1 then t.target_reps end
-                     order by t.position, t.id)
+        window w2 as (partition by k.key,
+                                  case when v_pass in (1, 3) then t.day end,
+                                  case when v_pass <= 2 then t.target_sets end,
+                                  case when v_pass <= 2 then t.target_reps end),
+               w as (w2 order by t.position, t.id)
       ),
       pairs as (
-        select n.id, o.idx, o.video, o.weight, o.rpe, o.percent
+        select n.id, o.idx, o.id as old_id, o.video, o.weight, o.rpe, o.percent
           from new_rows n
           join old_rows o
             on o.key = n.key
            and o.nth = n.nth
-           and (v_pass = 3 or o.day = n.day)
-           and (v_pass > 1 or (o.sets is not distinct from n.sets and o.reps is not distinct from n.reps))
-           and (v_pass < 3 or (o.same_key = 1 and n.same_key = 1))
+           and (v_pass in (2, 4) or o.day = n.day)
+           and (v_pass > 2 or (o.sets is not distinct from n.sets and o.reps is not distinct from n.reps))
+           and (v_pass in (1, 3) or (o.candidates = 1 and n.candidates = 1))
       ),
       written as (
         update public.workout_plan_exercises wpe
-           set video_url          = case when p.video ~ '^https://[^[:space:]]+$' and length(p.video) <= 500 then p.video end,
+           set id                 = case when v_prev_id is null then p.old_id else wpe.id end,
+               video_url          = case when p.video ~ '^https://[^[:space:]]+$' and length(p.video) <= 500 then p.video end,
                target_weight_kg   = p.weight,
                target_rpe         = p.rpe,
                target_percent_1rm = p.percent
