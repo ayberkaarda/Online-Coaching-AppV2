@@ -1183,6 +1183,7 @@ export type Database = {
           p_evidence_at: string
           p_exercise_name: string
           p_from_weight_kg: number
+          p_plan_exercise_ids: string[]
           p_to_weight_kg: number
         }
         Returns: undefined

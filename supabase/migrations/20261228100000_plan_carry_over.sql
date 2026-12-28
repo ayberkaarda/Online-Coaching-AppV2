@@ -6,8 +6,14 @@
 -- and publishing a new version also dropped the mesocycles. This version carries
 -- both over from the previous active plan.
 --
--- Matching key: exercise name (or the raw line when no name could be parsed), case
--- insensitive. A row on the same day wins over the same exercise on another day.
+-- Every old row is used at most once. Matching runs in three passes:
+--   1. same day, exercise, sets and reps
+--   2. same day and exercise (the sets or reps were edited)
+--   3. same exercise on another day, only when exactly one old and one new row are left
+-- A new row without a match still gets the video of the same exercise, never its targets.
+--
+-- Rows of an archived plan version can no longer be changed by users, so an editor that
+-- was left open cannot write to the old version unnoticed.
 --
 -- Signature, SECURITY INVOKER and the publish/draft rules are unchanged
 -- (see 20260817210000). Idempotent: `create or replace`, guarded constraint.
@@ -23,10 +29,51 @@ begin
   ) then
     alter table public.workout_plan_exercises
       add constraint workout_plan_exercises_video_url_chk
-      check (video_url is null or (video_url ~ '^https://[^[:space:]]+$' and length(video_url) <= 500));
+      check (video_url is null or (video_url ~ '^https://[^[:space:]]+$' and length(video_url) <= 500))
+      not valid;
   end if;
+
+  -- The column took any text before. Old links are not dropped here: the constraint
+  -- already holds for new writes and stays unvalidated until those rows are fixed.
+  begin
+    alter table public.workout_plan_exercises validate constraint workout_plan_exercises_video_url_chk;
+  exception when check_violation then
+    raise warning 'workout_plan_exercises_video_url_chk is not validated: old rows hold links that are not https.';
+  end;
 end
 $$;
+
+create or replace function public.guard_archived_plan_rows()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+begin
+  if public.is_end_user_write() and exists (
+    select 1 from public.workout_plans wp
+     where not wp.is_active
+       -- An inactive plan with no newer version is a draft, not an archive.
+       and exists (select 1 from public.workout_plans newer
+                    where newer.client_id = wp.client_id and newer.version > wp.version)
+       and wp.id in (case when tg_op <> 'INSERT' then old.plan_id end,
+                     case when tg_op <> 'DELETE' then new.plan_id end)
+  ) then
+    raise exception 'Bu plan sürümü arşivlendi. Sayfayı yenileyip güncel planı düzenleyin.' using errcode = '55000';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end;
+$$;
+
+drop trigger if exists workout_plan_exercises_guard_archived on public.workout_plan_exercises;
+create trigger workout_plan_exercises_guard_archived
+  before insert or update or delete on public.workout_plan_exercises
+  for each row execute function public.guard_archived_plan_rows();
+
+drop trigger if exists mesocycles_guard_archived on public.mesocycles;
+create trigger mesocycles_guard_archived
+  before insert or update or delete on public.mesocycles
+  for each row execute function public.guard_archived_plan_rows();
 
 create or replace function public.save_workout_plan(
   p_client_ids uuid[],
@@ -42,6 +89,8 @@ declare
   v_plan_id   uuid;
   v_prev_id   uuid;
   v_carry     jsonb;
+  v_used      integer[];
+  v_done      uuid[];
   v_notes     text;
   v_next      integer;
   v_day       text;
@@ -80,19 +129,27 @@ begin
        and wp.is_active
      limit 1;
 
-    -- Read before the draft branch deletes the rows.
+    -- Read before the draft branch deletes the rows. Rows without any target are included:
+    -- they have to use up their own match, or another day's targets would land on them.
     select coalesce(jsonb_agg(jsonb_build_object(
-             'day',     wpe.day,
-             'key',     lower(btrim(coalesce(wpe.name, wpe.raw_line))),
-             'video',   wpe.video_url,
-             'weight',  wpe.target_weight_kg,
-             'rpe',     wpe.target_rpe,
-             'percent', wpe.target_percent_1rm
+             'idx',     r.idx,
+             'day',     r.day,
+             'key',     r.key,
+             'sets',    r.target_sets,
+             'reps',    r.target_reps,
+             'video',   r.video_url,
+             'weight',  r.target_weight_kg,
+             'rpe',     r.target_rpe,
+             'percent', r.target_percent_1rm
            )), '[]'::jsonb)
       into v_carry
-      from public.workout_plan_exercises wpe
-     where wpe.plan_id = v_plan_id
-       and num_nonnulls(wpe.video_url, wpe.target_weight_kg, wpe.target_rpe, wpe.target_percent_1rm) > 0;
+      from (
+        select row_number() over (order by wpe.day, wpe.position, wpe.id) as idx,
+               lower(btrim(coalesce(wpe.name, wpe.raw_line))) as key,
+               wpe.*
+          from public.workout_plan_exercises wpe
+         where wpe.plan_id = v_plan_id
+      ) r;
 
     if v_plan_id is not null and public.workout_plan_has_history(v_plan_id) then
       -- PUBLISH: archive first, then open the next version. Archived rows stay, because
@@ -121,23 +178,74 @@ begin
       perform public.explode_plan_day(v_plan_id, v_day, v_text);
     end loop;
 
-    if jsonb_array_length(v_carry) > 0 then
-      update public.workout_plan_exercises wpe
-         set video_url          = c.video,
-             target_weight_kg   = c.weight,
-             target_rpe         = c.rpe,
-             target_percent_1rm = c.percent
-        from (
-          select distinct on (t.id) t.id, s.video, s.weight, s.rpe, s.percent
-            from public.workout_plan_exercises t
-            join jsonb_to_recordset(v_carry)
-                 as s(day text, key text, video text, weight numeric, rpe numeric, percent numeric)
-              on s.key = lower(btrim(coalesce(t.name, t.raw_line)))
-           where t.plan_id = v_plan_id
-           order by t.id, (s.day = t.day) desc
-        ) c
-       where wpe.id = c.id;
-    end if;
+    v_used := '{}';
+    v_done := '{}';
+    for v_pass in 1..3 loop
+      with old_rows as (
+        select o.*,
+               row_number() over w as nth,
+               count(*) over (partition by o.key) as same_key
+          from jsonb_to_recordset(v_carry)
+               as o(idx int, day text, key text, sets int, reps int,
+                    video text, weight numeric, rpe numeric, percent numeric)
+         where o.idx <> all (v_used)
+        window w as (partition by o.key,
+                                  case when v_pass < 3 then o.day end,
+                                  case when v_pass = 1 then o.sets end,
+                                  case when v_pass = 1 then o.reps end
+                     order by o.idx)
+      ),
+      new_rows as (
+        select t.id, t.day, t.target_sets as sets, t.target_reps as reps, k.key,
+               row_number() over w as nth,
+               count(*) over (partition by k.key) as same_key
+          from public.workout_plan_exercises t
+         cross join lateral (select lower(btrim(coalesce(t.name, t.raw_line))) as key) k
+         where t.plan_id = v_plan_id
+           and t.id <> all (v_done)
+        window w as (partition by k.key,
+                                  case when v_pass < 3 then t.day end,
+                                  case when v_pass = 1 then t.target_sets end,
+                                  case when v_pass = 1 then t.target_reps end
+                     order by t.position, t.id)
+      ),
+      pairs as (
+        select n.id, o.idx, o.video, o.weight, o.rpe, o.percent
+          from new_rows n
+          join old_rows o
+            on o.key = n.key
+           and o.nth = n.nth
+           and (v_pass = 3 or o.day = n.day)
+           and (v_pass > 1 or (o.sets is not distinct from n.sets and o.reps is not distinct from n.reps))
+           and (v_pass < 3 or (o.same_key = 1 and n.same_key = 1))
+      ),
+      written as (
+        update public.workout_plan_exercises wpe
+           set video_url          = case when p.video ~ '^https://[^[:space:]]+$' and length(p.video) <= 500 then p.video end,
+               target_weight_kg   = p.weight,
+               target_rpe         = p.rpe,
+               target_percent_1rm = p.percent
+          from pairs p
+         where wpe.id = p.id
+        returning wpe.id, p.idx
+      )
+      select v_used || coalesce(array_agg(w.idx), '{}'),
+             v_done || coalesce(array_agg(w.id), '{}')
+        into v_used, v_done
+        from written w;
+    end loop;
+
+    -- A technique video belongs to the exercise, not to the day.
+    update public.workout_plan_exercises wpe
+       set video_url = (
+             select o.video
+               from jsonb_to_recordset(v_carry) as o(idx int, key text, video text)
+              where o.key = lower(btrim(coalesce(wpe.name, wpe.raw_line)))
+                and o.video ~ '^https://[^[:space:]]+$' and length(o.video) <= 500
+              order by o.idx
+              limit 1)
+     where wpe.plan_id = v_plan_id
+       and wpe.id <> all (v_done);
 
     if v_prev_id is not null then
       insert into public.mesocycles (plan_id, name, weeks, deload_week, goal, position)
@@ -169,5 +277,5 @@ begin
 end
 $$;
 
--- DOWN: re-run the save_workout_plan() definition from 20260817210000 and
+-- DOWN: drop the two *_guard_archived triggers and guard_archived_plan_rows(), re-run the save_workout_plan() definition from 20260817210000 and
 --   alter table public.workout_plan_exercises drop constraint if exists workout_plan_exercises_video_url_chk;

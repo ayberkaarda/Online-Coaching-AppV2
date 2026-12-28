@@ -98,6 +98,8 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
+-- http_post only queues a row. If that queue is locked, give up on the push quickly.
+set lock_timeout = '500ms'
 as $$
 declare
   v_user   uuid;

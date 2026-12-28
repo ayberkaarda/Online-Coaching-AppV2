@@ -47,14 +47,27 @@ export function buildMessages(tokens: readonly string[], kind: PushKind): ExpoMe
   }))
 }
 
-/** Tokens of uninstalled apps. Expo answers with one ticket per message, in order. */
-export function findDeadTokens(tokens: readonly string[], response: unknown): string[] {
+export interface TicketResult {
+  /** Tokens of uninstalled apps, to be deleted. */
+  dead: string[]
+  /** Other error codes. The provider reports them inside a successful response. */
+  errors: string[]
+}
+
+/** The provider answers with one ticket per message, in order. */
+export function readTickets(tokens: readonly string[], response: unknown): TicketResult {
   const tickets = (response as { data?: unknown } | null)?.data
-  if (!Array.isArray(tickets)) return []
-  return tokens.filter((_token, index) => {
-    const ticket = tickets[index] as { details?: { error?: string } } | undefined
-    return ticket?.details?.error === 'DeviceNotRegistered'
+  if (!Array.isArray(tickets)) return { dead: [], errors: ['InvalidResponse'] }
+  const result: TicketResult = { dead: [], errors: [] }
+  tokens.forEach((token, index) => {
+    const ticket = tickets[index] as
+      { status?: string; details?: { error?: string } } | null | undefined
+    if (ticket?.status === 'ok') return
+    const code = ticket?.details?.error ?? 'Unknown'
+    if (code === 'DeviceNotRegistered') result.dead.push(token)
+    else result.errors.push(code)
   })
+  return result
 }
 
 /** Compares every character, so the response time does not reveal how much matched. */
