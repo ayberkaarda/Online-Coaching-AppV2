@@ -88,7 +88,7 @@ tutmuyor), yani seviye yükseltme yolu ayrıca yazılmak zorundaydı.
 `GOTRUE_MFA_TOTP_ENROLL_ENABLED=false`. `supabase/config.toml`'a
 `[auth.mfa.totp] enroll_enabled/verify_enabled = true` eklendi ve yığın
 yeniden başlatıldı. Öncesinde OneDrive **DIŞINA** tam `pg_dumpall` yedeği
-alındı (`C:\Users\Ayber\backups\local\`, 1.5 MB); restart sonrası satır
+alındı (`~\backups\local\`, 1.5 MB); restart sonrası satır
 sayıları yedekle birebir aynı ölçüldü — `exercises` 10, `food_database` 10,
 `profiles` 3, `daily_logs` 29.
 

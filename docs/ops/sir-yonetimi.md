@@ -8,7 +8,7 @@ beklenir.
 **Tetikleyici olay:** `apps/web/.env.hosted.local` içindeki `SUPABASE_SERVICE_ROLE_KEY` düz metin
 olarak diske yazılmıştı. Git temizdi (`.gitignore:44` → `.env*` deseni, `git ls-files
 apps/web/.env.hosted.local` boş döner — dosya hiçbir zaman commit'lenmedi), ama repo
-`C:\Users\Ayber\OneDrive\Masaüstü\...` altında yaşıyor ve OneDrive **sürüm geçmişi** tutuyor (bkz.
+`~\OneDrive\Masaüstü\...` altında yaşıyor ve OneDrive **sürüm geçmişi** tutuyor (bkz.
 §c). Bu yüzden anahtar git'e hiç girmemiş olsa bile yanmış sayıldı ve rotate edildi. Bu belge o
 kararın (Fable, B-033) kalıcı sözleşmeye dönüştürülmüş hâlidir.
 
