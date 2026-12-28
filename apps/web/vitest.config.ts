@@ -15,7 +15,6 @@ import path from 'node:path'
 // eşleşmez (ÖLÇÜLDÜ). `allowExternal: true` mutlak yol eşleşmesine geçirir; bu kipte
 // include/exclude kalıplarının TAMAMI mutlak olmak zorundadır.
 const repoRoot = path.resolve(__dirname, '../..').split(path.sep).join('/')
-const webRoot = `${repoRoot}/apps/web`
 
 export default defineConfig({
   plugins: [react()],
@@ -30,13 +29,14 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov', 'html'],
       allowExternal: true,
-      include: [`${webRoot}/src/**/*.{ts,tsx}`, `${repoRoot}/packages/*/src/**/*.{ts,tsx}`],
+      // Files inside the root are matched by relative path, files outside it by absolute path.
+      include: ['src/**/*.{ts,tsx}', `${repoRoot}/packages/*/src/**/*.{ts,tsx}`],
       exclude: [
-        `${webRoot}/src/**/*.d.ts`,
-        `${webRoot}/src/**/*.test.{ts,tsx}`,
-        `${webRoot}/src/app/**/layout.tsx`,
-        `${webRoot}/src/app/**/error.tsx`,
-        `${webRoot}/src/app/providers.tsx`,
+        'src/**/*.d.ts',
+        'src/**/*.test.{ts,tsx}',
+        'src/app/**/layout.tsx',
+        'src/app/**/error.tsx',
+        'src/app/providers.tsx',
         // `packages/types` eskiden `src/types/**` olarak HARİÇ tutuluyordu (üretilmiş
         // `database.ts` + kendi ayrı testi olan `schemas.ts`); paket taşıması yalnızca
         // adresini değiştirdi, ölçüm kümesini değiştirmemeli.
