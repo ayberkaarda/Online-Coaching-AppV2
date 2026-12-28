@@ -10826,6 +10826,36 @@ begin
      or not exists (select 1 from public.mesocycles where plan_id = v_old) then
     raise exception 'BASARISIZ [159c]: mezosiklu yeni versiyona tasinmadi ya da arsivden silindi';
   end if;
+
+  -- (d) Arsivlenmis versiyon artik degistirilemez (acik kalmis eski duzenleyici).
+  begin
+    update public.workout_plan_exercises set target_weight_kg = 1 where plan_id = v_old;
+    raise exception 'BASARISIZ [159d]: arsivdeki egzersiz GUNCELLENDI';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+  begin
+    delete from public.mesocycles where plan_id = v_old;
+    raise exception 'BASARISIZ [159d]: arsivdeki mezosiklu SILINDI';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+
+  -- (e) Ayni egzersiz birden cok satirda: her satir KENDI hedefini korur, hedefsiz satir hedefsiz kalir.
+  perform public.save_workout_plan(array[c_a], jsonb_build_object(
+    'Pazartesi', E'1. Test Press - 3x5\n2. Test Press - 3x10', 'Cuma', '1. Test Press - 5x5', 'Pazar', '1. Test Dip - 3x8'));
+  select id into v_new from public.workout_plans where client_id = c_a and is_active;
+  update public.workout_plan_exercises set target_weight_kg = 100 where plan_id = v_new and day = 'Pazartesi' and target_reps = 5;
+  update public.workout_plan_exercises set target_weight_kg = 70  where plan_id = v_new and day = 'Pazartesi' and target_reps = 10;
+  update public.workout_plan_exercises set target_weight_kg = 40  where plan_id = v_new and name = 'Test Dip';
+  -- Ilk satir silinir, Dip baska gune tasinir, Cuma'nin set/tekrari degisir.
+  perform public.save_workout_plan(array[c_a], jsonb_build_object(
+    'Pazartesi', '1. Test Press - 3x10', 'Çarşamba', '1. Test Dip - 3x8', 'Cuma', '1. Test Press - 5x4'));
+  select string_agg(e.day || ':' || e.name || ':' || coalesce(trim_scale(e.target_weight_kg)::text, '-'), ' ' order by e.day)
+    into v_state
+    from public.workout_plan_exercises e join public.workout_plans p on p.id = e.plan_id
+   where p.client_id = c_a and p.is_active;
+  if v_state not like '%Pazartesi:Test Press:70%' or v_state not like '%Cuma:Test Press:-%' or v_state not like '%Test Dip:40%' then
+    raise exception 'BASARISIZ [159e]: hedefler karisti -> %', v_state;
+  end if;
   raise notice 'GECTI [159 plan kaydi video, hedef ve mezosikluyu korur; https disi baglanti RED]';
 end $$;
 rollback;
@@ -10845,30 +10875,38 @@ declare
   v_after  int;
   v_n int;
   v_msg text;
+  v_mon uuid[];
+  v_all uuid[];
 begin
-  perform public.save_workout_plan(array[c_a], jsonb_build_object('Pazartesi', '1. Test Press - 3x8'));
+  perform public.save_workout_plan(array[c_a], jsonb_build_object('Pazartesi', '1. Test Press - 3x8', 'Cuma', '1. Test Press - 3x12'));
+  select array_agg(e.id) filter (where e.day = 'Pazartesi'), array_agg(e.id) into v_mon, v_all
+    from public.workout_plan_exercises e join public.workout_plans p on p.id = e.plan_id
+   where p.client_id = c_a and p.is_active;
   select count(*) into v_before from public.notifications where client_id = c_a;
 
   -- (a) KABUL: hedef guncellenir, danisana bildirim gider.
-  perform public.decide_progression(c_a, 'test press', 'accepted', 60, 62.5, c_t);
+  perform public.decide_progression(c_a, 'test press', 'accepted', 60, 62.5, c_t, v_mon);
   if not exists (select 1 from public.workout_plan_exercises e join public.workout_plans p on p.id = e.plan_id
                   where p.client_id = c_a and p.is_active and e.name = 'Test Press' and e.target_weight_kg = 62.5) then
     raise exception 'BASARISIZ [160a]: hedef agirlik guncellenmedi';
   end if;
+  if exists (select 1 from public.workout_plan_exercises where id = any (v_all) and day = 'Cuma' and target_weight_kg is not null) then
+    raise exception 'BASARISIZ [160a]: oneri BASKA gunun hedefini de degistirdi';
+  end if;
   select message into v_msg from public.notifications where client_id = c_a and title = 'Yeni hedef ağırlık' order by created_at desc limit 1;
-  if v_msg is distinct from 'test press için yeni hedefin 62,5 kg.' then
+  if v_msg is distinct from 'test press (Pazartesi) için yeni hedefin 62,5 kg.' then
     raise exception 'BASARISIZ [160a]: bildirim metni -> %', v_msg;
   end if;
 
   -- (b) Ayni kanit icin ikinci karar RED (cift tiklama).
   begin
-    perform public.decide_progression(c_a, 'Test Press', 'accepted', 60, 62.5, c_t);
+    perform public.decide_progression(c_a, 'Test Press', 'accepted', 60, 62.5, c_t, v_mon);
     raise exception 'BASARISIZ [160b]: ayni kanit icin ikinci karar YAZILDI';
   exception when unique_violation then null;
   end;
 
   -- (c) RED karari planı degistirmez, bildirim uretmez.
-  perform public.decide_progression(c_a, 'Test Press', 'dismissed', 62.5, 65, c_t + interval '1 day');
+  perform public.decide_progression(c_a, 'Test Press', 'dismissed', 62.5, 65, c_t + interval '1 day', v_mon);
   select count(*) into v_after from public.notifications where client_id = c_a;
   if v_after <> v_before + 1 then
     raise exception 'BASARISIZ [160c]: bildirim sayisi % -> % (tam 1 artmaliydi)', v_before, v_after;
@@ -10876,12 +10914,19 @@ begin
 
   -- (d) Planda olmayan egzersiz: hata VE karar satiri kalmaz (atomiklik).
   begin
-    perform public.decide_progression(c_a, 'Olmayan Hareket', 'accepted', 10, 12.5, c_t);
+    perform public.decide_progression(c_a, 'Olmayan Hareket', 'accepted', 10, 12.5, c_t, v_mon);
     raise exception 'BASARISIZ [160d]: planda olmayan egzersiz KABUL edildi';
   exception when no_data_found then null;
   end;
   select count(*) into v_n from public.progression_decisions where exercise_name = 'Olmayan Hareket';
   if v_n <> 0 then raise exception 'BASARISIZ [160d]: hatadan sonra karar satiri KALDI'; end if;
+
+  -- (d2) Satirlardan biri artik planda degilse karar tumden reddedilir.
+  begin
+    perform public.decide_progression(c_a, 'Test Press', 'accepted', 60, 65, c_t + interval '2 days', v_mon || gen_random_uuid());
+    raise exception 'BASARISIZ [160d]: eskimis plan satiriyla karar KABUL edildi';
+  exception when no_data_found then null;
+  end;
 
   -- (e) Karar gecmisi degistirilemez ve silinemez (koc dahil).
   update public.progression_decisions set decision = 'accepted'; get diagnostics v_n = row_count;
@@ -10899,7 +10944,7 @@ begin
   select count(*) into v_n from public.progression_decisions;
   if v_n <> 2 then raise exception 'BASARISIZ [160g]: danisan A % karar gordu (2 bekleniyordu)', v_n; end if;
   begin
-    perform public.decide_progression(c_a, 'Test Press', 'accepted', 60, 200, c_t + interval '9 day');
+    perform public.decide_progression(c_a, 'Test Press', 'accepted', 60, 200, c_t + interval '9 day', v_mon);
     raise exception 'BASARISIZ [160g]: DANISAN kendi hedefini ONAYLADI';
   exception when insufficient_privilege then null;
   end;
