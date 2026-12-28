@@ -115,6 +115,34 @@ test('warm-ups are logged but do not finish the exercise', () => {
   assert.equal(s.nextExercise(running)?.key, light.key)
 })
 
+test('progress against the plan counts working sets of planned exercises only', () => {
+  const free = s.toWorkoutExercise({
+    planExerciseId: null,
+    name: 'Barfiks',
+    sets: 0,
+    reps: 0,
+    weightKg: null,
+    videoUrl: null,
+  })
+  let running = workout({ exercises: [heavy, light, free] })
+  const add = (exercise: Exercise, setType: 'warmup' | 'working' | 'drop') => {
+    const row = s.buildSetRow(running, exercise, { ...values, setType }, 'm')
+    running = { ...running, sets: [...running.sets, { exerciseKey: exercise.key, row }] }
+  }
+  add(heavy, 'warmup')
+  add(heavy, 'warmup')
+  add(heavy, 'warmup')
+  assert.equal(s.plannedSetsDone(running), 0)
+  add(heavy, 'working')
+  add(heavy, 'drop')
+  assert.equal(s.plannedSetsDone(running), 2)
+  // An extra set and a free exercise do not stand in for the untouched second exercise.
+  add(heavy, 'working')
+  add(free, 'working')
+  assert.equal(s.plannedSetsDone(running), 2)
+  assert.equal(s.countedSets(running.sets), 4)
+})
+
 test('a new set starts from the last one and asks for effort again', () => {
   const row = s.buildSetRow(workout(), heavy, { ...values, weightKg: 82.5 }, 'm1')
   const next = s.nextValues(heavy, [{ exerciseKey: heavy.key, row }], [], 'rpe')

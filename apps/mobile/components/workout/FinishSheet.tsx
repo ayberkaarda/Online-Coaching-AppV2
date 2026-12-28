@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 
 import { useTheme } from '../../lib/theme'
-import type { ActiveWorkout } from '../../lib/workout/session'
+import { countedSets, plannedSetsDone, type ActiveWorkout } from '../../lib/workout/session'
 import { Body, Button, Mono, PressableScale, Sheet } from '../ui'
 
 const LEVELS = Array.from({ length: 10 }, (_, index) => index + 1)
@@ -21,15 +21,18 @@ export function FinishSheet({ visible, onClose, workout, onFinish }: FinishSheet
   const theme = useTheme()
   const [difficulty, setDifficulty] = useState<number | null>(null)
   const planned = totalPlannedSets(workout.exercises)
-  const count = workout.sets.length
+  const done = plannedSetsDone(workout)
+  const count = countedSets(workout.sets)
 
   return (
     <Sheet visible={visible} onClose={onClose} title="Antrenmanı bitir">
       <Body color="textSecondary">
         {count === 0
-          ? 'Henüz set girmedin. Yine de bitirebilirsin.'
-          : planned > count
-            ? `Planlanan ${planned} setten ${count} tanesini girdin.`
+          ? workout.sets.length > 0
+            ? 'Yalnızca ısınma seti girdin. Yine de bitirebilirsin.'
+            : 'Henüz set girmedin. Yine de bitirebilirsin.'
+          : planned > done
+            ? `Planlanan ${planned} setten ${done} tanesini girdin.`
             : `${count} set girdin.`}
       </Body>
       <View style={{ gap: 10 }}>

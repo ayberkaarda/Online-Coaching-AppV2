@@ -5,7 +5,7 @@ import { totalPlannedSets, type SessionExercise } from '@repo/api-client'
 import { View } from 'react-native'
 
 import { useTheme } from '../../lib/theme'
-import type { ActiveWorkout } from '../../lib/workout/session'
+import { countedSets, plannedSetsDone, type ActiveWorkout } from '../../lib/workout/session'
 import { bleed, Body, Button, Heading, Mono } from '../ui'
 
 const VISIBLE_EXERCISES = 6
@@ -24,8 +24,8 @@ export function WorkoutBlock({ exercises, active, onPress }: WorkoutBlockProps) 
   const visible = hidden > 0 ? list.slice(0, VISIBLE_EXERCISES - 1) : list
   const setText = active
     ? planned > 0
-      ? `${active.sets.length} / ${planned} set`
-      : `${active.sets.length} set`
+      ? `${plannedSetsDone(active)} / ${planned} set`
+      : `${countedSets(active.sets)} set`
     : `${planned} set`
 
   return (

@@ -33,7 +33,7 @@ export interface Today {
   openCount: number
   workout: {
     active: ActiveWorkout | null
-    /** Sets of a workout finished today; `null` when there is none. */
+    /** Working sets of a workout finished today; `null` when there is none. */
     finishedSets: number | null
     exercises: SessionExercise[]
     /** Lines the coach wrote as free text for today, e.g. "Dinlenme". */
@@ -69,7 +69,9 @@ export function useToday(userId: string | undefined): Today {
   const isToday = (iso: string) => daysBetween(new Date(iso), now) === 0
   const finishedToday = sessions.data?.find((item) => item.ended_at && isToday(item.ended_at))
   const finishedSets = finishedToday
-    ? (logs.data ?? []).filter((log) => log.session_id === finishedToday.id).length
+    ? (logs.data ?? []).filter(
+        (log) => log.session_id === finishedToday.id && log.set_type !== 'warmup'
+      ).length
     : finished && isToday(finished.endedAt)
       ? finished.setCount
       : null

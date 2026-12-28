@@ -63,6 +63,14 @@ export function countedSets(sets: readonly LoggedSet[]): number {
   return sets.filter((set) => set.row.set_type !== 'warmup').length
 }
 
+/** Planned sets that are done. Warm-ups, extra sets and unplanned exercises do not fill in. */
+export function plannedSetsDone(workout: ActiveWorkout): number {
+  return workout.exercises.reduce(
+    (sum, exercise) => sum + Math.min(exercise.sets, countedSets(setsOf(workout, exercise.key))),
+    0
+  )
+}
+
 /** All planned sets are in. An exercise without a plan is never "done" by itself. */
 export function isExerciseDone(workout: ActiveWorkout, exercise: WorkoutExercise): boolean {
   return exercise.sets > 0 && countedSets(setsOf(workout, exercise.key)) >= exercise.sets
