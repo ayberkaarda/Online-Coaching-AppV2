@@ -11293,8 +11293,205 @@ rollback;
 
 
 -- =============================================================================
+-- 166) FILES NEED THE SECOND FACTOR TOO (20261228160000)
+--   Same coach, same files: 0 rows and no upload with aal1 or without the claim, all rows
+--   with aal2. The aal2 part proves that the zero is caused by the gate.
+-- =============================================================================
+begin;
+insert into storage.objects (bucket_id, name) values
+  ('avatars',             '22222222-2222-2222-2222-222222222222-166.jpg'),
+  ('form-checks-media',   'poses/22222222-2222-2222-2222-222222222222-166.jpg'),
+  ('progress-photos',     '22222222-2222-2222-2222-222222222222/b0000000-0000-0000-0000-000000000166.jpg'),
+  ('message-attachments', '22222222-2222-2222-2222-222222222222/22222222-2222-2222-2222-222222222222-166.jpg');
+
+set local role authenticated;
+do $$
+declare
+  v_claims text;
+  v_n      integer;
+  v_caught boolean;
+begin
+  foreach v_claims in array array[
+    '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal1"}',
+    '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}'
+  ] loop
+    perform set_config('request.jwt.claims', v_claims, true);
+    select count(*) into v_n from storage.objects;
+    if v_n <> 0 then
+      raise exception 'BASARISIZ [166]: ikinci faktorsuz koc % dosya GORDU', v_n;
+    end if;
+    v_caught := false;
+    begin
+      insert into storage.objects (bucket_id, name)
+      values ('avatars', '11111111-1111-1111-1111-111111111111-166.jpg');
+    exception when insufficient_privilege then v_caught := true;
+    end;
+    if not v_caught then
+      raise exception 'BASARISIZ [166]: ikinci faktorsuz koc dosya YUKLEDI';
+    end if;
+  end loop;
+
+  perform set_config('request.jwt.claims',
+    '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal2"}', true);
+  select count(distinct bucket_id) into v_n from storage.objects where name like '%166.jpg';
+  if v_n <> 4 then
+    raise exception 'BASARISIZ [166]: aal2 koc 4 bucket yerine % bucket goruyor', v_n;
+  end if;
+  raise notice 'GECTI [166 dosyalar da ikinci faktor ister, aal2 koc hepsini gorur]';
+end $$;
+rollback;
+
+
+-- =============================================================================
+-- 167) A DEACTIVATED CLIENT LOSES THE FILES TOO (20261228160000)
+--   The same client reads and uploads while active, and does neither after deactivation.
+-- =============================================================================
+begin;
+insert into storage.objects (bucket_id, name) values
+  ('avatars',             '22222222-2222-2222-2222-222222222222-167.jpg'),
+  ('form-checks-media',   'poses/22222222-2222-2222-2222-222222222222-167.jpg'),
+  ('progress-photos',     '22222222-2222-2222-2222-222222222222/b0000000-0000-0000-0000-000000000167.jpg'),
+  ('message-attachments', '22222222-2222-2222-2222-222222222222/22222222-2222-2222-2222-222222222222-167.jpg');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+do $$
+declare v_n integer;
+begin
+  select count(distinct bucket_id) into v_n from storage.objects where name like '%167.jpg';
+  if v_n <> 4 then
+    raise exception 'BASARISIZ [167]: aktif danisan 4 bucket yerine % bucket goruyor', v_n;
+  end if;
+  insert into storage.objects (bucket_id, name)
+  values ('avatars', '22222222-2222-2222-2222-222222222222-167-aktif.jpg');
+end $$;
+reset role;
+
+update public.profiles set is_active = false where id = '22222222-2222-2222-2222-222222222222';
+
+set local role authenticated;
+do $$
+declare
+  v_n      integer;
+  v_caught boolean := false;
+begin
+  select count(*) into v_n from storage.objects;
+  if v_n <> 0 then
+    raise exception 'BASARISIZ [167]: pasif danisan % dosya GORDU', v_n;
+  end if;
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('avatars', '22222222-2222-2222-2222-222222222222-167-pasif.jpg');
+  exception when insufficient_privilege then v_caught := true;
+  end;
+  if not v_caught then
+    raise exception 'BASARISIZ [167]: pasif danisan dosya YUKLEDI';
+  end if;
+  raise notice 'GECTI [167 pasif danisan dosyalarini goremez ve yukleyemez]';
+end $$;
+rollback;
+
+
+-- =============================================================================
+-- 168) BEING THE AUTHOR OF A PLAN GIVES NO ACCESS (20261228170000)
+--   (a) A cannot write a plan for B by naming A as the author.
+--   (b) A cannot move a plan of their own to B.
+--   (c) A does not see a plan or a mesocycle of B that names A as the author.
+--   (d) A still reads their own plan.
+-- =============================================================================
+begin;
+insert into public.workout_plans (id, client_id, owner_id, version, is_active) values
+  ('b0000000-0000-0000-0000-000000001681', '22222222-2222-2222-2222-222222222222',
+   '22222222-2222-2222-2222-222222222222', 9168, false),
+  ('b0000000-0000-0000-0000-000000001682', '33333333-3333-3333-3333-333333333333',
+   '22222222-2222-2222-2222-222222222222', 9168, false);
+insert into public.mesocycles (plan_id, name, weeks, goal, position)
+values ('b0000000-0000-0000-0000-000000001682', 'zz-168', 4, 'bulk', 0);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+do $$
+declare
+  v_n      integer := 0;
+  v_caught boolean := false;
+begin
+  begin
+    insert into public.workout_plans (client_id, owner_id, version, is_active)
+    values ('33333333-3333-3333-3333-333333333333', '22222222-2222-2222-2222-222222222222', 9169, false);
+  exception when insufficient_privilege then v_caught := true;
+  end;
+  if not v_caught then raise exception 'BASARISIZ [168a]: A, B icin plan YAZDI'; end if;
+
+  begin
+    update public.workout_plans set client_id = '33333333-3333-3333-3333-333333333333', version = 9170
+     where id = 'b0000000-0000-0000-0000-000000001681';
+    get diagnostics v_n = row_count;
+  exception when insufficient_privilege then v_n := 0;
+  end;
+  if v_n <> 0 then raise exception 'BASARISIZ [168b]: A kendi planini B ye TASIDI'; end if;
+
+  select (select count(*) from public.workout_plans where id = 'b0000000-0000-0000-0000-000000001682')
+       + (select count(*) from public.mesocycles where name = 'zz-168')
+    into v_n;
+  if v_n <> 0 then raise exception 'BASARISIZ [168c]: A, B nin planini GORDU'; end if;
+
+  select count(*) into v_n from public.workout_plans where id = 'b0000000-0000-0000-0000-000000001681';
+  if v_n <> 1 then raise exception 'BASARISIZ [168d]: A kendi planini GOREMEDI'; end if;
+  raise notice 'GECTI [168 planin yazari olmak erisim vermez, kendi plani gorunur]';
+end $$;
+rollback;
+
+
+-- =============================================================================
+-- 169) A SENT ATTACHMENT IS FINAL (20261228180000)
+--   (a) The sender cannot replace the file in place.
+--   (b) The name stays taken by the message when the file is gone.
+--   (c) A new name can still be uploaded.
+--   The message is written as postgres. Its file is left out for (b), because the platform does
+--   not allow deleting storage rows with SQL; the verification trigger is off for that one row.
+-- =============================================================================
+begin;
+insert into storage.objects (bucket_id, name, metadata) values
+  ('message-attachments',
+   '22222222-2222-2222-2222-222222222222/22222222-2222-2222-2222-222222222222-169a.jpg',
+   '{"eTag":"\"checked\""}');
+alter table public.messages disable trigger messages_require_verified_attachment;
+insert into public.messages (client_id, sender_id, receiver_id, message, attachment_path) values
+  ('22222222-2222-2222-2222-222222222222', '22222222-2222-2222-2222-222222222222',
+   '11111111-1111-1111-1111-111111111111', 'zz-169',
+   '22222222-2222-2222-2222-222222222222/22222222-2222-2222-2222-222222222222-169b.jpg');
+alter table public.messages enable trigger messages_require_verified_attachment;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+do $$
+declare
+  c_folder constant text := '22222222-2222-2222-2222-222222222222/22222222-2222-2222-2222-222222222222-';
+  v_n      integer;
+  v_caught boolean := false;
+begin
+  update storage.objects set metadata = '{"eTag":"\"other\""}'
+   where bucket_id = 'message-attachments' and name = c_folder || '169a.jpg';
+  get diagnostics v_n = row_count;
+  if v_n <> 0 then raise exception 'BASARISIZ [169a]: ekin icerigi DEGISTI'; end if;
+
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('message-attachments', c_folder || '169b.jpg');
+  exception when insufficient_privilege then v_caught := true;
+  end;
+  if not v_caught then raise exception 'BASARISIZ [169b]: gonderilmis ekin adi YENIDEN kullanildi'; end if;
+
+  insert into storage.objects (bucket_id, name)
+  values ('message-attachments', c_folder || '169c.jpg');
+  raise notice 'GECTI [169 gonderilmis ek degismez, adi yeniden kullanilamaz, yeni ek yuklenir]';
+end $$;
+rollback;
+
+
+-- =============================================================================
 -- TOPLAM ÖZET
--- Bu noktaya yalnızca YUKARIDAKİ 165 senaryonun HEPSİ GECTI verdiyse ulaşılır --
+-- Bu noktaya yalnızca YUKARIDAKİ 169 senaryonun HEPSİ GECTI verdiyse ulaşılır --
 -- herhangi biri BASARISIZ olsaydı raise exception + ON_ERROR_STOP psql'i
 -- daha önce sıfırdan farklı çıkış koduyla durdururdu.
 --   * 1–19  : Faz 1a ve öncesi (profiles, notifications, form_checks, daily_logs,
@@ -11569,6 +11766,9 @@ rollback;
 --             İki kapı 18 -> 20 (131 / 152c), silme dökümü 17 -> 21 (143)
 --   * 163   : approve_program yalnızca bekleyen kaydı onaylar (20261228140000)
 --   * 164–165: tek bekleyen taslak ve silinen hareketin seti (20261228150000)
+--   * 166–167: dosyalar için ikinci faktör ve pasif hesap kapısı (20261228160000)
+--   * 168   : plan yazarı olmak erişim vermez (20261228170000)
+--   * 169   : gönderilmiş ek değişmez (20261228180000)
 --
 -- NOT: `nutrition_logs`, `progress_entries` ve `progress_photos` ayrıca senaryo
 -- 73 (yetki) ve 74 (RLS+FORCE) tarafından DİNAMİK olarak kapsanır — o iki
@@ -11576,5 +11776,5 @@ rollback;
 -- =============================================================================
 do $$
 begin
-  raise notice 'TUM RLS TESTLERI GECTI (165 senaryo)';
+  raise notice 'TUM RLS TESTLERI GECTI (169 senaryo)';
 end $$;
