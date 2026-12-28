@@ -1,4 +1,4 @@
-// Danışan uygulamasının paylaşılan görsel ilkelleri ("Kor & Kemik" kimliği). Koç paneli
+// Danışan uygulamasının paylaşılan görsel ilkelleri. Koç paneli
 // (B-065) mobile geldiğinde de bu kümeyi tüketecek — bu yüzden tek giriş noktası.
 
 export { Badge } from './Badge'
@@ -8,7 +8,7 @@ export { Icon, ICON_STROKE, icons, type IconName } from './Icon'
 export { IconButton } from './IconButton'
 export { Input } from './Input'
 export { ProgressRing, ringProgress } from './ProgressRing'
-export { SarmalMark, opticalFor } from './SarmalMark'
+export { SarmalMark } from './SarmalMark'
 export { Screen } from './Screen'
 export { SectionHeader } from './SectionHeader'
 export { EmptyState, ErrorState, LoadingState } from './States'
