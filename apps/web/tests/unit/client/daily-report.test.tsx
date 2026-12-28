@@ -26,7 +26,7 @@ function setup(data: DailyLog[] | undefined, query: Record<string, unknown> = {}
     isLoading: false,
     isError: false,
     error: null,
-    refetch: vi.fn(),
+    refetch: vi.fn().mockResolvedValue({ data, isError: false }),
     ...query,
   } as unknown as ReturnType<typeof useDailyLogs>)
   vi.mocked(useCreateDailyLog).mockReturnValue({
@@ -111,6 +111,22 @@ describe('daily report', () => {
       }),
       expect.anything()
     )
+  })
+
+  it.each([
+    ['the report was not read yet and is there after all', undefined, [report()], false],
+    ['another device changed it', [report()], [report({ sodium_mg: 900 })], false],
+    ['the day cannot be read', [], undefined, true],
+  ])('sends nothing when %s', async (_case, shown, latest, isError) => {
+    const refetch = vi.fn().mockResolvedValue({ data: latest, isError })
+    setup(shown, { refetch })
+    const water = screen.getByLabelText('Su (litre)')
+    await userEvent.clear(water)
+    await userEvent.type(water, '1')
+    await userEvent.click(screen.getByRole('button', { name: /^Raporu/ }))
+    await waitFor(() => expect(refetch).toHaveBeenCalledOnce())
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Raporu/ })).toBeEnabled())
+    expect(mutate).not.toHaveBeenCalled()
   })
 
   it('starts empty when the last report is from another day', () => {

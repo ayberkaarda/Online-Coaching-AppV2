@@ -256,7 +256,10 @@ describe('Yazma yolu 2/4 — DailyReportForm -> daily_logs.log_date', () => {
     enterMidnightWindow()
 
     vi.mocked(useDailyLogs).mockReturnValue(
-      mockQuery({ data: [] }) as unknown as ReturnType<typeof useDailyLogs>
+      mockQuery({
+        data: [],
+        refetch: vi.fn().mockResolvedValue({ data: [], isError: false }),
+      }) as unknown as ReturnType<typeof useDailyLogs>
     )
     const createDailyLog = mockMutation()
     vi.mocked(useCreateDailyLog).mockReturnValue(
