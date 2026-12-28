@@ -2,9 +2,7 @@
   // Turborepo görev grafiği (ADR-0023 madde 1/4, Faz 4.5 commit 7b).
   //
   // TURBO KOMUT İCAT ETMEZ: her görev, ilgili workspace paketinin KENDİ `package.json`
-  // script'ini çağırır. Özellikle `apps/web`'in `"build": "next build --webpack"`
-  // pinlemesi (ADR-0006/0012, next-pwa v5 Turbopack ile çakışıyor) buradan görünmez ve
-  // değişmez — turbo yalnızca "web paketinde `build` script'ini koştur" der.
+  // script'ini çağırır; turbo yalnızca "web paketinde `build` script'ini koştur" der.
   //
   // `Dockerfile` BİLEREK turbo kullanmaz (`pnpm --filter web run build` çağırır): imaj
   // `--filter web...` ile kurulduğu için kök devDependency olan `turbo` orada YOK ve
@@ -23,7 +21,7 @@
   //   1. `apps/web/vitest` testlerinin bir bölümü (`vi.unstubAllEnvs()` çağıran 7 dosya)
   //      test sonunda CI'ın AMBIENT `process.env`'ine düşer ve `ci.yml`'deki workflow-env
   //      değerlerini görmeyi VARSAYAR (bkz. docs/PROGRESS.md §4 "CI'ın ambient env'i").
-  //   2. `next build` / `next-pwa` zinciri `NEXT_TELEMETRY_DISABLED` gibi ilan edilmemiş
+  //   2. `next build` zinciri `NEXT_TELEMETRY_DISABLED` gibi ilan edilmemiş
   //      değişkenlere dokunur; Windows'ta ayrıca kabuk/araç değişkenleri filtrelenebilir.
   // `loose` = bugünkü npm/pnpm script davranışının BİREBİR aynısı (her değişken geçer);
   // önbellek anahtarı yine yalnızca aşağıda ilan edilenlerden türetilir. Böylece geçiş
@@ -67,18 +65,7 @@
       // build önbellekten servis edilirdi. Bu repoda o tam olarak "yanlış Supabase
       // hedefine build" tuzağıdır (bkz. docs/PROGRESS.md §4).
       "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"],
-      "outputs": [
-        ".next/**",
-        "!.next/cache/**",
-        // next-pwa çıktısı `.next` DIŞINA yazılır (bkz. .gitignore'daki aynı liste).
-        // Buraya yazılmazsa önbellek isabetinde `.next` geri gelir ama `sw.js`
-        // gelmez/bayat kalır — PWA zinciri sessizce kırılır.
-        "public/sw.js",
-        "public/sw.js.map",
-        "public/workbox-*.js",
-        "public/workbox-*.js.map",
-        "public/fallback-*.js"
-      ]
+      "outputs": [".next/**", "!.next/cache/**"]
     },
 
     "lint": {

@@ -4,6 +4,7 @@
 
 import { SupabaseClientProvider } from '@repo/api-client/context'
 import { NotifierProvider } from '@repo/api-client/notify'
+import { SerwistProvider } from '@serwist/turbopack/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
 import dynamic from 'next/dynamic'
@@ -74,7 +75,16 @@ export function Providers({
       <NotifierProvider notifier={sonnerNotifier}>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
-            <ErrorBoundary>{children}</ErrorBoundary>
+            {/* `reloadOnOnline` is off: reloading when the connection returns would discard a
+                half-typed message or set. Pages are not cached, they carry a per-request nonce. */}
+            <SerwistProvider
+              swUrl="/serwist/sw.js"
+              disable={process.env.NODE_ENV !== 'production'}
+              cacheOnNavigation={false}
+              reloadOnOnline={false}
+            >
+              <ErrorBoundary>{children}</ErrorBoundary>
+            </SerwistProvider>
             <Toaster richColors closeButton position="top-right" />
             {/* Faz 4.8 §7c dilim 2 — etkinlik heartbeat'i. `null` render eder: DOM'a,
                 layout'a veya CSS'e etkisi yok, sağlayıcı SIRASI değişmedi (mevcut

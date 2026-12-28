@@ -14,7 +14,7 @@ import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
 
 /**
- * Service worker'ın (`next-pwa`/workbox) tuttuğu çevrimdışı önbellekleri temizler.
+ * Service worker'ın (`apps/web/src/app/sw.ts`) tuttuğu çevrimdışı önbellekleri temizler.
  * `caches` API'si her ortamda yok (SSR, eski tarayıcı, test) — güvenli sarmalayıcı.
  * Temizlik başarısız olsa da logout akışını bozmamak için hata yutulur.
  */

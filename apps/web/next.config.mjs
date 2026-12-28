@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import withPWA from 'next-pwa'
+import { withSerwist } from '@serwist/turbopack'
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url))
 // Faz 4.5 commit 2 (ADR-0023 madde 12b): uygulama artık `apps/web` altında.
@@ -114,33 +114,4 @@ const nextConfig = {
   },
 }
 
-export default withPWA({
-  dest: 'public',
-  disable: process.env.NODE_ENV === 'development',
-  register: true,
-  skipWaiting: true,
-  runtimeCaching: [
-    {
-      // Sadece antrenman loglarını (workout_logs) cache'le — asıl çevrimdışı
-      // senaryo spor salonunda antrenman kaydı girmek.
-      // `profiles` BİLİNÇLİ OLARAK bu listeden ÇIKARILDI: yanıt kullanıcının
-      // e-postasını, beslenme planını ve antrenman programını içeriyor.
-      // Paylaşılan bir cihazda bu veri logout sonrası cihazda kalıp bir
-      // sonraki kullanıcı tarafından çevrimdışıyken görülebilirdi.
-      urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/v1\/workout_logs.*/i,
-      handler: 'NetworkFirst',
-      options: {
-        cacheName: 'offline-workout-data',
-        expiration: {
-          maxEntries: 50,
-          maxAgeSeconds: 60 * 60 * 24 * 7, // 1 Hafta hafızada tut
-        },
-      },
-    },
-    {
-      // Form fotoğraflarını cihazda TUTMA (Hafıza dostu)
-      urlPattern: /^https:\/\/.*\.supabase\.co\/storage\/v1\/object\/public.*/i,
-      handler: 'NetworkOnly',
-    },
-  ],
-})(nextConfig)
+export default withSerwist(nextConfig)
