@@ -41,6 +41,9 @@ export function buildMessageAttachmentPath(
 /** Most recent messages loaded per conversation; equals `max_rows` in supabase/config.toml. */
 export const MESSAGE_WINDOW_SIZE = 1000
 
+/** Ids travel in the address of the request, which has a length limit. */
+const READ_BATCH_SIZE = 100
+
 interface PresencePayload {
   user_id: string
   online_at: string
@@ -392,9 +395,9 @@ export function useSendMessage() {
  * oturum sahibine sabitler, RLS (`messages_update_receiver`) ise sunucuda aynı
  * kısıtı ZORLAR — kimse başkasının okundu bilgisini değiştiremez.
  *
- * Faz 1b'de ÇAĞIRAN YOKTUR (bileşenler bu adımda değişmiyor); okundu göstergesi
- * ve rozet Faz 2'nin işidir. Hook şimdiden yazılıp dışa açılır ki sunucu
- * sözleşmesi (read_at + RLS) test edilebilir ve doğrulanmış olsun.
+ * With message ids only those are marked: a caller that knows what was on the screen must not
+ * mark a message that arrived in between or was never loaded. Without ids, the whole
+ * conversation.
  */
 export function useMarkConversationRead(clientId?: string) {
   const supabase = useSupabaseClient()
@@ -403,25 +406,38 @@ export function useMarkConversationRead(clientId?: string) {
   const { data: session } = useSession()
   const viewerId = session?.user.id
 
-  return useMutation<number, Error, void>({
-    mutationFn: async (): Promise<number> => {
-      if (!clientId || !viewerId) return 0
+  async function markRead(
+    conversation: string,
+    receiver: string,
+    ids?: readonly string[]
+  ): Promise<number> {
+    let query = supabase
+      .from('messages')
+      .update({
+        // `read_at` KANONİKTİR (Faz 2b: 20260817190300_message_read_state.sql).
+        // `is_read` artık BURADA yazılmıyor — `messages_sync_read_state` trigger'ı
+        // onu `read_at`ten koşulsuz türetir; elle yazmak yalnızca "yeni kod bu
+        // kolona yazmamalı" kuralını ihlal eden ölü bir tekrar olurdu.
+        read_at: new Date().toISOString(),
+      })
+      .eq('client_id', conversation)
+      .eq('receiver_id', receiver)
+      .is('read_at', null)
+    if (ids) query = query.in('id', ids)
+    const { data, error } = await query.select('id')
+    if (error) throw wrapSupabaseError(error, { table: 'messages', op: 'update' })
+    return data.length
+  }
 
-      const { data, error } = await supabase
-        .from('messages')
-        .update({
-          // `read_at` KANONİKTİR (Faz 2b: 20260817190300_message_read_state.sql).
-          // `is_read` artık BURADA yazılmıyor — `messages_sync_read_state` trigger'ı
-          // onu `read_at`ten koşulsuz türetir; elle yazmak yalnızca "yeni kod bu
-          // kolona yazmamalı" kuralını ihlal eden ölü bir tekrar olurdu.
-          read_at: new Date().toISOString(),
-        })
-        .eq('client_id', clientId)
-        .eq('receiver_id', viewerId)
-        .is('read_at', null)
-        .select('id')
-      if (error) throw wrapSupabaseError(error, { table: 'messages', op: 'update' })
-      return data.length
+  return useMutation<number, Error, readonly string[] | void>({
+    mutationFn: async (ids): Promise<number> => {
+      if (!clientId || !viewerId) return 0
+      if (!ids) return markRead(clientId, viewerId)
+      let updated = 0
+      for (let start = 0; start < ids.length; start += READ_BATCH_SIZE) {
+        updated += await markRead(clientId, viewerId, ids.slice(start, start + READ_BATCH_SIZE))
+      }
+      return updated
     },
     onSuccess: (updated) => {
       if (updated === 0) return
@@ -570,5 +586,37 @@ export function useMessageAttachmentDownloadUrl(path: string | null | undefined,
         path,
         attachmentFileNameFromPath(path)
       ),
+  })
+}
+
+export interface UnreadMessages {
+  count: number
+  latest: Message | null
+}
+
+/**
+ * Unread messages for the signed-in user in one conversation: how many, and the newest one.
+ * The key sits under `unreadCount`, so everything that refreshes the count refreshes this too.
+ */
+export function useUnreadMessages(clientId?: string) {
+  const supabase = useSupabaseClient()
+  const { data: session } = useSession()
+  const viewerId = session?.user.id
+
+  return useQuery({
+    queryKey: [...queryKeys.unreadCount(clientId, viewerId), 'latest'] as const,
+    enabled: Boolean(clientId && viewerId),
+    queryFn: async (): Promise<UnreadMessages> => {
+      const { data, count, error } = await supabase
+        .from('messages')
+        .select('*', { count: 'exact' })
+        .eq('client_id', clientId ?? '')
+        .eq('receiver_id', viewerId ?? '')
+        .is('read_at', null)
+        .order('created_at', { ascending: false })
+        .limit(1)
+      if (error) throw wrapSupabaseError(error, { table: 'messages', op: 'select' })
+      return { count: count ?? data.length, latest: data[0] ?? null }
+    },
   })
 }

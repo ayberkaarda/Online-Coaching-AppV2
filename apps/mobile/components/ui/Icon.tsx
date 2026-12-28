@@ -1,42 +1,40 @@
-// İkon — Lucide (lucide-react-native), 1.75px çizgi, 20px varsayılan.
-// Web'deki lucide-react ile aynı aile. Uygulamanın kullandığı ikonlar burada tek sözlükte
-// toplanır; `IconName` bu sözlüğün anahtarıdır (Lucide kebab-case adları). Grafik/ok/merdiven
-// tipi "büyüme" ikonografisi YASAK — trending-up vb. bilerek sözlükte yok.
+// Lucide icons, 2px stroke, same family as the web app. Every icon the app uses is listed
+// here once; `IconName` is the Lucide kebab-case name.
 
 import {
   Activity,
+  ArrowLeft,
   Bed,
+  Bell,
   Calendar,
-  CheckCheck,
+  Camera,
+  ChartLine,
+  Check,
+  ChevronDown,
   ChevronRight,
-  CirclePlay,
-  CirclePlus,
+  ClipboardCheck,
   ClipboardList,
   CloudUpload,
   Dumbbell,
-  Flag,
-  Flame,
-  House,
+  Image as ImageIcon,
+  Inbox,
   Info,
   KeyRound,
-  Layers,
-  List,
+  ListChecks,
   Lock,
-  LogOut,
   Mail,
   MessageCircle,
+  Minus,
+  Moon,
+  Play,
   Plus,
-  Repeat,
+  RotateCcw,
   Send,
   Settings,
-  Shield,
   ShieldCheck,
-  Sparkles,
   Trash2,
-  Trophy,
   Users,
   Utensils,
-  Weight,
   X,
   type LucideIcon,
 } from 'lucide-react-native'
@@ -44,49 +42,48 @@ import type { ColorValue, StyleProp, ViewStyle } from 'react-native'
 
 export const icons = {
   activity: Activity,
+  'arrow-left': ArrowLeft,
   bed: Bed,
+  bell: Bell,
   calendar: Calendar,
-  'check-check': CheckCheck,
+  camera: Camera,
+  'chart-line': ChartLine,
+  check: Check,
+  'chevron-down': ChevronDown,
   'chevron-right': ChevronRight,
-  'circle-play': CirclePlay,
-  'circle-plus': CirclePlus,
+  'clipboard-check': ClipboardCheck,
   'clipboard-list': ClipboardList,
   'cloud-upload': CloudUpload,
   dumbbell: Dumbbell,
-  flag: Flag,
-  flame: Flame,
-  house: House,
+  image: ImageIcon,
+  inbox: Inbox,
   info: Info,
   'key-round': KeyRound,
-  layers: Layers,
-  list: List,
+  'list-checks': ListChecks,
   lock: Lock,
-  'log-out': LogOut,
   mail: Mail,
   'message-circle': MessageCircle,
+  minus: Minus,
+  moon: Moon,
+  play: Play,
   plus: Plus,
-  repeat: Repeat,
+  'rotate-ccw': RotateCcw,
   send: Send,
   settings: Settings,
-  shield: Shield,
   'shield-check': ShieldCheck,
-  sparkles: Sparkles,
   'trash-2': Trash2,
-  trophy: Trophy,
   users: Users,
   utensils: Utensils,
-  weight: Weight,
   x: X,
 } as const satisfies Record<string, LucideIcon>
 
 export type IconName = keyof typeof icons
 
-/** Varsayılan çizgi kalınlığı (§5). */
-export const ICON_STROKE = 1.75
+export const ICON_STROKE = 2
 
 interface IconProps {
   name: IconName
-  /** Renk — her zaman tema token'ından (theme.colors.*) ya da navigatör tint'inden gelmeli. */
+  /** A theme colour or the navigator tint. */
   color: ColorValue
   size?: number
   style?: StyleProp<ViewStyle>
@@ -94,8 +91,8 @@ interface IconProps {
 
 export function Icon({ name, color, size = 20, style }: IconProps) {
   const Glyph = icons[name]
-  // Navigatör tint'leri pratikte hex string'dir; platforma özgü opak renk gelirse
-  // Lucide varsayılanına (currentColor) düşülür.
+  // Navigator tints are strings in practice; an opaque platform colour falls back to Lucide's
+  // default.
   const stroke = typeof color === 'string' ? color : undefined
   return <Glyph size={size} color={stroke} strokeWidth={ICON_STROKE} style={style} />
 }

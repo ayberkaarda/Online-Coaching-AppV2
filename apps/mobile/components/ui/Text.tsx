@@ -1,9 +1,13 @@
-// Tipografi ilkelleri — tek aileyi (Atkinson Hyperlegible Next) token'lı 1.25 ölçeğiyle
-// sarar. Ham `<Text>` + serpme fontSize yerine
-// bunlar kullanılır; renk her zaman temadan gelir (ham hex serpme yok).
-// Ölçekleme: gövde/UI'da Dynamic Type tavanı YOK; ≥31px display/sayaçta tavan 1.5.
+// Text primitives. One family (Atkinson Hyperlegible Next) on the token scale; colour always
+// comes from the theme. Body text follows the system font size without a ceiling, large
+// display text stops at 1.5.
 
-import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native'
+import {
+  Text as RNText,
+  type StyleProp,
+  type TextProps as RNTextProps,
+  type TextStyle,
+} from 'react-native'
 
 import {
   DISPLAY_MAX_FONT_SCALE,
@@ -15,9 +19,9 @@ import {
 
 interface BaseProps extends RNTextProps {
   variant?: TypographyVariant
-  /** Renk token'ı; verilmezse birincil metin. */
+  /** Colour token; primary text when omitted. */
   color?: ColorToken
-  style?: TextStyle | TextStyle[]
+  style?: StyleProp<TextStyle>
 }
 
 function ThemedText({ variant = 'body', color = 'textPrimary', style, ...rest }: BaseProps) {
@@ -27,41 +31,27 @@ function ThemedText({ variant = 'body', color = 'textPrimary', style, ...rest }:
   return (
     <RNText
       maxFontSizeMultiplier={cap}
-      style={[spec, { color: theme.colors[color] }, style as TextStyle]}
+      style={[spec, { color: theme.colors[color] }, style]}
       {...rest}
     />
   )
 }
 
-/** Sayfa/kart başlığı. */
+/** Page or section heading. */
 export function Heading({ variant = 'displayMd', ...rest }: BaseProps) {
-  return <ThemedText variant={variant} {...rest} />
+  return <ThemedText variant={variant} accessibilityRole="header" {...rest} />
 }
 
-/** Gövde metni. */
 export function Body({ variant = 'body', ...rest }: BaseProps) {
   return <ThemedText variant={variant} {...rest} />
 }
 
-/** Veri/sayı, tablo rakamlarıyla. kg, gün, tekrar, sayaç. */
+/** Data with equal-width figures: kg, days, reps, counters. */
 export function Mono({ variant = 'monoMd', ...rest }: BaseProps) {
   return <ThemedText variant={variant} {...rest} />
 }
 
-/**
- * Küçük büyük-harf etiketi (12px, +%6 aralık). Düz metin çocuklar `tr-TR` yerel ayarıyla
- * büyütülür (i→İ); tamamı büyük harf YALNIZ bu etikette kullanılır.
- */
-export function Label({
-  variant = 'label',
-  color = 'textSecondary',
-  children,
-  ...rest
-}: BaseProps) {
-  const text = typeof children === 'string' ? children.toLocaleUpperCase('tr-TR') : children
-  return (
-    <ThemedText variant={variant} color={color} {...rest}>
-      {text}
-    </ThemedText>
-  )
+/** Field and column label, sentence case. */
+export function Label({ variant = 'label', color = 'textSecondary', ...rest }: BaseProps) {
+  return <ThemedText variant={variant} color={color} {...rest} />
 }
