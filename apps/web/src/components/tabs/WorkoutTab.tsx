@@ -134,7 +134,7 @@ export function parseDayPlan(plan: string): SessionExercise[] {
     const sets = Number.parseInt(setsReps[0] ?? '', 10) || 3
     const reps = Number.parseInt(setsReps[1] ?? '', 10) || 12
 
-    result.push({ planExerciseId: null, name, sets, reps, videoUrl: null })
+    result.push({ planExerciseId: null, name, sets, reps, weightKg: null, videoUrl: null })
   }
 
   return result

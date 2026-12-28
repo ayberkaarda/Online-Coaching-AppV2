@@ -3,7 +3,7 @@
 ## a) Neden gerekli
 
 Hosted proje (`nxftmxkpmuyeelrmwofv.supabase.co`) bugüne kadar **tek bir elle
-alınmış yedeğe** sahip: `C:\Users\Ayber\supabase-hosted-backup-20260817\`
+alınmış yedeğe** sahip: `~\supabase-hosted-backup-20260817\`
 (`schema.sql` + `data.sql`, ADR-0020 uygulaması sırasında sıfırlama öncesi
 alındı). Bu yedek tek kopya, yalnızca bir makinede, sürüm kontrolünde değil ve
 düzenli bir stratejinin parçası değil — disk arızası, yanlışlıkla silme veya
@@ -80,12 +80,12 @@ pnpm run db:backup-hosted
 #    gerçek yedeği alın. AYIRICISIZ — pnpm `--`'yi script'e OLDUĞU GİBİ iletir,
 #    npm gibi davranmaz (bkz. docs/PROGRESS.md §4). Repo OneDrive altındayken
 #    --out-dir ZORUNLU (bkz. §f'deki uyarı ve docs/ops/sir-yonetimi.md §c):
-pnpm run db:backup-hosted --confirm --out-dir C:\Users\Ayber\backups\hosted
+pnpm run db:backup-hosted --confirm --out-dir ~\backups\hosted
 ```
 
 Başarılı bir koşu şunu üretir (varsayılan `--out-dir` yoksa repo köküne göre
 `backups/hosted/...`; yukarıdaki OneDrive uyarısı gereği `--out-dir
-C:\Users\Ayber\backups\hosted` verildiyse aynı yapı o kök altında oluşur):
+~\backups\hosted` verildiyse aynı yapı o kök altında oluşur):
 
 ```
 <out-dir>/<UTC-tarih-saat>/
@@ -205,7 +205,7 @@ Restore denemesi sonrası **kullanılan yerel Postgres/Docker verisini silin**
 
 ### Prova kaydı (2026-08-20)
 
-İlk gerçek hosted yedeği (`C:\Users\Ayber\backups\hosted\2026-08-20T13-52-00Z\`
+İlk gerçek hosted yedeği (`~\backups\hosted\2026-08-20T13-52-00Z\`
 — `schema.sql` 122.502 bayt, `data.sql` 204.004 bayt, `roles.sql` 358 bayt) tek
 kullanımlık bir `public.ecr.aws/supabase/postgres:17.6.1.158` Docker
 konteynerine geri yüklendi — canlı yerel yığına
@@ -290,7 +290,7 @@ backups/x` → `.gitignore:87:backups/` döner). Git bu dizini hiçbir zaman
   kutusu/sürüm geçmişi olan depolama sistemlerinde ek bir adım gerekebilir).
 
 > **UYARI — repo OneDrive altındayken `--out-dir` ZORUNLU.** Bu repo
-> `C:\Users\Ayber\OneDrive\Masaüstü\...` altında yaşıyor. `.gitignore`
+> `~\OneDrive\Masaüstü\...` altında yaşıyor. `.gitignore`
 > yalnızca Git'in `backups/`'ı izlemesini engeller — OneDrive'ın kendi bulut
 > senkronunu ve sürüm geçmişini DURDURMAZ; `backups/hosted/` bu repo ağacının
 > altına yazılırsa, içindeki gerçek `auth.users` e-postaları (KVKK kapsamında
@@ -302,11 +302,11 @@ backups/x` → `.gitignore:87:backups/` döner). Git bu dizini hiçbir zaman
 > yönlendirilmelidir:
 >
 > ```powershell
-> pnpm run db:backup-hosted --confirm --out-dir C:\Users\Ayber\backups\hosted
+> pnpm run db:backup-hosted --confirm --out-dir ~\backups\hosted
 > ```
 >
 > `--out-dir` script tarafından desteklenir (`scripts/backup-hosted.mjs`
 > `parseArgs`, `--out-dir <yol>`; varsayılan `backups/hosted`, repo köküne
 > göredir). Dry-run çıktısındaki "Çıktı dizini" satırının gerçekten
-> `C:\Users\Ayber\backups\hosted\...` altını gösterdiğini `--confirm`'den ÖNCE
+> `~\backups\hosted\...` altını gösterdiğini `--confirm`'den ÖNCE
 > doğrulayın.

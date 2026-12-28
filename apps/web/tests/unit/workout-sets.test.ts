@@ -62,6 +62,7 @@ function makePlanRow(overrides: Partial<PlanExerciseRow> = {}): PlanExerciseRow 
     // İmza Dilimi (20260821120000_bb_signature_slice.sql) — periyodizasyon hedefleri
     // (Tur 2 C2): şema varsayılanlarıyla NULL.
     target_rpe: null,
+    target_weight_kg: null,
     target_percent_1rm: null,
     ...overrides,
   }
@@ -276,6 +277,7 @@ describe('parseDayPlan — plan HENÜZ KAYDEDİLMEMİŞKEN kullanılan yedek yol
       name: 'Bench Press',
       sets: 4,
       reps: 8,
+      weightKg: null,
       videoUrl: null,
     })
     expect(exercises[1]?.sets).toBe(3)

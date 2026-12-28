@@ -426,6 +426,7 @@ export function useMarkConversationRead(clientId?: string) {
     onSuccess: (updated) => {
       if (updated === 0) return
       void queryClient.invalidateQueries({ queryKey: queryKeys.unreadCount(clientId, viewerId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.coachQueue() })
     },
     onError: (error) => {
       notify.error(`Mesajlar okundu işaretlenemedi: ${error.message}`)

@@ -1,6 +1,6 @@
 // Barındırılan (hosted) Supabase projesinin salt-okunur yedeğini alır.
 //
-// NEDEN VAR (B-030): tek yedek `C:\Users\Ayber\supabase-hosted-backup-20260817\`
+// NEDEN VAR (B-030): tek yedek `~\supabase-hosted-backup-20260817\`
 // elle alınmıştı, tek kopya, sürüm kontrolünde değil, düzenli bir stratejinin
 // parçası değildi (bkz. docs/archive/progress-hosted-senkron-ve-env.md, "Sıfırlama
 // öncesi hosted yedeği kırılgan"). Faz 4.6'da KVKK hesap silme akışı (geri

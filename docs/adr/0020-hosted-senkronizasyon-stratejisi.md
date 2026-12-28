@@ -321,7 +321,7 @@ sonuçlar ve ölçülen parite için bkz. "Uygulama sonucu" bölümü.
 
 ## Uygulama sonucu (2026-08-17)
 
-**Yedek:** `C:\Users\Ayber\supabase-hosted-backup-20260817\` — `schema.sql` (745 satır) +
+**Yedek:** `~\supabase-hosted-backup-20260817\` — `schema.sql` (745 satır) +
 `data.sql` (222 KB, `auth.users`/`sessions`/`identities`/`refresh_tokens` dahil). Repo
 DIŞINDA tutuldu, `.gitignore` meselesi yok.
 
@@ -390,7 +390,7 @@ karşılandı; yalnızca öngörülen taşıma biçimi (ayrı JSON dosyası) de�
 tam `data.sql` dump'ının bir parçası olarak. **Veri kaybı yok.** İleride bu ADR'yi okuyan biri
 ayrı bir JSON dosyası aramamalı — veri `data.sql`'in içinde.
 
-**Yedeğin konumu ve içeriği:** `C:\Users\Ayber\supabase-hosted-backup-20260817\` —
+**Yedeğin konumu ve içeriği:** `~\supabase-hosted-backup-20260817\` —
 `schema.sql` (745 satır) + `data.sql` (222 KB). `data.sql`, `auth.users`/`sessions`/
 `identities`/`refresh_tokens` dahil `auth` şemasını VE `program_templates` dahil tüm `public`
 şeması tablolarını içeriyor. Repo DIŞINDA — `.gitignore` meselesi yok, sürüm kontrolüne hiç
