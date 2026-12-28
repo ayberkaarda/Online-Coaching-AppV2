@@ -4,8 +4,8 @@
 import {
   buildMessages,
   EXPO_BATCH_SIZE,
-  findDeadTokens,
   parseRequest,
+  readTickets,
   secretsMatch,
 } from './dispatch.ts'
 
@@ -51,7 +51,12 @@ Deno.serve(async (request) => {
       failed = true
       continue
     }
-    for (const token of findDeadTokens(batch, await response.json())) {
+    const { dead, errors } = readTickets(batch, await response.json().catch(() => null))
+    if (errors.length > 0) {
+      console.error('push-dispatch: not delivered', errors.join(', '))
+      failed = true
+    }
+    for (const token of dead) {
       await fetch(`${tokensUrl}?token=eq.${encodeURIComponent(token)}`, {
         method: 'DELETE',
         headers: dbHeaders,

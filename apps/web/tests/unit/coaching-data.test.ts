@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildSuggestions } from '@repo/api-client/hooks/useProgression'
+import { buildSuggestions, type SessionState } from '@repo/api-client/hooks/useProgression'
 import { normalizeVideoUrl, type PlanExerciseRow } from '@repo/api-client/hooks/useWorkoutSession'
 import { MAX_UPLOAD_BYTES, prepareImageUpload } from '@repo/api-client/upload-validation'
 import type { WorkoutLog } from '@repo/types'
@@ -40,12 +40,15 @@ const logs = (name: string, day = '2026-01-05'): WorkoutLog[] =>
     weight_kg: 60,
   }))
 
+const done: SessionState[] = [{ id: 's1', ended_at: '2026-01-05T11:00:00Z', deleted_at: null }]
+
 describe('buildSuggestions', () => {
   it('matches exercises regardless of case, including Turkish letters', () => {
     const result = buildSuggestions(
       [planRow({ name: 'İP ÇEKİŞ' }), planRow({ id: 'p2', name: 'Bench' })],
       logs('ip çekiş'),
-      []
+      [],
+      done
     )
     expect(result).toHaveLength(1)
     expect(result[0]).toMatchObject({ exerciseName: 'İP ÇEKİŞ', toWeightKg: 62.5 })
@@ -53,23 +56,80 @@ describe('buildSuggestions', () => {
 
   it('lists an exercise once even when it is planned on two days', () => {
     const plan = [planRow(), planRow({ id: 'p2', day: 'Cuma' })]
-    expect(buildSuggestions(plan, logs('Squat'), [])).toHaveLength(1)
+    expect(buildSuggestions(plan, logs('Squat'), [], done)).toHaveLength(1)
   })
 
   it('hides a decided suggestion until there is newer evidence', () => {
     // PostgREST returns another timestamp format than the one that was sent.
     const decisions = [{ exercise_name: 'squat', evidence_at: '2026-01-05T10:02:00+00:00' }]
-    expect(buildSuggestions([planRow()], logs('Squat'), decisions)).toHaveLength(0)
-    expect(buildSuggestions([planRow()], logs('Squat', '2026-01-08'), decisions)).toHaveLength(1)
+    expect(buildSuggestions([planRow()], logs('Squat'), decisions, done)).toHaveLength(0)
+    expect(
+      buildSuggestions([planRow()], logs('Squat', '2026-01-08'), decisions, done)
+    ).toHaveLength(1)
   })
 
   it('hides an increase the plan already asks for', () => {
-    expect(buildSuggestions([planRow({ target_weight_kg: 62.5 })], logs('Squat'), [])).toEqual([])
-    expect(buildSuggestions([planRow({ target_weight_kg: 60 })], logs('Squat'), [])).toHaveLength(1)
+    expect(
+      buildSuggestions([planRow({ target_weight_kg: 62.5 })], logs('Squat'), [], done)
+    ).toEqual([])
+    expect(
+      buildSuggestions([planRow({ target_weight_kg: 60 })], logs('Squat'), [], done)
+    ).toHaveLength(1)
+  })
+
+  it('keeps a heavy and a light day of the same exercise apart', () => {
+    const plan = [
+      planRow({ id: 'heavy', target_reps: 5, target_weight_kg: 100 }),
+      planRow({ id: 'light', day: 'Cuma', target_reps: 12, target_weight_kg: 60 }),
+    ]
+    const heavy = logs('Squat').map((log) => ({
+      ...log,
+      weight_kg: 100,
+      reps: 5,
+      plan_exercise_id: 'heavy',
+    }))
+    expect(buildSuggestions(plan, heavy, [], done)).toMatchObject([
+      { planExerciseIds: ['heavy'], days: ['Pazartesi'], toWeightKg: 102.5 },
+    ])
+    // Sets that are not tied to a row cannot tell the two days apart.
+    expect(buildSuggestions(plan, logs('Squat'), [], done)).toEqual([])
+  })
+
+  it('ignores a workout that is still running today and a deleted one', () => {
+    const open: SessionState[] = [{ id: 's1', ended_at: null, deleted_at: null }]
+    const deleted: SessionState[] = [
+      { id: 's1', ended_at: '2026-01-05T11:00:00Z', deleted_at: '2026-01-06T00:00:00Z' },
+    ]
+    const build = (sessions: SessionState[], today: string) =>
+      buildSuggestions([planRow()], logs('Squat'), [], sessions, today)
+    expect(build(open, '2026-01-05')).toEqual([])
+    expect(build(open, '2026-01-07')).toHaveLength(1)
+    expect(build(deleted, '2026-01-07')).toEqual([])
+  })
+
+  it('treats two workouts on one day as two workouts', () => {
+    const at = (hour: string) =>
+      logs('Squat').map((log) => ({
+        ...log,
+        rpe: null,
+        session_id: null,
+        created_at: `2026-01-05T${hour}:00:00Z`,
+        completed_at: `2026-01-05T${hour}:30:00Z`,
+      }))
+    expect(buildSuggestions([planRow()], [...at('09'), ...at('18')], [], [])).toMatchObject([
+      { reason: 'target-met-twice' },
+    ])
+    expect(buildSuggestions([planRow()], at('09'), [], [])).toEqual([])
+  })
+
+  it('uses reps in reserve when there is no RPE', () => {
+    const withRir = (rir: number) => logs('Squat').map((log) => ({ ...log, rpe: null, rir }))
+    expect(buildSuggestions([planRow()], withRir(3), [], done)).toHaveLength(1)
+    expect(buildSuggestions([planRow()], withRir(0), [], done)).toEqual([])
   })
 
   it('skips rows that are not exercises', () => {
-    expect(buildSuggestions([planRow({ name: null })], logs('Squat'), [])).toEqual([])
+    expect(buildSuggestions([planRow({ name: null })], logs('Squat'), [], done)).toEqual([])
   })
 })
 

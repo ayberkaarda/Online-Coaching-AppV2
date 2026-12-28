@@ -121,6 +121,7 @@ export function useApproveProgram() {
     onSuccess: (_result, { clientId }) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.programApprovals(clientId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.workoutPlan(clientId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.mesocycles(clientId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.coachQueue() })
       void queryClient.invalidateQueries({ queryKey: queryKeyRoots.notifications })
       notify.success('Program onaylandı ve danışanın profiline işlendi.')

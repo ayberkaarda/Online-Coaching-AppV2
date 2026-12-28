@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildMessages,
-  findDeadTokens,
   parseRequest,
+  readTickets,
   secretsMatch,
 } from '../../../../supabase/functions/push-dispatch/dispatch'
 
@@ -30,7 +30,7 @@ describe('push-dispatch', () => {
     expect(messages[0]).toMatchObject({ body: 'Yeni bir mesajın var.', data: { url: '/chat' } })
   })
 
-  it('finds only the tokens of uninstalled apps', () => {
+  it('separates uninstalled apps from delivery errors', () => {
     const response = {
       data: [
         { status: 'ok' },
@@ -38,9 +38,13 @@ describe('push-dispatch', () => {
         { status: 'error', details: { error: 'MessageRateExceeded' } },
       ],
     }
-    expect(findDeadTokens(['a', 'b', 'c'], response)).toEqual(['b'])
-    expect(findDeadTokens(['a'], null)).toEqual([])
-    expect(findDeadTokens(['a'], { errors: [] })).toEqual([])
+    expect(readTickets(['a', 'b', 'c'], response)).toEqual({
+      dead: ['b'],
+      errors: ['MessageRateExceeded'],
+    })
+    // A missing ticket or an unreadable answer is a failure, never a silent success.
+    expect(readTickets(['a', 'b'], { data: [{ status: 'ok' }] }).errors).toEqual(['Unknown'])
+    expect(readTickets(['a'], null).errors).toEqual(['InvalidResponse'])
   })
 
   it('never matches an empty secret', () => {
