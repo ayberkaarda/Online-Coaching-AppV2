@@ -31,8 +31,8 @@ export default function VerilerimPage(): JSX.Element {
   }, [isSessionLoading, session, router])
 
   return (
-    <main id="main-content" className="container relative mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <div className="absolute left-4 top-4 flex gap-2">
+    <main id="main-content" className="relative container mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <div className="absolute top-4 left-4 flex gap-2">
         {/* Metin `sm` altında gizlendiği için buton mobilde YALNIZ-İKON olur;
             erişilebilir adı `aria-label` sabitler (dashboard'daki eşdeğer
             butonlarla aynı kalıp, bkz. `apps/web/src/app/users/page.tsx`). */}
@@ -48,7 +48,7 @@ export default function VerilerimPage(): JSX.Element {
 
       <ThemeToggle />
 
-      <header className="mb-10 mt-12 md:mt-0">
+      <header className="mt-12 mb-10 md:mt-0">
         <h1 className="text-3xl font-bold tracking-tight text-fg md:text-4xl">Verilerim</h1>
         <p className="mt-2 max-w-2xl text-sm font-medium text-fg-muted">
           Uygulamadaki etkinliğinizin (oturum açma/kapama, sekme görüntüleme, günlük giriş, form

@@ -107,7 +107,7 @@ export function InviteClientForm(): JSX.Element {
         <div>
           <label
             htmlFor="invite-client-email"
-            className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-fg-muted"
+            className="mb-1 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
           >
             E-posta
           </label>
@@ -117,7 +117,7 @@ export function InviteClientForm(): JSX.Element {
             autoComplete="email"
             aria-invalid={errors.email ? 'true' : 'false'}
             aria-describedby={errors.email ? 'invite-client-email-error' : undefined}
-            className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg focus:border-accent focus:outline-none"
+            className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg focus:border-accent focus:outline-hidden"
             placeholder="danisan@ornek.com"
             {...register('email')}
           />
@@ -135,7 +135,7 @@ export function InviteClientForm(): JSX.Element {
         <div>
           <label
             htmlFor="invite-client-full-name"
-            className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-fg-muted"
+            className="mb-1 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
           >
             Ad Soyad (opsiyonel)
           </label>
@@ -143,7 +143,7 @@ export function InviteClientForm(): JSX.Element {
             id="invite-client-full-name"
             type="text"
             autoComplete="name"
-            className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg focus:border-accent focus:outline-none"
+            className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg focus:border-accent focus:outline-hidden"
             placeholder="Ayşe Yılmaz"
             {...register('full_name')}
           />

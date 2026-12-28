@@ -50,7 +50,6 @@ export const metadata: Metadata = {
   },
   description: 'Premium Birebir Koçluk ve Gelişim Paneli',
   applicationName: 'Sarmal',
-  // manifest: '/manifest.json', // next-pwa tarafından üretilir
 }
 
 export const viewport: Viewport = {

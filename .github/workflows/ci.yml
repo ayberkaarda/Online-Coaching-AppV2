@@ -196,6 +196,11 @@ jobs:
         # workspace TS paketlerini (@repo/types, @repo/logger) symlink ardından çözüp
         # transpile edebildiğini gösterir. AC-4.5.3'ü KAPATMAZ — çalışma zamanı (boot,
         # çift-React, native modül) hâlâ kullanıcının Expo Go smoke'unu bekliyor.
+        # The web target renders every route at build time, so the client has to be created.
+        # Placeholders only: nothing is contacted.
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
         run: pnpm run mobile:export
 
   backend:
@@ -236,14 +241,12 @@ jobs:
         #   input'u kaldırıldı — kullanılmıyor.
         uses: astral-sh/setup-uv@v7
         with:
-          # 3.12 -> 3.14 (B-055): `ai_backend` bu turda 3.14'e çekildi (Dockerfile iki
-          # stage de `python:3.14-slim`, `.python-version` 3.14) ve kapılar (ruff/mypy/
-          # pytest, 82 test, %94.94 coverage) 3.14 altında ölçüldü. Bu job `ai_backend`'in
+          # `ai_backend/Dockerfile` ve `.python-version` ile AYNI olmalı. Bu job `ai_backend`'in
           # kendi ortamını (`uv sync` + `pytest`/`ruff`/`mypy`) kurduğu için pin buradan
           # SÜRÜKLENİRSE (3.12'de kalırsa) testler Docker imajının çalıştıracağı sürümden
           # farklı bir Python'da geçmiş olur — sessiz bir sürüm sürüklenmesi. `security`
           # job'undaki aynı pinin 3.12'de KALMASININ nedeni farklı: bkz. o job'daki not.
-          python-version: '3.14'
+          python-version: '3.15'
 
       - name: Sync dependencies
         run: uv sync --all-extras --dev
@@ -601,7 +604,7 @@ jobs:
         # (semgrep, pip-audit) — v6'nın kaldırdığı otomatik venv aktivasyonuna bağımlı değil.
         uses: astral-sh/setup-uv@v7
         with:
-          # `backend` job'undaki pin 3.14'e çekildi (B-055) ama BU pin bilerek 3.12'de
+          # `backend` job'undaki pin Docker imajını izler ama BU pin bilerek 3.12'de
           # kalıyor: bu job `ai_backend`'in kendi ortamını hiç kurmuyor, setup-uv'den sonra
           # yalnızca `uvx` ile bağımsız araçlar (semgrep, pip-audit) çağırıyor — `ai_backend`
           # kaynağının hangi Python'da çalıştığıyla İLİŞKİSİZ, o yüzden sürüklenme riski yok.
@@ -682,9 +685,6 @@ jobs:
       # hem prod/dev ayrımı hem de kırılma davranışı beklendiği gibi çalışıyor.
       # Çıktı biçimi npm'inkinden farklı (tablo, JSON değil) ama bu adım çıktıyı
       # ayrıştırmıyor, yalnızca exit kodunu kullanıyor.
-      # T-04 (tooling-baseline.md §2) ÇÖZÜLDÜ: `next-pwa@5.6.0` build-time zafiyetler taşıyan
-      # terk edilmiş ağacıyla birlikte `package.json`'da artık `devDependencies` altında
-      # (production ağacının dışında), bu yüzden `--prod` taraması onu kapsamıyor.
       - name: pnpm audit (production bağımlılıkları)
         run: pnpm audit --prod --audit-level=high
 

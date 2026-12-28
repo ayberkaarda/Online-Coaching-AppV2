@@ -15,8 +15,8 @@ RUN npm i -g pnpm@10.34.5
 # `package.json`'ı olmadan pnpm kilidi eksik/uyumsuz sayar ve düşer (ÖLÇÜLDÜ: Faz 4.5
 # commit 3-4'te `packages/config` ve `packages/types` eklendi ama burada unutulmuştu —
 # `@repo/types` için symlink hiç kurulmadı, `pnpm --filter web run build` TS2307 ile
-# düştü). `.npmrc` de kopyalanır: `auto-install-peers` ayarı next-pwa'nın hayalet
-# `webpack` bağımlılığını çözen şeydir, dosya olmadan build aşaması kırılır.
+# düştü). `.npmrc` de kopyalanır: kurulum ayarları CI ve yerelle
+# aynı kalsın diye.
 #
 # `--parents` bayrağı ZORUNLU: birden çok kaynak dosyası tek bir hedef dizine
 # kopyalanırken Docker COPY varsayılan olarak dizin yapısını DÜZLEŞTİRİR — her paketin

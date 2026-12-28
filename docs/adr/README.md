@@ -64,13 +64,13 @@ ama karar metni silinmez — tarihsel bağlam korunur.
 | [0003](0003-rol-enum-degerlerinin-korunmasi.md)                     | Veritabanı rol enum değerlerinin (`admin`/`student`) korunması               | Yerini aldı: 0013                           | 2026-08-16 |
 | [0004](0004-ai-servisi-proxy-zorunlu.md)                            | AI servisine erişimin Next.js proxy'si üzerinden zorunlu kılınması           | Kabul edildi                                | 2026-08-16 |
 | [0005](0005-bellek-ici-rate-limiter-siniri.md)                      | Bellek içi rate limiter'ın sınırı                                            | Kabul edildi (bilinen kısıtla)              | 2026-08-16 |
-| [0006](0006-next-pwa-korunmasi.md)                                  | `next-pwa`'nın korunması                                                     | Kabul edildi                                | 2026-08-16 |
+| [0006](0006-next-pwa-korunmasi.md)                                  | `next-pwa`'nın korunması                                                     | Geçersiz (0032)                             | 2026-08-16 |
 | [0007](0007-tek-kocluk-model.md)                                    | Tek koçlu model benimsendi                                                   | Kabul edildi                                | 2026-08-16 |
 | [0008](0008-apierror-firlatma.md)                                   | `Result<T>` yerine tipli `ApiError` fırlatma                                 | Kabul edildi                                | 2026-08-16 |
 | [0009](0009-monorepo-ve-mobil-ertelendi.md)                         | Monorepo ve mobil uygulamanın Faz 4.5'e ertelenmesi                          | Yerini aldı: 0023                           | 2026-08-16 |
 | [0010](0010-koc-profili-herkese-gorunur.md)                         | Koç profilinin tüm authenticated kullanıcılara görünür kılınması             | Kabul edildi                                | 2026-08-16 |
 | [0011](0011-ai-proxy-bearer-token.md)                               | AI proxy'lerinin Bearer token ile korunması                                  | Kabul edildi                                | 2026-08-16 |
-| [0012](0012-pwa-webpack-build.md)                                   | PWA'nın korunması ve build'in `next build --webpack` ile alınması            | Kabul edildi                                | 2026-08-16 |
+| [0012](0012-pwa-webpack-build.md)                                   | PWA'nın korunması ve build'in `next build --webpack` ile alınması            | Geçersiz (0032)                             | 2026-08-16 |
 | [0013](0013-rollerin-coach-client-olarak-yeniden-adlandirilmasi.md) | Rollerin (`admin`/`student` → `coach`/`client`) yeniden adlandırılması       | Kabul edildi                                | 2026-08-17 |
 | [0014](0014-danisanin-kendi-beslenme-planini-kaydedebilmesi.md)     | Danışanın kendi beslenme planını kaydedebilmesi                              | Kabul edildi                                | 2026-08-17 |
 | [0015](0015-gorsel-kimlik-sistemi.md)                               | Görsel kimlik sistemi ("Demir & Tebeşir": palet, tema, token, tipografi)     | Kabul edildi (uygulama Faz 1.6'da)          | 2026-08-17 |
@@ -89,3 +89,5 @@ ama karar metni silinmez — tarihsel bağlam korunur.
 | [0028](0028-mobil-koc-acil-erisim.md)                               | Mobil koç acil-erişim (B-052'nin tersine çevrilmesi)                         | Kabul edildi                                | 2026-08-21 |
 | [0029](0029-kapsam-dondurma-v1.md)                                  | Kapsam dondurma: Sarmal v1                                                   | Kabul edildi                                | 2026-08-21 |
 | [0030](0030-motion-doktrini.md)                                     | Motion doktrini (web + mobil hareket disiplini)                              | Kabul edildi                                | 2026-08-21 |
+| [0031](0031-kor-ve-kemik-kurumsal-kimlik.md)                        | Kor ve Kemik kurumsal kimliği                                                | Kabul edildi                                | 2026-10-05 |
+| [0032](0032-serwist-ve-turbopack.md)                                | `next-pwa` yerine Serwist, webpack yerine Turbopack                          | Kabul edildi                                | 2026-12-28 |

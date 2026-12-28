@@ -60,7 +60,7 @@ export default function LoginPage(): JSX.Element {
           <div>
             <label
               htmlFor="login-email"
-              className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-fg-muted"
+              className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
             >
               E-POSTA ADRESİ
             </label>
@@ -70,7 +70,7 @@ export default function LoginPage(): JSX.Element {
               autoComplete="email"
               aria-invalid={errors.email ? 'true' : 'false'}
               aria-describedby={errors.email ? 'login-email-error' : undefined}
-              className="w-full rounded-control border border-border-control bg-surface-sunken p-4 text-sm transition-colors focus:border-accent focus:outline-none"
+              className="w-full rounded-control border border-border-control bg-surface-sunken p-4 text-sm transition-colors focus:border-accent focus:outline-hidden"
               placeholder="ornek@email.com"
               {...register('email')}
             />
@@ -84,7 +84,7 @@ export default function LoginPage(): JSX.Element {
           <div>
             <label
               htmlFor="login-password"
-              className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-fg-muted"
+              className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
             >
               ŞİFRE
             </label>
@@ -94,7 +94,7 @@ export default function LoginPage(): JSX.Element {
               autoComplete="current-password"
               aria-invalid={errors.password ? 'true' : 'false'}
               aria-describedby={errors.password ? 'login-password-error' : undefined}
-              className="w-full rounded-control border border-border-control bg-surface-sunken p-4 text-sm transition-colors focus:border-accent focus:outline-none"
+              className="w-full rounded-control border border-border-control bg-surface-sunken p-4 text-sm transition-colors focus:border-accent focus:outline-hidden"
               placeholder="••••••••"
               {...register('password')}
             />
@@ -109,7 +109,7 @@ export default function LoginPage(): JSX.Element {
             )}
             <Link
               href="/forgot-password"
-              className="mt-2 inline-block text-xs font-bold uppercase tracking-[0.06em] text-fg-muted hover:text-accent"
+              className="mt-2 inline-block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase hover:text-accent"
             >
               Şifremi unuttum
             </Link>

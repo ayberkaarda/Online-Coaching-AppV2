@@ -64,7 +64,7 @@ function TotpCodeInput({
         value={code}
         onChange={(event) => onCodeChange(normalizeTotpCode(event.target.value))}
         placeholder="123456"
-        className="w-full max-w-[12rem] rounded-control border-2 border-border-control bg-surface-sunken p-3 text-center font-mono text-lg tracking-[0.3em] focus:border-accent focus:outline-none"
+        className="w-full max-w-[12rem] rounded-control border-2 border-border-control bg-surface-sunken p-3 text-center font-mono text-lg tracking-[0.3em] focus:border-accent focus:outline-hidden"
       />
     </div>
   )
@@ -80,7 +80,7 @@ function EnrollFlow(): JSX.Element {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm font-medium leading-relaxed text-fg">
+      <p className="text-sm leading-relaxed font-medium text-fg">
         Hesabınıza kimlik doğrulayıcı uygulama (Google Authenticator, 1Password, Authy vb.) ile
         ikinci bir güvenlik katmanı ekleyin.
       </p>
@@ -106,11 +106,11 @@ function EnrollFlow(): JSX.Element {
               className="h-40 w-40 shrink-0 rounded-control border-2 border-border bg-white p-2"
             />
             <div className="w-full space-y-2">
-              <p className="text-xs font-bold uppercase tracking-[0.06em] text-fg-muted">
+              <p className="text-xs font-bold tracking-[0.06em] text-fg-muted uppercase">
                 QR okutamıyorsanız bu kodu elle girin
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <code className="select-all break-all rounded-lg bg-surface-sunken px-3 py-2 font-mono text-sm text-fg">
+                <code className="rounded-lg bg-surface-sunken px-3 py-2 font-mono text-sm break-all text-fg select-all">
                   {enrollment.secret}
                 </code>
                 <button
@@ -122,7 +122,7 @@ function EnrollFlow(): JSX.Element {
                   Kopyala
                 </button>
               </div>
-              <p className="rounded-control border-2 border-warning/40 bg-warning/10 p-3 text-xs font-bold leading-relaxed text-warning">
+              <p className="rounded-control border-2 border-warning/40 bg-warning/10 p-3 text-xs leading-relaxed font-bold text-warning">
                 Bu kod, kurtarma yolunun TAMAMIDIR: parola kasanıza kaydedin. Bunu sıfırlayan bir
                 sunucu ucu YOKTUR — böyle bir uç, hesabınız ele geçirilirse tüm danışanlarınızın
                 ikinci faktörünü tek hamlede yok eden bir devralma yüzeyi olurdu.
@@ -253,7 +253,7 @@ function FactorList({ factors }: { factors: Factor[] }): JSX.Element {
         })}
       </ul>
 
-      <p className="rounded-control border-2 border-warning/40 bg-warning/10 p-3 text-xs font-bold leading-relaxed text-warning">
+      <p className="rounded-control border-2 border-warning/40 bg-warning/10 p-3 text-xs leading-relaxed font-bold text-warning">
         Son faktörünüzü kaldırırsanız bir sonraki girişinizde koç verilerine erişemezsiniz; tekrar
         erişim için yeniden kayıt olmanız gerekir.
       </p>

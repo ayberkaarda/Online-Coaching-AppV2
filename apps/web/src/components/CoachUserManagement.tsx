@@ -385,7 +385,7 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                       }
                       placeholder="Geri bildiriminizi yazın..."
                       rows={2}
-                      className="w-full rounded-control border border-border-control bg-canvas p-2 text-sm text-fg focus:border-accent focus:outline-none"
+                      className="w-full rounded-control border border-border-control bg-canvas p-2 text-sm text-fg focus:border-accent focus:outline-hidden"
                     />
                     <button
                       type="button"
@@ -425,7 +425,7 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
               {/* Durum yalnızca renkle anlatılmasın diye metin karşılığı sr-only olarak eklenir. */}
               <span
                 aria-hidden="true"
-                className={`absolute right-4 top-4 h-3 w-3 rounded-full ${
+                className={`absolute top-4 right-4 h-3 w-3 rounded-full ${
                   late ? 'bg-danger' : 'bg-success'
                 }`}
               />
@@ -469,7 +469,7 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
           role="dialog"
           aria-modal="true"
           aria-labelledby="client-drawer-title"
-          className={`absolute right-0 top-0 h-full w-full max-w-2xl transform overflow-y-auto border-l border-border bg-canvas shadow-raised transition-transform duration-base ease-decelerate ${
+          className={`absolute top-0 right-0 h-full w-full max-w-2xl transform overflow-y-auto border-l border-border bg-canvas shadow-raised transition-transform duration-base ease-decelerate ${
             isDrawerOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
@@ -786,7 +786,7 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                             id="coach-before-pose"
                             value={beforePoseId}
                             onChange={(e) => setBeforePoseOverride(e.target.value)}
-                            className="w-full rounded-control border bg-surface-sunken p-3 text-sm font-bold focus:border-accent focus:outline-none"
+                            className="w-full rounded-control border bg-surface-sunken p-3 text-sm font-bold focus:border-accent focus:outline-hidden"
                           >
                             {poses.map((pose) => (
                               <option key={`before-${pose.id}`} value={pose.id}>
@@ -803,7 +803,7 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                                 className="h-full w-full object-cover"
                               />
                               <div className="absolute bottom-0 left-0 w-full bg-surface-sunken p-4">
-                                <span className="rounded bg-fg px-2 py-1 text-xs font-bold uppercase tracking-[0.06em] text-canvas">
+                                <span className="rounded bg-fg px-2 py-1 text-xs font-bold tracking-[0.06em] text-canvas uppercase">
                                   Before
                                 </span>
                                 <p className="mt-1 font-bold text-fg">
@@ -827,7 +827,7 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                             id="coach-after-pose"
                             value={afterPoseId}
                             onChange={(e) => setAfterPoseOverride(e.target.value)}
-                            className="w-full rounded-control border border-accent bg-accent/5 p-3 text-sm font-bold text-accent focus:outline-none"
+                            className="w-full rounded-control border border-accent bg-accent/5 p-3 text-sm font-bold text-accent focus:outline-hidden"
                           >
                             {poses.map((pose) => (
                               <option key={`after-${pose.id}`} value={pose.id}>
@@ -844,7 +844,7 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                                 className="h-full w-full object-cover"
                               />
                               <div className="absolute bottom-0 left-0 w-full bg-accent/90 p-4">
-                                <span className="rounded-sm bg-surface px-2 py-1 text-xs font-bold uppercase tracking-[0.06em] text-accent">
+                                <span className="rounded-sm bg-surface px-2 py-1 text-xs font-bold tracking-[0.06em] text-accent uppercase">
                                   After
                                 </span>
                                 <p className="mt-1 font-bold text-accent-fg">
@@ -886,10 +886,10 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                         editörü ölü yazma yapıyordu (koç kaydediyor, danışan göremiyordu).
                         Tam editör "Beslenme" sekmesinde. */}
                     <div className="space-y-2 rounded-control border border-accent/30 bg-accent/5 p-4">
-                      <h4 className="text-xs font-bold uppercase tracking-[0.06em] text-accent">
+                      <h4 className="text-xs font-bold tracking-[0.06em] text-accent uppercase">
                         Beslenme Programı
                       </h4>
-                      <p className="text-sm font-medium leading-relaxed text-fg-muted">
+                      <p className="text-sm leading-relaxed font-medium text-fg-muted">
                         Beslenme programı buradan düzenlenmez. Gün bazlı tablo, besin kütüphanesi ve
                         otomatik kalori hesabı için üstteki{' '}
                         <span className="font-bold text-accent">Beslenme</span> sekmesini kullanın.
@@ -900,10 +900,10 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                         editörü ölü yazma yapıyordu (koç kaydediyor, danışan göremiyordu).
                         Tam editör "Antrenman" sekmesinde. */}
                     <div className="space-y-2 rounded-control border border-success/30 bg-success/5 p-4">
-                      <h4 className="text-xs font-bold uppercase tracking-[0.06em] text-success">
+                      <h4 className="text-xs font-bold tracking-[0.06em] text-success uppercase">
                         Antrenman Programı
                       </h4>
-                      <p className="text-sm font-medium leading-relaxed text-fg-muted">
+                      <p className="text-sm leading-relaxed font-medium text-fg-muted">
                         Antrenman programı buradan düzenlenmez. Gün bazlı editör, hareket
                         kütüphanesi ve otomatik program üretici için üstteki{' '}
                         <span className="font-bold text-success">Antrenman</span> sekmesini

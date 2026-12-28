@@ -436,7 +436,7 @@ export default function MessagesTab({
               type="button"
               onClick={clearAttachment}
               aria-label="Fotoğrafı kaldır"
-              className="absolute -right-1.5 -top-1.5 rounded-full bg-danger p-0.5 text-accent-fg"
+              className="absolute -top-1.5 -right-1.5 rounded-full bg-danger p-0.5 text-accent-fg"
             >
               <X className="h-3 w-3" aria-hidden="true" />
             </button>
@@ -475,7 +475,7 @@ export default function MessagesTab({
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}
           placeholder="Mesajınızı yazın..."
-          className="flex-1 rounded-card border border-border-control bg-canvas p-3 text-sm text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
+          className="flex-1 rounded-card border border-border-control bg-canvas p-3 text-sm text-fg placeholder:text-fg-muted focus:border-accent focus:outline-hidden"
         />
         <button
           type="submit"

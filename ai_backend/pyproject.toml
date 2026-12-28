@@ -43,7 +43,7 @@ ignore = ["S101", "RUF001", "RUF002", "RUF003"]
 "tests/*" = ["S101", "ANN201", "ANN001", "S106", "S311"]
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.15"
 strict = true
 plugins = ["pydantic.mypy"]
 disallow_untyped_defs = true

@@ -20,11 +20,6 @@ test-results/
 .next/
 out/
 
-# next-pwa tarafından build sırasında üretilir — commit edilmez
-**/public/sw.js
-**/public/sw.js.map
-**/public/workbox-*.js
-**/public/workbox-*.js.map
 **/public/fallback-*.js
 
 # production

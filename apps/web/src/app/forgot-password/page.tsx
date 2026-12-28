@@ -87,7 +87,7 @@ export default function ForgotPasswordPage(): JSX.Element {
           </div>
         ) : (
           <form onSubmit={onSubmit} className="space-y-5" noValidate>
-            <p className="text-sm font-medium leading-relaxed text-fg-muted">
+            <p className="text-sm leading-relaxed font-medium text-fg-muted">
               Hesabınıza kayıtlı e-posta adresini girin; kayıtlıysa bir sıfırlama bağlantısı
               gönderelim.
             </p>
@@ -95,7 +95,7 @@ export default function ForgotPasswordPage(): JSX.Element {
             <div>
               <label
                 htmlFor="forgot-password-email"
-                className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-fg-muted"
+                className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
               >
                 E-POSTA ADRESİ
               </label>
@@ -105,7 +105,7 @@ export default function ForgotPasswordPage(): JSX.Element {
                 autoComplete="email"
                 aria-invalid={errors.email ? 'true' : 'false'}
                 aria-describedby={errors.email ? 'forgot-password-email-error' : undefined}
-                className="w-full rounded-control border border-border-control bg-surface-sunken p-4 text-sm transition-colors focus:border-accent focus:outline-none"
+                className="w-full rounded-control border border-border-control bg-surface-sunken p-4 text-sm transition-colors focus:border-accent focus:outline-hidden"
                 placeholder="ornek@email.com"
                 {...register('email')}
               />
@@ -130,7 +130,7 @@ export default function ForgotPasswordPage(): JSX.Element {
 
             <Link
               href="/login"
-              className="block text-center text-xs font-bold uppercase tracking-[0.06em] text-fg-muted hover:text-accent"
+              className="block text-center text-xs font-bold tracking-[0.06em] text-fg-muted uppercase hover:text-accent"
             >
               Girişe dön
             </Link>

@@ -1,6 +1,21 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@config '../../tailwind.config.ts';
+
+/* Tailwind 4 defaults that differ from what the components were written against. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: rgb(var(--color-border));
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 /* --color-* değişkenleri tek kaynaktan (src/design/tokens.ts) üretilir; bağlama
    tailwind.config.ts içindeki addBase plugin'iyle yapılır. Değerler ham RGB

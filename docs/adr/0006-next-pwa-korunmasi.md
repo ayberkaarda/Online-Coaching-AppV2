@@ -1,6 +1,6 @@
 # 0006 — `next-pwa`'nın korunması
 
-- **Durum:** Kabul edildi
+- **Durum:** Geçersiz, yerine [0032](0032-serwist-ve-turbopack.md) geçti
 - **Tarih:** 2026-08-16
 - **Karar verenler:** Proje sahibi
 

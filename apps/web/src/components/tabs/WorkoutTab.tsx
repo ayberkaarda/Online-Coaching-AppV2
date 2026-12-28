@@ -587,7 +587,7 @@ export default function WorkoutTab({
         >
           <Bot aria-hidden="true" className="mt-2 h-10 w-10 shrink-0 text-accent" />
           <div className="w-full flex-1 space-y-3">
-            <p className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-accent">
+            <p className="mb-1 block text-xs font-bold tracking-[0.06em] text-accent uppercase">
               OTOMATİK PROGRAM ÜRETİCİ
             </p>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -600,7 +600,7 @@ export default function WorkoutTab({
                   {...register('split_type')}
                   defaultValue=""
                   aria-invalid={errors.split_type ? 'true' : 'false'}
-                  className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm font-semibold text-fg outline-none focus:border-accent"
+                  className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm font-semibold text-fg outline-hidden focus:border-accent"
                 >
                   <option value="">Şablon Seçin...</option>
                   <option value="ppl_torso_limbs">PPL + Torso + Limbs (5 Günlük)</option>
@@ -623,7 +623,7 @@ export default function WorkoutTab({
                   placeholder="Yaş"
                   {...register('age')}
                   aria-invalid={errors.age ? 'true' : 'false'}
-                  className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg outline-none focus:border-accent"
+                  className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg outline-hidden focus:border-accent"
                 />
                 {errors.age ? (
                   <p role="alert" className="mt-1 text-[10px] font-bold text-danger">
@@ -641,7 +641,7 @@ export default function WorkoutTab({
                   placeholder="Kilo (kg)"
                   {...register('weight')}
                   aria-invalid={errors.weight ? 'true' : 'false'}
-                  className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg outline-none focus:border-accent"
+                  className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg outline-hidden focus:border-accent"
                 />
                 {errors.weight ? (
                   <p role="alert" className="mt-1 text-[10px] font-bold text-danger">
@@ -658,7 +658,7 @@ export default function WorkoutTab({
                   {...register('goal')}
                   defaultValue=""
                   aria-invalid={errors.goal ? 'true' : 'false'}
-                  className="w-full rounded-control border border-warning/40 bg-warning/10 p-3 text-xs font-bold text-warning outline-none focus:border-warning"
+                  className="w-full rounded-control border border-warning/40 bg-warning/10 p-3 text-xs font-bold text-warning outline-hidden focus:border-warning"
                 >
                   <option value="">Hedef Seçin...</option>
                   <option value="maintain">Koruma</option>
@@ -683,7 +683,7 @@ export default function WorkoutTab({
                 id="ai-workout-prompt"
                 {...register('user_prompt')}
                 placeholder="Örn: Çarşamba dinlenme. Sadece dumbell kullanacağım..."
-                className="min-h-[60px] w-full rounded-control border border-border-control bg-canvas p-3 text-xs text-fg outline-none focus:border-accent"
+                className="min-h-[60px] w-full rounded-control border border-border-control bg-canvas p-3 text-xs text-fg outline-hidden focus:border-accent"
               />
             </div>
           </div>
@@ -758,7 +758,7 @@ export default function WorkoutTab({
                             ? 'Manuel yazabilir veya sağdan sürükleyebilirsiniz...'
                             : ''
                         }
-                        className={`min-h-[120px] w-full rounded-control border bg-transparent p-2 text-fg outline-none transition-all ${
+                        className={`min-h-[120px] w-full rounded-control border bg-transparent p-2 text-fg outline-hidden transition-all ${
                           dragOverDay === day
                             ? 'border-accent bg-accent/5 ring-2 ring-accent/50'
                             : 'border-transparent hover:border-border focus:border-accent'
@@ -777,7 +777,7 @@ export default function WorkoutTab({
             <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-fg">
               <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" /> Egzersiz Kütüphanesi
             </h4>
-            <p className="mb-4 flex items-start gap-1.5 text-[10px] font-medium italic text-fg-muted">
+            <p className="mb-4 flex items-start gap-1.5 text-[10px] font-medium text-fg-muted italic">
               <Lightbulb aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0" />
               <span>
                 Hareketi tutup soldaki günlerin içine sürükleyin veya &quot;Ekle&quot; butonunu
@@ -794,7 +794,7 @@ export default function WorkoutTab({
               placeholder="Hareket Ara (Örn: Incline...)"
               value={recommenderFilter}
               onChange={(e) => setRecommenderFilter(e.target.value)}
-              className="mb-4 w-full rounded-control border border-border-control bg-canvas p-2.5 text-xs text-fg outline-none focus:border-accent"
+              className="mb-4 w-full rounded-control border border-border-control bg-canvas p-2.5 text-xs text-fg outline-hidden focus:border-accent"
             />
 
             <label htmlFor="exercise-target-day" className="sr-only">
@@ -804,7 +804,7 @@ export default function WorkoutTab({
               id="exercise-target-day"
               value={keyboardTargetDay}
               onChange={(e) => setKeyboardTargetDay(e.target.value as DayName)}
-              className="mb-4 w-full rounded-control border border-border-control bg-canvas p-2.5 text-xs text-fg outline-none focus:border-accent"
+              className="mb-4 w-full rounded-control border border-border-control bg-canvas p-2.5 text-xs text-fg outline-hidden focus:border-accent"
             >
               {DAYS.map((d) => (
                 <option key={d} value={d}>
@@ -884,7 +884,7 @@ export default function WorkoutTab({
             {sessions.slice(0, 5).map((session) => (
               <li key={session.key} className="rounded-card border border-border bg-canvas p-4">
                 <p className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-fg-muted">
-                  <span className="font-mono tabular-nums text-fg">
+                  <span className="font-mono text-fg tabular-nums">
                     {session.sortedAt.slice(0, 10)} {session.sortedAt.slice(11, 16)}
                   </span>
                   <span>·</span>
@@ -897,11 +897,11 @@ export default function WorkoutTab({
                 <ul className="space-y-1">
                   {session.sets.map((set) => (
                     <li key={set.id} className="flex flex-wrap gap-2 text-xs text-fg">
-                      <span className="font-mono tabular-nums text-fg-muted">
+                      <span className="font-mono text-fg-muted tabular-nums">
                         {set.set_number ?? '-'}.
                       </span>
                       <span className="font-semibold">{set.exercise_name}</span>
-                      <span className="font-mono tabular-nums text-fg-muted">
+                      <span className="font-mono text-fg-muted tabular-nums">
                         {set.weight_kg ?? '-'} kg x {set.reps ?? '-'}
                       </span>
                     </li>

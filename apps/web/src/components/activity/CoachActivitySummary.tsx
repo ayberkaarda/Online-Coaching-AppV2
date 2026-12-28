@@ -66,7 +66,7 @@ function DayRow({ day }: { day: CoachActivityDaySummary }): JSX.Element {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-bold text-fg">{formatDayLabel(day.date)}</p>
         {day.totalDurationSec > 0 && (
-          <span className="whitespace-nowrap rounded-control bg-accent/10 px-2.5 py-1 text-xs font-bold text-accent">
+          <span className="rounded-control bg-accent/10 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-accent">
             {formatDurationLabel(day.totalDurationSec)}
           </span>
         )}
@@ -115,7 +115,7 @@ function CoachActivityDays({ clientId }: { clientId?: string }): JSX.Element {
   return (
     <div className="space-y-3">
       {summary.lastActiveDate && (
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.06em] text-fg-muted">
+        <p className="flex items-center gap-2 text-xs font-bold tracking-[0.06em] text-fg-muted uppercase">
           <CalendarClock aria-hidden="true" className="h-4 w-4 shrink-0" />
           Son aktif: {formatDayLabel(summary.lastActiveDate)}
         </p>

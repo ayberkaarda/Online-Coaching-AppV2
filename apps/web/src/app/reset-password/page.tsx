@@ -292,7 +292,7 @@ export default function ResetPasswordPage(): JSX.Element {
             <div>
               <label
                 htmlFor="reset-password-new"
-                className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-fg-muted"
+                className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
               >
                 {copy.passwordLabel}
               </label>
@@ -302,7 +302,7 @@ export default function ResetPasswordPage(): JSX.Element {
                 autoComplete="new-password"
                 aria-invalid={errors.password ? 'true' : 'false'}
                 aria-describedby={errors.password ? 'reset-password-new-error' : undefined}
-                className="w-full rounded-control border border-border-control bg-surface-sunken p-4 text-sm transition-colors focus:border-accent focus:outline-none"
+                className="w-full rounded-control border border-border-control bg-surface-sunken p-4 text-sm transition-colors focus:border-accent focus:outline-hidden"
                 placeholder="••••••••"
                 {...register('password')}
               />

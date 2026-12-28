@@ -85,9 +85,7 @@ export default function DashboardPage(): JSX.Element {
         aria-live="polite"
         className="flex min-h-screen items-center justify-center bg-canvas"
       >
-        <div className="text-xl font-bold tracking-widest text-accent">
-          SİSTEM YÜKLENİYOR...
-        </div>
+        <div className="text-xl font-bold tracking-widest text-accent">SİSTEM YÜKLENİYOR...</div>
       </div>
     )
   }
@@ -103,13 +101,13 @@ export default function DashboardPage(): JSX.Element {
   }
 
   return (
-    <main id="main-content" className="container relative mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <main id="main-content" className="relative container mx-auto max-w-6xl px-4 py-12 sm:px-6">
       {/* `/login` başarılı girişte `router.push('/')` yapıyor, yani `/` her oturumun ilk
           durağıdır; proxy/middleware katmanı rolü BİLEMEZ (rol `profiles` tablosunda ve
           aal1'de o tablo koça RLS ile kapalı), oradan sormak `service_role` yüzeyini
           genişletirdi (ADR-0025 §3'ün sınırı). Bu yüzden kapı burada, istemcide. */}
       <CoachMfaGate />
-      <div className="absolute left-4 top-4 z-50 flex items-center gap-2">
+      <div className="absolute top-4 left-4 z-50 flex items-center gap-2">
         {/* DANIŞAN BİLDİRİM ZİLİ */}
         {role === 'client' && (
           <div className="relative" ref={notifRef}>
@@ -123,7 +121,7 @@ export default function DashboardPage(): JSX.Element {
             >
               <Bell aria-hidden="true" className="h-5 w-5" />
               {unreadCount > 0 && (
-                <span className="absolute right-1 top-1 flex h-3 w-3">
+                <span className="absolute top-1 right-1 flex h-3 w-3">
                   <span className="absolute inline-flex h-full w-full rounded-full bg-danger opacity-75"></span>
                   <span className="relative inline-flex h-3 w-3 rounded-full bg-danger"></span>
                   <span className="sr-only">{unreadCount} okunmamış bildirim</span>
@@ -136,7 +134,7 @@ export default function DashboardPage(): JSX.Element {
                 id="notification-panel"
                 role="region"
                 aria-label="Gelen kutusu"
-                className="absolute left-0 top-12 w-80 overflow-hidden rounded-card border border-border bg-surface-raised shadow-raised"
+                className="absolute top-12 left-0 w-80 overflow-hidden rounded-card border border-border bg-surface-raised shadow-raised"
               >
                 <div className="border-b bg-surface-sunken p-4 text-sm font-bold">Gelen Kutusu</div>
                 <div className="max-h-72 overflow-y-auto">
@@ -200,7 +198,7 @@ export default function DashboardPage(): JSX.Element {
 
       <ThemeToggle />
 
-      <header className="mb-12 mt-12 space-y-2 text-center md:mt-0">
+      <header className="mt-12 mb-12 space-y-2 text-center md:mt-0">
         <h1 className="flex justify-center">
           <SarmalLogo fontSize={39} />
         </h1>

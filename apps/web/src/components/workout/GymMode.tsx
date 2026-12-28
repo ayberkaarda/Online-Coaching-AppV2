@@ -176,13 +176,13 @@ export default function GymMode({
         onClick={onFinish}
         disabled={isSaving}
         aria-busy={isSaving}
-        className="absolute right-4 top-4 rounded-control bg-danger/10 px-4 py-2 text-xs font-semibold text-danger hover:bg-danger/20 disabled:opacity-50"
+        className="absolute top-4 right-4 rounded-control bg-danger/10 px-4 py-2 text-xs font-semibold text-danger hover:bg-danger/20 disabled:opacity-50"
       >
         Bitir
       </button>
 
       <h3 className="mb-1 font-display text-20 font-bold tracking-tight text-fg">CANLI GYM MODU</h3>
-      <p className="mb-6 text-xs font-semibold uppercase tracking-[0.06em] text-fg-muted">
+      <p className="mb-6 text-xs font-semibold tracking-[0.06em] text-fg-muted uppercase">
         {dayLabel} Antrenmanı
       </p>
 
@@ -202,7 +202,7 @@ export default function GymMode({
             valueText={`${completedSetCount} set tamamlandı, döngü kapandı`}
           >
             <span className="font-display text-25 font-bold text-success">{completedSetCount}</span>
-            <span className="text-xs font-semibold uppercase tracking-[0.06em] text-fg-muted">
+            <span className="text-xs font-semibold tracking-[0.06em] text-fg-muted uppercase">
               set
             </span>
           </LoopRing>
@@ -229,7 +229,7 @@ export default function GymMode({
             // Dolgu `stroke-dashoffset`ten gelir; CSS animasyonu YOKTUR, bu
             // yüzden global `prefers-reduced-motion` kuralı onu donduramaz.
             <div className="flex flex-col items-center gap-4 py-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-fg-muted">
+              <p className="text-xs font-semibold tracking-[0.06em] text-fg-muted uppercase">
                 Dinlenme süresi
               </p>
               <LoopRing
@@ -245,7 +245,7 @@ export default function GymMode({
                   role="timer"
                   aria-live="polite"
                   aria-label={`Dinlenme süresi ${formatTime(restSeconds)}`}
-                  className="font-mono font-bold tabular-nums text-fg"
+                  className="font-mono font-bold text-fg tabular-nums"
                   // ADR-0015/0017: gym modu rakam ölçeği `clamp(64px, 18vw, 96px)`.
                   // Tailwind ölçeğinde karşılığı yok, bilinçli olarak inline.
                   style={{ fontSize: 'clamp(64px, 18vw, 96px)', lineHeight: 1 }}
@@ -296,7 +296,7 @@ export default function GymMode({
                       </div>
                     )}
                     {currentExercise.equipment ? (
-                      <span className="absolute bottom-2 right-2 z-10 rounded-control bg-fg/80 px-2 py-1 text-[10px] text-canvas">
+                      <span className="absolute right-2 bottom-2 z-10 rounded-control bg-fg/80 px-2 py-1 text-[10px] text-canvas">
                         {currentExercise.equipment}
                       </span>
                     ) : null}
@@ -327,7 +327,7 @@ export default function GymMode({
                 <div className="flex-1">
                   <label
                     htmlFor="live-weight"
-                    className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-fg-muted"
+                    className="mb-1 block text-xs font-semibold tracking-[0.06em] text-fg-muted uppercase"
                   >
                     KİLO (KG)
                   </label>
@@ -336,13 +336,13 @@ export default function GymMode({
                     type="number"
                     value={weight}
                     onChange={(e) => onWeightChange(e.target.value)}
-                    className="w-full rounded-control border-2 border-border-control bg-surface p-4 text-center font-mono text-lg font-bold tabular-nums text-fg outline-none focus:border-accent"
+                    className="w-full rounded-control border-2 border-border-control bg-surface p-4 text-center font-mono text-lg font-bold text-fg tabular-nums outline-hidden focus:border-accent"
                   />
                 </div>
                 <div className="flex-1">
                   <label
                     htmlFor="live-reps"
-                    className="mb-1 block text-xs font-semibold uppercase tracking-[0.06em] text-fg-muted"
+                    className="mb-1 block text-xs font-semibold tracking-[0.06em] text-fg-muted uppercase"
                   >
                     TEKRAR
                   </label>
@@ -352,7 +352,7 @@ export default function GymMode({
                     value={reps}
                     onChange={(e) => onRepsChange(e.target.value)}
                     placeholder={currentExercise.reps.toString()}
-                    className="w-full rounded-control border-2 border-border-control bg-surface p-4 text-center font-mono text-lg font-bold tabular-nums text-fg outline-none focus:border-accent"
+                    className="w-full rounded-control border-2 border-border-control bg-surface p-4 text-center font-mono text-lg font-bold text-fg tabular-nums outline-hidden focus:border-accent"
                   />
                 </div>
               </div>
