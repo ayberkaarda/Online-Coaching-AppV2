@@ -25,9 +25,12 @@ describe('push-dispatch', () => {
   })
 
   it('sends one generic message per device', () => {
-    const messages = buildMessages(['a', 'b'], 'message')
+    const messages = buildMessages(['a', 'b'], { userId, kind: 'message' })
     expect(messages.map((message) => message.to)).toEqual(['a', 'b'])
-    expect(messages[0]).toMatchObject({ body: 'Yeni bir mesajın var.', data: { url: '/chat' } })
+    expect(messages[0]).toMatchObject({
+      body: 'Yeni bir mesajın var.',
+      data: { url: '/chat', user_id: userId },
+    })
   })
 
   it('separates uninstalled apps from delivery errors', () => {

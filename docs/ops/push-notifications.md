@@ -8,7 +8,7 @@ Mobil uygulamaya yeni mesaj ve bildirim haberi gönderir. Anahtarlar tanımlanan
 2. `messages` veya `notifications` tablosuna satır eklenince `dispatch_push()` tetikleyicisi `push-dispatch` fonksiyonunu çağırır.
 3. Fonksiyon alıcının cihazlarını okur, Expo'ya gönderir ve kaldırılmış uygulamaların adreslerini siler.
 
-Push sağlayıcısına mesaj metni **gönderilmez**. Bildirimde yalnızca "Yeni bir mesajın var." yazar.
+Push sağlayıcısına mesaj metni **gönderilmez**. Bildirimde yalnızca "Yeni bir mesajın var." yazar. Veri alanında açılacak ekran ve alıcının kullanıcı kimliği bulunur; uygulama, telefonda başka biri oturum açtıysa bildirime dokunmayı yok sayar.
 
 ## Açmak için
 
