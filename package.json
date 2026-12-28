@@ -45,16 +45,19 @@
       "unrs-resolver"
     ],
     "overrides": {
+      "@expo/dom-webview": "58.0.2",
       "compression@<1.8.2": "^1.8.2",
       "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1",
       "es-toolkit@<1.53.1": "^1.53.1",
       "fast-uri@>=3.0.0 <3.1.7": "^3.1.7",
       "node-forge@<1.4.4": "^1.4.4",
+      "semver@>=6.0.0 <6.3.2": "^6.3.2",
+      "semver@>=7.0.0 <7.8.6": "^7.8.6",
       "shell-quote@<1.11.0": "^1.11.0",
       "source-map-js@<1.2.2": "^1.2.2",
+      "terser@>=5.0.0 <5.51.3": "^5.51.3",
       "ws@>=7.0.0 <7.5.14": "^7.5.14",
-      "ws@>=8.0.0 <8.23.0": "^8.23.0",
-      "@expo/dom-webview": "58.0.2"
+      "ws@>=8.0.0 <8.23.0": "^8.23.0"
     },
     "packageExtensions": {
       "eslint-config-next": {
@@ -66,8 +69,7 @@
     "auditConfig": {
       "ignoreGhsas": [
         "GHSA-42h4-gpjh-8xhf",
-        "GHSA-67qx-9g9r-35qr",
-        "GHSA-qr28-fpjm-wq7f"
+        "GHSA-67qx-9g9r-35qr"
       ]
     }
   },

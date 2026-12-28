@@ -469,7 +469,7 @@ Teknik olarak doğru tespitler ama ürün/mimari kararı gereği kapatılmayacak
 tutmak "yapılacak iş" listesini yanıltır. Tam kanıt zinciri: `docs/discovery/borc-triyaji-2026-08-19.md` §2.
 
 - **B-001** — PWA `workout_logs` yanıtlarını cihazda 7 gün tutuyor. İstenen iki düzeltme (`profiles` cache kaldırma, logout temizliği) tamamlandı; kalan tutma süresi salonda çevrimdışı antrenman kaydı için bilinçli mahremiyet takası.
-- **B-002** — dev ağacında `npm/pnpm audit` bulgusu var. `next-pwa` salt build-zamanı aracı, prod bundle'a girmiyor (`pnpm audit --prod` exit 0); gerçek çözüm ("Ertelenenler"de).
+- **B-002** — KAPANDI (2026-12-28): `next-pwa` ağaçtan çıkarıldı, yerine Serwist geldi (ADR-0032).
 - **B-010** — plan tablolarında denetim izi yok. ADR-0014'ün açıkça yazılı kabul edilen bedeli; beslenmeye onay akışı gelirse gözden geçirilecek.
 - **B-015** — `::-webkit-scrollbar-thumb` ham `#3f3f46`. Faz 1.6'da bilinçli olarak token sistemi dışında bırakıldı; açık temada scrollbar'ı istenmeyen biçimde belirginleştirirdi.
 - **B-017** — ratchet emoji sayacı tam ayrıştırıcı değil. ADR-0018'in açıkça kabul ettiği yanlış-pozitif riski; emoji tavanı zaten 0'da kilitli.
@@ -486,13 +486,13 @@ tutmak "yapılacak iş" listesini yanıltır. Tam kanıt zinciri: `docs/discover
 
 Kapatılacak bir iş yok — süreli istisna veya belgelenmiş bir koşula bağlı gözden geçirme.
 
-- **B-053** — `pnpm.auditConfig.ignoreGhsas` süreli istisnaları: `domutils` (2) ve `decode-uri-component` (1); gerekçe `docs/security/tooling-baseline.md` §10.3. `image-size` istisnası 2026-12-28'de kaldırıldı. **Tetik: 2027-03-28 veya bir sonraki Expo SDK yükseltmesi.**
+- **B-053** — `pnpm.auditConfig.ignoreGhsas` süreli istisnaları: `domutils` (2); gerekçe `docs/security/tooling-baseline.md` §10.3. `image-size` istisnası 2026-12-28'de kaldırıldı. **Tetik: 2027-03-28 veya bir sonraki Expo SDK yükseltmesi.**
 - **B-034** — PostgREST v14.5 eşleşmesi `supabase/.temp` manifestine bağlı. **Tetik:** hosted proje bir gün yükseltilirse — `supabase link` yeniden koşulmalı.
 - **B-044** — `style-src 'unsafe-inline'` kalıcı boşluk (ADR-0022 Karar 4 — nonce inline `style` niteliklerine uygulanmıyor). **Tetik: recharts kaldırılırsa VEYA Next `style-src-attr` nonce desteği kazanırsa gözden geçir.** ADR-0022 kendisi "ayrı bir borç olarak izlenmesi gerekiyor" dediği için tablodan çıkarılmadı, izleme bölümüne alındı. `style={{}}` kullanım sayısı turdan tura değiştiği için burada sabit yazılmaz; ölçüm: `grep -rn "style={{" apps/web/src | wc -l`.
 - **B-058** — koç-danışan atama tablosu yok, çok-koçlu izolasyon eksik. ADR-0007 (tek koçlu model) `profiles.coach_id`'yi ve çok-koç RLS katmanını açıkça reddetti; bugünkü tek-koç varsayımı geçerli olduğu sürece borç değil. **Tetik: `coach` rolünde ikinci satır doğması** — mevcut `profiles_update_coach` politikası bir koça herhangi bir danışanı `coach` yapma izni verdiğinden, ikinci koçun doğmasını engelleyen teknik bir bariyer yok ve doğduğu an izolasyon sıfırlanır. **Öneri (kaydedildi, uygulanmadı):** RLS test paketine `coach` sayısı = 1 assert'i eklensin ki bu tetik otomatik yakalansın.
 
 **Ertelenenler (borç değil, bilinçli v2 kuyruğu):** Redis/Upstash rate limiter,
-`next-pwa` → `@ducanh2912/next-pwa` veya Turbopack geçişi, `exercises.csv` için Git LFS,
+`exercises.csv` için Git LFS,
 `useCoachId()`'nin koç oturumlarında gereksiz çalışması, planların `jsonb` sütuna taşınması,
 **B-027** (`video_url` hiçbir yerde doldurulmuyor — okuma/embed yolu hazır ve testli
 (`GymMode.tsx:74-80`), yazma yolu yok; yazılı bir kabul gerekçesi olmayan bitmemiş bir
@@ -549,8 +549,8 @@ ADR'si olmayan ama hâlâ bağlayıcı üç sözleşme:
   ([supabase/supabase#41947](https://github.com/supabase/supabase/issues/41947)) nedeniyle
   `/token?grant_type=password`'ü korumaz; kasıtlı olarak repoda bırakıldı. Fiili koruma
   uygulama katmanında (`src/app/api/auth/sign-in/route.ts` + `src/lib/api/auth-rate-limit.ts`).
-- **Build `next build --webpack` ile alınır** (`next-pwa` v5 Turbopack ile çakışıyor —
-  ADR-0006/0012); `--webpack` pinlemesinin ne zaman terk edileceği hâlâ açık soru (T-04).
+- **Build Turbopack ile alınır**; service worker'ı Serwist üretir: kaynak `apps/web/src/app/sw.ts`,
+  adres `/serwist/sw.js` (ADR-0032).
 - **Bash aracı ~8 KB üzerinde içeriği ortadan kırpar** ve yanıltıcı `unexpected EOF` verir —
   uzun içerik 6 KB altı parçalara bölünüp `>>` ile eklenmelidir. Alt ajanların rapor `.md`
   dosyalarını `Write` ile yazması engellenebiliyor; `Edit` veya heredoc kullanılmalı.

@@ -246,17 +246,17 @@ En kötü senaryo: repoya yazma erişimi olan biri bozuk bir görsel commit'leyi
 
 ### 10.3 Bağımlılık turu — 2026-12-28
 
-10.1 ve 10.2'deki dört istisna (`image-size` × 2, `node-forge`, `braces`) **kaldırıldı**: denetim artık bu bulguları raporlamıyor. `node-forge`, `cross-spawn`, `shell-quote`, `ws`, `fast-uri`, `compression`, `es-toolkit` ve `source-map-js` kök `package.json` → `pnpm.overrides` ile yamalı sürümlere çekildi. Her override yalnızca zafiyetli aralığı hedefler; üst paket yamalı sürüme geçince etkisizleşir ve silinebilir.
+10.1 ve 10.2'deki dört istisna (`image-size` × 2, `node-forge`, `braces`) **kaldırıldı**: denetim artık bu bulguları raporlamıyor. `node-forge`, `cross-spawn`, `shell-quote`, `ws`, `fast-uri`, `compression`, `es-toolkit`, `source-map-js`, `semver` ve `terser` kök `package.json` → `pnpm.overrides` ile yamalı sürümlere çekildi. Her override yalnızca zafiyetli aralığı hedefler; üst paket yamalı sürüme geçince etkisizleşir ve silinebilir.
 
-Kalan üç bulgu için yeni istisna:
+Kalan iki bulgu için yeni istisna:
 
-| GHSA                                         | Paket                        | Yol                             | Neden düzeltilemedi                                                                                       |
-| -------------------------------------------- | ---------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `GHSA-42h4-gpjh-8xhf`, `GHSA-67qx-9g9r-35qr` | `domutils` 3.2.2             | `react-native-svg > css-select` | Yama yalnızca 4.x'te; 4.x ESM ve `css-select` 5 `^3` bekliyor.                                            |
-| `GHSA-qr28-fpjm-wq7f`                        | `decode-uri-component` 0.2.2 | `expo-router > query-string`    | Yama yalnızca 0.5.x'te; 0.5.x ESM ve `query-string` 7 onu `require()` ile düz fonksiyon olarak çağırıyor. |
+| GHSA                                         | Paket            | Yol                             | Neden düzeltilemedi                                            |
+| -------------------------------------------- | ---------------- | ------------------------------- | -------------------------------------------------------------- |
+| `GHSA-42h4-gpjh-8xhf`, `GHSA-67qx-9g9r-35qr` | `domutils` 3.2.2 | `react-native-svg > css-select` | Yama yalnızca 4.x'te; 4.x ESM ve `css-select` 5 `^3` bekliyor. |
 
 - **`domutils`:** uygulama yalnızca kendi SVG bileşenlerini çizer; dışarıdan gelen SVG/CSS ayrıştırmaz (`SvgXml`/`SvgCss`/`SvgUri` kullanımı yok).
-- **`decode-uri-component`:** aşağıdaki 2. kriteri **tam karşılamaz**, bilerek kabul edildi: çalışma zamanında derin bağlantı (deep link) ayrıştırırken kullanılabilir. En kötü senaryo, hazırlanmış bir bağlantıya dokunan kişinin kendi cihazında uygulamanın donmasıdır; veri sızması veya sunucu etkisi yoktur.
+
+Aynı gün eklenen üçüncü istisna (`GHSA-qr28-fpjm-wq7f`, `decode-uri-component`) Expo SDK 58 yükseltmesiyle **kaldırıldı**: `expo-router` artık `query-string` 7 kullanmıyor.
 
 **Gözden geçirme tarihi: 2027-03-28** veya bir sonraki Expo SDK yükseltmesi, hangisi önce gelirse.
 
