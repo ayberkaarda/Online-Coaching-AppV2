@@ -272,23 +272,24 @@ Hepsini konteynerde çalıştırmak için: `docker compose up --build`, bkz. [do
 
 Değişkenlerin tamamı açıklamalarıyla [`apps/web/.env.example`](apps/web/.env.example), [`apps/mobile/.env.example`](apps/mobile/.env.example) ve [`ai_backend/.env.example`](ai_backend/.env.example) içinde. En önemlileri:
 
-| Değişken                        | Yer          | Anlamı                                                                                   |
-| ------------------------------- | ------------ | ---------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`      | web          | Supabase adresi, tarayıcı paketine gömülür                                               |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web          | Herkese açık anahtar; veriyi satır güvenliği korur                                       |
-| `SUPABASE_SERVICE_ROLE_KEY`     | web sunucusu | Satır güvenliğini atlar. Asla `NEXT_PUBLIC_` öneki verme. Yoksa ilgili uçlar `503` döner |
-| `ALLOW_HOSTED_TARGET`           | web sunucusu | Barındırılan bir Supabase projesiyle çalışmak için `1` olmalı                            |
-| `AI_BACKEND_URL`                | web sunucusu | Planlama servisinin adresi                                                               |
-| `AI_BACKEND_API_KEY`            | web sunucusu | Üretimde zorunlu; planlama servisindeki `API_KEY` ile aynı değer                         |
-| `EXPO_PUBLIC_WEB_URL`           | mobil        | Yüklenen fotoğrafları denetleyen web uygulamasının adresi. Yoksa form gönderilemez       |
-| `TRUSTED_PROXY_COUNT`           | web sunucusu | İstemci adresi için öndeki kaç vekil sunucuya güvenileceği. Varsayılan `0`               |
+| Değişken                         | Yer          | Anlamı                                                                                   |
+| -------------------------------- | ------------ | ---------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`       | web          | Supabase adresi, tarayıcı paketine gömülür                                               |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | web          | Herkese açık anahtar; veriyi satır güvenliği korur                                       |
+| `SUPABASE_SERVICE_ROLE_KEY`      | web sunucusu | Satır güvenliğini atlar. Asla `NEXT_PUBLIC_` öneki verme. Yoksa ilgili uçlar `503` döner |
+| `ALLOW_HOSTED_TARGET`            | web sunucusu | Barındırılan bir Supabase projesiyle çalışmak için `1` olmalı                            |
+| `AI_BACKEND_URL`                 | web sunucusu | Planlama servisinin adresi                                                               |
+| `AI_BACKEND_API_KEY`             | web sunucusu | Üretimde zorunlu; planlama servisindeki `API_KEY` ile aynı değer                         |
+| `EXPO_PUBLIC_WEB_URL`            | mobil        | Yüklenen fotoğrafları denetleyen web uygulamasının adresi. Yoksa form gönderilemez       |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | web          | Girişteki CAPTCHA'yı açar, [adımlar](docs/ops/sign-in-captcha.md). Boşsa kapalı          |
+| `TRUSTED_PROXY_COUNT`            | web sunucusu | İstemci adresi için öndeki kaç vekil sunucuya güvenileceği. Varsayılan `0`               |
 
 ## Testleri çalıştırma
 
 | Katman                                    | Komut                                  | Büyüklük          |
 | ----------------------------------------- | -------------------------------------- | ----------------- |
-| Birim ve bileşen (web, paketler)          | `pnpm run test`                        | 1.243 test        |
-| Mobil mantık                              | `pnpm --filter mobile run test`        | 52 test           |
+| Birim ve bileşen (web, paketler)          | `pnpm run test`                        | 1.262 test        |
+| Mobil mantık                              | `pnpm --filter mobile run test`        | 57 test           |
 | Satır güvenliği                           | `pnpm run test:rls`                    | 171 senaryo       |
 | Plan dönüştürme (SQL)                     | `pnpm run test:transform`              | 26 senaryo        |
 | Uçtan uca (masaüstü ve telefon genişliği) | `pnpm run test:e2e`                    | 62 test           |
