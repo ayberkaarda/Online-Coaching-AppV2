@@ -1,23 +1,16 @@
-// Yüklenecek font varlıkları ("Kor & Kemik" tipografisi, brand-proposal §4). Anahtarlar
-// `lib/theme.ts` `fontFamily` değerleriyle BİREBİR aynıdır — `useFonts` bu anahtarlarla
-// kaydeder, bileşenler aynı anahtarı `fontFamily` olarak kullanır. Yalnız kararın izin
-// verdiği ağırlıklar yüklenir: Bricolage 600/700, Instrument Sans 400/500/600, JetBrains Mono 500.
+// Font files to load: one family, four weights (ADR-0033). Keys match `fontFamily` in
+// `lib/theme.ts`, because React Native selects a weight by family name.
 //
-// Ağırlık başına ALT YOL import edilir (`/600SemiBold`): paket kökünden import, metro'nun
-// paketteki TÜM ağırlıkların ttf'sini (≈30 dosya) bundle'a koymasına yol açıyordu (ÖLÇÜLDÜ).
+// Import by weight sub-path: importing the package root makes metro bundle every weight.
 
-import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold'
-import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold'
-import { InstrumentSans_400Regular } from '@expo-google-fonts/instrument-sans/400Regular'
-import { InstrumentSans_500Medium } from '@expo-google-fonts/instrument-sans/500Medium'
-import { InstrumentSans_600SemiBold } from '@expo-google-fonts/instrument-sans/600SemiBold'
-import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono/500Medium'
+import { AtkinsonHyperlegibleNext_400Regular } from '@expo-google-fonts/atkinson-hyperlegible-next/400Regular'
+import { AtkinsonHyperlegibleNext_600SemiBold } from '@expo-google-fonts/atkinson-hyperlegible-next/600SemiBold'
+import { AtkinsonHyperlegibleNext_700Bold } from '@expo-google-fonts/atkinson-hyperlegible-next/700Bold'
+import { AtkinsonHyperlegibleNext_800ExtraBold } from '@expo-google-fonts/atkinson-hyperlegible-next/800ExtraBold'
 
 export const fontAssets = {
-  BricolageGrotesque_600SemiBold,
-  BricolageGrotesque_700Bold,
-  InstrumentSans_400Regular,
-  InstrumentSans_500Medium,
-  InstrumentSans_600SemiBold,
-  JetBrainsMono_500Medium,
+  AtkinsonHyperlegibleNext_400Regular,
+  AtkinsonHyperlegibleNext_600SemiBold,
+  AtkinsonHyperlegibleNext_700Bold,
+  AtkinsonHyperlegibleNext_800ExtraBold,
 } as const
