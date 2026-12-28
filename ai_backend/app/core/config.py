@@ -48,6 +48,12 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
 
+    @field_validator("api_key")
+    @classmethod
+    def _blank_api_key_is_no_key(cls, value: str | None) -> str | None:
+        """``API_KEY=`` counts as not set. As a real key it would accept an empty header."""
+        return value if value is not None and value.strip() else None
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"

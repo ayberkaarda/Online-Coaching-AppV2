@@ -11,6 +11,13 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 
 
+def api_key_matches(provided: str | None, expected: str) -> bool:
+    """Constant-time comparison. Works on bytes: with text, one non-ASCII character raises."""
+    if provided is None:
+        return False
+    return secrets.compare_digest(provided.encode("utf-8"), expected.encode("utf-8"))
+
+
 async def api_key_guard(
     settings: Annotated[Settings, Depends(get_settings)],
     x_api_key: Annotated[str | None, Header(alias="X-API-Key")] = None,
@@ -25,7 +32,7 @@ async def api_key_guard(
     if settings.api_key is None:
         return
 
-    if x_api_key is None or not secrets.compare_digest(x_api_key, settings.api_key):
+    if not api_key_matches(x_api_key, settings.api_key):
         raise AppError(
             "Geçersiz veya eksik API anahtarı.",
             code="unauthorized",

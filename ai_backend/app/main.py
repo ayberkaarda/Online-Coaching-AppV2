@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from slowapi.middleware import SlowAPIMiddleware
 
+from app.core.api_gate import ApiGateMiddleware
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
@@ -45,6 +46,8 @@ def create_app() -> FastAPI:
     # (429) ve beklenmeyen hata (500) yanıtları da dahil TÜM response'lara CORS
     # header'ları eklensin.
     app.add_middleware(SlowAPIMiddleware)
+    # Outside the rate limit and inside the request context: rejected calls are logged too.
+    app.add_middleware(ApiGateMiddleware)
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(GZipMiddleware, minimum_size=500)
     # ASLA allow_origins=["*"] + allow_credentials=True birlikte kullanılmaz.
