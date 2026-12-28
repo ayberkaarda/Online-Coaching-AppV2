@@ -17,6 +17,9 @@ import { createMobileSupabaseClient } from './supabase'
 import { SyncEngine } from './sync/SyncEngine'
 import { toastNotifier } from './toast'
 
+// Photos are checked by a route of the web app. Without its address they cannot be sent.
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/+$/, '') || null
+
 export function AppProviders({ children }: { children: ReactNode }) {
   // `useState` fabrikaları ZORUNLU (referans kararlılığı): Supabase istemcisi ve
   // QueryClient bir kez üretilip render'lar arası sabit tutulur — aksi halde realtime
@@ -25,7 +28,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [supabaseClient] = useState(createMobileSupabaseClient)
 
   return (
-    <SupabaseClientProvider client={supabaseClient}>
+    <SupabaseClientProvider client={supabaseClient} apiBaseUrl={WEB_URL}>
       <NotifierProvider notifier={toastNotifier}>
         <QueryClientProvider client={queryClient}>
           {/* Offline outbox sürücüsü (C4): supabase istemcisine erişmek için
