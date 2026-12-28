@@ -3,7 +3,7 @@
 --
 -- "İMZA DİLİMİ" TURU / TESLİMAT 2 — packages/domain tiplerinin DB implementasyonu
 --   (contract-first). Sarmal v1 donduruldu (ADR-0029). bodybuilding_app.md
---   Rule 9: HER YENİ TABLO RLS İLE GELİR. Fable: koçluk katmanı korunur
+--   Rule 9: HER YENİ TABLO RLS İLE GELİR. dış görüş: koçluk katmanı korunur
 --   (hibrit self-servis + koç).
 --
 -- Emsal desenler (BİREBİR izlendi; yeni implementasyon üretilmedi):
@@ -233,7 +233,7 @@ create trigger set_workout_logs_updated_at
 -- ## 4) workout_plans GENİŞLETME — owner_id (self-servis yazarlık)           ##
 -- #############################################################################
 --   ############################################################################
---   # Fable: HİBRİT self-servis + koç. Koç-atama yolu (20260817110000 §6 RLS)  #
+--   # dış görüş: HİBRİT self-servis + koç. Koç-atama yolu (20260817110000 §6 RLS)  #
 --   # OLDUĞU GİBİ KALIR; owner_id EK bir yazarlik yoludur. owner kendi planini  #
 --   # gorur/yazar. PERMISSIVE politikalar VEYA'landigi icin bu EKLEME mevcut    #
 --   # koc/danisan yollarini KISITLAMAZ — yalnizca genisletir.                  #

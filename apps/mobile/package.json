@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Expo (SDK 58) mobil DANIŞAN istemcisi (B-052). expo-router ile 5 sekme + gerçek auth. Veri katmanı: @repo/api-client hook'ları AYNI Provider'a mobil bir Supabase istemcisi (expo-secure-store oturum deposu) ve mobil bir Notifier (RN Alert) enjekte edilerek tüketilir — ADR-0024'ün 'aynı paket iki app'te' kararının kanıtı. Auth hedefi HOSTED (EXPO_PUBLIC_SUPABASE_URL). chat + nutrition sekmeleri BİLEREK placeholder.",
   "main": "expo-router/entry",

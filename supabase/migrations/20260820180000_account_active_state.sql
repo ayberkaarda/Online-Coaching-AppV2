@@ -5,7 +5,7 @@
 -- VERİ GÖREMEZ ve yalnızca hesabını silebilir/çıkabilir.
 --
 -- Karar kaydı: docs/adr/0026-totp-mfa-ve-aal2-kapisi.md (kardeş kapı deseni),
---              Fable kararı (agent talimatı, 2026-08-20)
+--              mimari karar (2026-08-20)
 -- Kanıt      : supabase/tests/rls.test.sql senaryo 149–152
 -- Tüketici   : apps/web/src/app/api/coach/set-client-active/route.ts
 --

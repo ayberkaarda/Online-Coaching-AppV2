@@ -188,7 +188,7 @@ export async function handleAiProxy<TOut>(
   const env = getServerEnv()
   const upstreamUrl = `${env.AI_BACKEND_URL.replace(/\/+$/, '')}${upstreamPath}`
 
-  // A-09 (güvenlik denetimi, findings-app-surface.md §7 Grup 2 — ajanlar arası sözleşme):
+  // A-09 (güvenlik denetimi, findings-app-surface.md §7 Grup 2 — bileşenler arası sözleşme):
   // FastAPI hız sınırlayıcısı `get_remote_address` ile PROXY'nin IP'sini görüyor, yani tüm
   // kullanıcılar tek ortak kovayı paylaşıyordu. Doğrulanmış kullanıcı kimliği (adım 0'da
   // `auth.getUser(accessToken)` ile GoTrue'ya karşı doğrulandı) burada upstream'e AYRI bir

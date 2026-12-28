@@ -2,7 +2,7 @@
 
 - **Durum:** Kabul edildi (tur 3 kapsamı: [0033](0033-sira-kurumsal-kimligi-ve-tur-3.md))
 - **Tarih:** 2026-08-21
-- **Karar verenler:** Fable (dış görüş turu) — kapanış turu
+- **Karar verenler:** Dış görüş turu — kapanış turu
 - **İlgili:** ADR-0015/0017 (görsel kimlik, imza öğe halka) · ADR-0024/0025/0026
   (paylaşılan `api-client` hook'u, KVKK hesap silme, TOTP MFA/`aal2`) · ADR-0028
   (mobil koç acil-erişim, B-065) · ADR-0030 (motion doktrini) · `bodybuilding_app.md`
@@ -16,7 +16,7 @@
 
 Sarmal (kapalı-döngü koçluk hub'ı) bir **portfolyo projesidir** — prod'a çıkmayacak,
 para akışı veya Apple Developer hesabı olmayacak (bkz. `docs/PROGRESS.md` §5,
-2026-08-20 Fable danışması). v1 özellik seti tamamlandı ve yeşil metriklerle
+2026-08-20 dış görüş). v1 özellik seti tamamlandı ve yeşil metriklerle
 kapatılıyor: RLS-first güvenlik katmanı, koç-danışan çekirdek akışı, TOTP MFA,
 mobil danışan uygulaması, mobil koç acil-erişim paneli ve motion cilası — hepsi
 uygulandı ve doğrulandı.
@@ -117,7 +117,7 @@ biçimde uygulanmayacak. Onun yerine, bu freeze'in **üstüne** açılacak bir s
 ## Sonuçlar
 
 - **v1 git'te temiz bir uçla işaretlenir** — `v1.0` etiketi main thread tarafından
-  atılır (sub-agent'lar git komutu çalıştırmaz, bkz. CLAUDE.md §2/§5).
+  atılır (alt çalışmalar git komutu çalıştırmaz, bkz. proje kuralları).
 - Freeze sonrası iki iş tanımlanmış durumda: **(a) Motion cilası — TAMAMLANDI**
   (ADR-0030, `dcccb23`), **(b) Tur 2 — İmza Dilimi — sonraki**, ayrı bir turda,
   ayrı bir ADR ile.

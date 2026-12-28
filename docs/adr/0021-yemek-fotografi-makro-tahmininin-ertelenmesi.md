@@ -16,7 +16,7 @@ ekranından `confirmed`'a çevirmeden makro dashboard'una dahil edilmez. Spesifi
 (`photo_path`, `ai_estimate`, `user_override`, `status`), 1 private bucket (`meal-photos`,
 zaten storage listesinde), 1 kullanım sayacı (`ai_usage_counters`).
 
-Karar Fable'a danışılarak alındı, proje sahibi onayladı. Aynı oturumda spesifikasyonun
+Karar dış görüşle alındı, proje sahibi onayladı. Aynı oturumda spesifikasyonun
 kendi içindeki bir açık soru da karara bağlandı: LLM'siz V0 dilimi ("fotoğrafı öğün
 kaydına ekle, koç görsün") de **şimdi yapılmayacak** — şema Faz 4'te zaten foto
 yükleme/signed URL işini yapacağı için en ucuz olduğu an Faz 4 olurdu, ama talep sinyali

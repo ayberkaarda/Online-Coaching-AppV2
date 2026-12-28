@@ -10,7 +10,7 @@ olarak diske yazılmıştı. Git temizdi (`.gitignore:44` → `.env*` deseni, `g
 apps/web/.env.hosted.local` boş döner — dosya hiçbir zaman commit'lenmedi), ama repo
 `~\OneDrive\Masaüstü\...` altında yaşıyor ve OneDrive **sürüm geçmişi** tutuyor (bkz.
 §c). Bu yüzden anahtar git'e hiç girmemiş olsa bile yanmış sayıldı ve rotate edildi. Bu belge o
-kararın (Fable, B-033) kalıcı sözleşmeye dönüştürülmüş hâlidir.
+kararın (dış görüş, B-033) kalıcı sözleşmeye dönüştürülmüş hâlidir.
 
 ## a) Genel kural: sır `.env` dosyasına yazılmaz, oturumda set edilir
 
@@ -143,7 +143,7 @@ Aşağıdakilerin hepsi geçmeden rotate "tamamlandı" sayılmaz:
 3. **Sızıntı kaynağını kapatın.** Dosya diskte kaldıysa silin; OneDrive gibi sürüm geçmişi tutan
    bir depoya yazılmışsa dosyanın eski sürümlerini de temizlemeniz gerekebilir (§c). Sızıntı git
    geçmişine girdiyse (bu repoda bugüne kadar olmadı, ama genel kural) geçmiş temizliği
-   (`git filter-repo`/BFG) **main thread kararı** gerektirir — sub-agent bunu kendi başına
+   (`git filter-repo`/BFG) **main thread kararı** gerektirir — alt çalışma bunu kendi başına
    yürütmez.
 4. **Etkilenen erişimi gözden geçirin.** JWT rotate zaten tüm oturumları geçersiz kılar; DB şifresi
    veya access token rotate'i sonrası eski değerle yapılan bağlantıların koptuğunu doğrulayın.

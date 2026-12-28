@@ -30,7 +30,7 @@
 // `started_at`/`last_seen_at`/`occurred_at` zaten ağ üzerinden inmiş oluyordu,
 // yani geliştirici konsolunu (ya da ağ sekmesini) açan koç danışanın TAM
 // SAATLERİNİ görebiliyordu. Dilim 3b bunu kısıt olarak açıkça rapor etti
-// (o turda `supabase/**` başka bir ajandaydı).
+// (o turda `supabase/**` başka bir çalışmadaydı).
 //
 // BUGÜN: koç yolunun TEK veri kaynağı `public.coach_activity_summary(uuid,
 // integer)` RPC'sidir (`supabase/migrations/20260820140000_coach_activity_

@@ -65,7 +65,7 @@ edileceği.
 
 **Operasyonel notlar (gelecek oturumlar için):**
 
-- Harness alt-ajanların rapor `.md` dosyalarını `Write` ile yazmasını engelliyor
+- Araç zinciri alt çalışmaların rapor `.md` dosyalarını `Write` ile yazmasını engelliyor
   (`"Subagents should return findings as text, not write report files."`) — çözüm: `Edit` aracı
   veya Bash heredoc.
 - Bash komutları ~8 KB üzerinde içerik ortasında kırpılıyor ve yanıltıcı `unexpected EOF` hatası
@@ -150,7 +150,7 @@ token'ı sunucu tarafında iptal etmiyor).
 ### Faz 1.5 — düzeltme turu, Grup 4–6 (2026-08-17)
 
 Aynı gün, aynı oturumda Grup 1–3'ün ardından ikinci bir tur: kullanıcı `docs/security/AUDIT.md`
-§5'teki planın Grup 4 → 5 → 6'sını onayladı; dört paralel ajanla (girdi doğrulama, DB
+§5'teki planın Grup 4 → 5 → 6'sını onayladı; dört paralel çalışmayla (girdi doğrulama, DB
 yetki/RLS, loglama/gizlilik + yapılandırma, dokümantasyon/CI) uygulandı. Tam detay ve
 kırmızı-yeşil kanıtları: `docs/security/AUDIT.md` §4c.
 

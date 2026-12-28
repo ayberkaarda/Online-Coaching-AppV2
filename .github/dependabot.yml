@@ -1,6 +1,6 @@
 version: 2
 
-# KAPSAM DONDURMA KARARI (2026-08-20, Fable danışmasıyla — bkz.
+# KAPSAM DONDURMA KARARI (2026-08-20, dış görüşle — bkz.
 # docs/discovery/dependabot-triyaji-2026-08-19.md): Bu proje bir portfolyo
 # projesidir ve kapsamı donduruluyor. Donmuş bir repoda haftalık npm
 # sürüm-güncelleme (version-update) PR akışı anlamsız hâle geldi: pnpm

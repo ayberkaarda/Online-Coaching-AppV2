@@ -182,7 +182,7 @@ iletiyor ve `parseArgs` bunu `Bilinmeyen seçenek: --` diye reddediyor.
 
 Dört yapısal koruması vardır:
 
-1. **Varsayılan `--dry-run`.** Bayrak olmadan hiçbir şey silinmez (CLAUDE.md §6 — aracın var olması onu çalıştırma onayı değildir).
+1. **Varsayılan `--dry-run`.** Bayrak olmadan hiçbir şey silinmez (proje kuralları — aracın var olması onu çalıştırma onayı değildir).
 2. **Yalnızca yerel.** Hedef `127.0.0.1` / `localhost` değilse script **hiçbir istek atmadan** çıkar. `pnpm exec dotenv -e .env.hosted.local -- node scripts/clean-e2e-data.mjs --yes` bile reddedilir.
 3. **Seed'e dokunmaz.** Ölçütler tablo tablo belirlenmiştir ve hiçbiri `supabase/seed.sql`'in yazdığı bir satırı seçmez; ölçüt belirlenemeyen tablolar (`daily_logs`, plan tabloları — hepsi "tümünü değiştir" semantiğindedir, satır biriktirmez) **kapsam dışıdır** ve gerekçesiyle raporlanır. `tests/unit/clean-e2e-data.test.ts` bunu gerçek seed satırlarıyla kilitler.
 4. **Koruma sayaçları.** `profiles` / `exercises` / `food_database` / plan tabloları silme öncesi ve sonrası sayılır; biri bile değişirse script hata koduyla biter.

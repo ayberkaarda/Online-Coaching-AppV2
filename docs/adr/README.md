@@ -92,3 +92,4 @@ ama karar metni silinmez — tarihsel bağlam korunur.
 | [0031](0031-kor-ve-kemik-kurumsal-kimlik.md)                        | Kor ve Kemik kurumsal kimliği                                                | Geçersiz (0033)                             | 2026-10-05 |
 | [0032](0032-serwist-ve-turbopack.md)                                | `next-pwa` yerine Serwist, webpack yerine Turbopack                          | Kabul edildi                                | 2026-12-28 |
 | [0033](0033-sira-kurumsal-kimligi-ve-tur-3.md)                      | "Sıra" kurumsal kimliği ve tur 3 kapsamı                                     | Kabul edildi                                | 2026-12-28 |
+| [0034](0034-koc-is-sirasi-agirlik-onerisi-ve-push.md)               | Koç iş sırası, ağırlık önerisi ve push bildirimi                             | Kabul edildi                                | 2026-12-28 |

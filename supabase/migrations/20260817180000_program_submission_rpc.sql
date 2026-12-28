@@ -7,7 +7,7 @@
 -- BORÇ (docs/security/AUDIT.md §4b, docs/PROGRESS.md §3):
 --   `20260817160200_column_guards.sql` §2 AC-05'i kapatırken (a) SECURITY DEFINER
 --   RPC yerine (b) BEFORE INSERT trigger'ında ŞABLON EŞLEŞTİRME yolunu seçti.
---   Seçimin TEK sebebi o turda `src/**` başka bir ajanın sahipliğinde olması ve
+--   Seçimin TEK sebebi o turda `src/**` başka bir çalışmanın sahipliğinde olması ve
 --   `useProgramApprovals.ts`'nin değiştirilememesiydi. Bedeli o dosyanın kendi
 --   yorumunda dürüstçe kayıtlıdır:
 --

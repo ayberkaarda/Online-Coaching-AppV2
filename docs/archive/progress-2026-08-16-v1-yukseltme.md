@@ -248,7 +248,7 @@ Ayrıca kaydedilenler:
   kolon-sınırlı view'a geçilmeli. Migration başlığında ve `supabase/README.md`'de kayıtlı.
 - **`INSERT ... RETURNING` tuzağı:** `RETURNING` ek olarak SELECT görünürlüğü ister; danışan
   koça yazdığı bildirimi geri okuyamaz. Çağıran kod (`useProgramApprovals.ts`) düz `.insert()`
-  yaptığı için sorun yok — `.select()` eklenirse kırılır. İki ajan bağımsız olarak keşfetti.
+  yaptığı için sorun yok — `.select()` eklenirse kırılır. İki çalışma bağımsız olarak keşfetti.
 
 ### Regresyon korumaları
 

@@ -38,7 +38,7 @@ geçerlidir (taşınır, silinmez).
 
 > # İlerleme Günlüğü
 >
-> Bu dosya, oturumlar arası sürekliliği sağlayan tek doğruluk kaynağıdır. `CLAUDE.md` gereği
+> Bu dosya, oturumlar arası sürekliliği sağlayan tek doğruluk kaynağıdır. Proje kuralları gereği
 > **her oturumun başında** okunmalıdır. Her anlamlı iş biriminden sonra (faz kapısı, düzeltme
 > turu, önemli bir keşif) güncellenmelidir. Güncelleme formatı: en üste yeni bir "Oturum" girdisi
 > eklenir, eski girdiler **silinmez** — bu dosya proje boyunca yalnızca büyür.

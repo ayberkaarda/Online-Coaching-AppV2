@@ -2,7 +2,7 @@
 
 - **Durum:** Kabul edildi
 - **Tarih:** 2026-08-21
-- **Karar verenler:** Fable (dış görüş turu)
+- **Karar verenler:** Dış görüş turu
 - **İlgili:** ADR-0015 (görsel kimlik sistemi — "Demir & Tebeşir") · ADR-0017 (imza öğe:
   halka, tek anlam kuralı)
 

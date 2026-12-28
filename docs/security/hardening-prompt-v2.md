@@ -1,6 +1,6 @@
 # GÖREV: Online-Coaching-AppV2 — Güvenlik Katmanı Denetimi ve Tamamlama
 
-> **Bu doküman plana işlendi (2026-08-18) ve artık doğrudan bir ajana verilecek görev
+> **Bu doküman plana işlendi (2026-08-18) ve artık doğrudan bir çalışmaya verilecek görev
 > prompt'u DEĞİLDİR.** Değerlendirme sonucu: 23 maddenin 15'i zaten kapalı, 3'ü bu
 > projede uygulanmaz, 3'ü mevcut borçlarla çakışıyor, 2'si gerçek yeni iş. Gerçek iş
 > `active_planprogram.md` §7a (Faz 4.6) ve `docs/PROGRESS.md` borç kütüğünde
@@ -11,7 +11,7 @@
 1. **Madde 12 (cookie) YANLIŞ.** "HttpOnly doğrula" diyor; ADR-0022 bu mimaride
    httpOnly'nin **imkânsız** olduğunu karara bağladı — `createBrowserClient`
    cookie'yi JS'ten okumak zorunda (doğrudan `supabase.from(...)` + `useMessages`
-   realtime kanalı). Cookie'leri httpOnly'ye çevirmeye çalışan bir ajan tüm istemci
+   realtime kanalı). Cookie'leri httpOnly'ye çevirmeye çalışan bir düzeltme tüm istemci
    sorgularını ve realtime'ı çökertir. Geçerli olan: `Secure` (istek protokolünden
    türetilir) + `SameSite=Lax`.
 2. **Madde 9+10'daki "önce Content-Security-Policy-Report-Only ile başla" talimatı
@@ -30,7 +30,7 @@
 5. **Madde 5'e tuzak notu:** `supabase/config.toml`'daki `[auth.rate_limit]`
    bölümü şifre girişini KORUMAZ (upstream hatası supabase/supabase#41947). Fiili
    koruma uygulama katmanındadır (`src/app/api/auth/sign-in/route.ts` +
-   `src/lib/api/auth-rate-limit.ts`). Ajan bunu görüp "koruma var" sanmamalı,
+   `src/lib/api/auth-rate-limit.ts`). Çalışma bunu görüp "koruma var" sanmamalı,
    "düzeltmeye" de kalkmamalı.
 6. **Madde 3'e bağlam:** 14 tablo RLS enabled+forced ve `npm run test:rls` 110
    senaryo koşuyor; "eksik" ilan etmeden önce bu koşulmalı. "Yemek fotoğrafları

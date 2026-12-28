@@ -9,7 +9,7 @@
 // taşır. Bu yüzden burada `@repo/logger`'ı DOĞRUDAN kullanan, `next/server` bağımlılığı
 // TAŞIMAYAN, kasıtlı olarak küçük ve bağımsız bir eşdeğer tutuluyor.
 //
-// GERÇEK KAZANCIN SINIRI (bilerek kabul edildi — bkz. bu turun ajan raporu için
+// GERÇEK KAZANCIN SINIRI (bilerek kabul edildi — bkz. bu turun çalışma raporu için
 // "seçilmeyen yollar" gerekçesi): `logger.ts`'in tarayıcı adaptörü yalnızca `console.warn`'a
 // yazar. Bu, SUNUCUYA ULAŞAN bir güvenlik kaydı DEĞİLDİR — bir saldırgan kendi konsoluna yazılan
 // olayı zaten görür, operatör görmez. Yine de sessizce yutulan bugünkü davranıştan (hiçbir iz

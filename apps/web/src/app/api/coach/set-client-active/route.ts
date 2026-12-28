@@ -2,7 +2,7 @@ import 'server-only'
 
 // HESAP AKTİF/PASİF DURUMU — koç danışanı pasifleştirir/yeniden aktifleştirir (Faz 4.10).
 //
-// Karar kaydı : Fable kararı (agent talimatı, 2026-08-20), ADR-0026 kardeş kapı
+// Karar kaydı : mimari karar (2026-08-20), ADR-0026 kardeş kapı
 // Veritabanı  : supabase/migrations/20260820180000_account_active_state.sql
 // Kanıt       : supabase/tests/rls.test.sql senaryo 149–152,
 //               apps/web/tests/unit/set-client-active.test.ts

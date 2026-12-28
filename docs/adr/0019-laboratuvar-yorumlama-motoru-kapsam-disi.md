@@ -13,7 +13,7 @@ yazıldı: `docs/LAB-INSIGHTS-SPEC.md` (PDF alım hattı, Türkçe-duyarlı isim
 analit kataloğu + versiyonlanmış referans aralıkları, deterministik yorumlama motoru,
 kalıcı sorumluluk metni, koç bildirimi — toplam 14 ana bölüm + 16 açık soru). Spesifikasyon
 kendi içinde tutarlı ve `recommendation_engine.py` desenini (saf, deterministik, LLM'siz)
-doğru biçimde taklit ediyordu; ancak bir uygulama emri değil, "bir sonraki ajanın migration
+doğru biçimde taklit ediyordu; ancak bir uygulama emri değil, "bir sonraki çalışmanın migration
 ve servis yazabilmesi için gereken kararları tanımlayan" bir taslaktı (spesifikasyonun
 kendi 1. satırı).
 

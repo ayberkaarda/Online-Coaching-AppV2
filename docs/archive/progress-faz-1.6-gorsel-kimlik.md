@@ -70,13 +70,13 @@ ADR-0015 bunu bilerek istiyor; kullanımlar Faz 2 Katman B'de sökülecek.
 **ADR-0015 revizyonu — Kehribar `#B45D00` → `#A65600`:** Kontrastlar hesaplandığında altı
 adlandırılmış hex'ten biri AA'yı geçmiyordu: Kehribar, Tebeşir üstünde **4.23:1** (eşik
 4.5). Yalnız zeminde değil, `surface` kademesinde de kalıyordu (4.46). Karar kullanıcı
-tarafından **Fable'a** danışılarak verildi. Dayanağı kod tabanındaki gerçek kullanım: uyarı
+tarafından dış görüş alınarak verildi. Dayanağı kod tabanındaki gerçek kullanım: uyarı
 rengi bu projede rozet/ikon değil, ezici çoğunlukla METİN olarak kullanılıyor
 (`WorkoutTab.tsx:519,529`, `DashboardTabs.tsx:141,148`, `NutritionTab.tsx:343`) ve çoğu
 `text-xs`/`text-sm` — yani 3:1 UI eşiğine sığınmak geçersiz. Ayrıca ADR-0015'in kurucu
 gerekçesi zaten "eski mor beyaz üstünde ~4.2:1 verdiği için kaydırıldı"; Kehribar'ı 4.23'te
 bırakmak aynı hata modunu kalıcılaştırırdı.
-`#A65600` sonuçları (iki ajan bağımsız hesapladı, birebir tuttu): bg **4.82** · surface
+`#A65600` sonuçları (iki çalışma bağımsız hesapladı, birebir tuttu): bg **4.82** · surface
 **5.08** · surfaceRaised **5.31**. Ton 31° ve tam doygunluk korundu, yalnız parlaklık %35.3
 → %32.5 düştü. `dark.warning` (`#F78000`) değişmedi. Reddedilen `#A85700` yalnızca 4.73 ile
 sınırda kalıyordu; `#A65600` Kapanış'ın 4.88'i ve Plaka Kırmızısı'nın 5.09'uyla aynı emniyet
@@ -105,7 +105,7 @@ dokunulmadı. CI'da `frontend` job'una adım olarak eklendi.
 **Kırmızı-yeşil kanıtları:** fazladan bir `font-black` eklenince ratchet `50 / tavan 49` ile
 kırıldı ve suçlu dosyayı listeledi (çıkış kodu 1), geri alınınca yeşile döndü. Ondalık sayaç
 için aynı kanıt üretim fonksiyonları sentetik girdiyle çalıştırılarak alındı — script yalnızca
-`src/**` tarıyor ve o dizin ratchet ajanının kapsamı dışındaydı; ajan kapsamı ihlal etmek
+`src/**` tarıyor ve o dizin ratchet çalışmasının kapsamı dışındaydı; çalışma kapsamı ihlal etmek
 yerine bu uyarlamayı açıkça bildirdi.
 
 **Doğrulama (§1 tablosuna işlendi):** `npm run type-check` temiz · `npm run lint` 0 hata/12

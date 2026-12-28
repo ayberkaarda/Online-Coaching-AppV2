@@ -113,6 +113,13 @@ supabase link --project-ref <project-ref>
 supabase db push               # yalnızca uygulanmamış migration'ları gönderir
 ```
 
+**Veritabanı parolası olmadan `db push` çalışmaz.** CLI o durumda geçici bir giriş rolü kullanır;
+bazı migration'ların doğrulama adımındaki `reset role` yetkisiz kalır ve `permission denied for
+schema public` hatası verir (migration geri alınır). `SUPABASE_DB_PASSWORD` tanımlayın ya da her
+dosyayı `begin; … commit;` içinde `supabase db query --linked -f <dosya>` ile uygulayıp
+`supabase migration repair --linked --status applied <sürüm>` ile işaretleyin. Önce yedek alın
+(`docs/ops/hosted-backup.md`).
+
 `supabase db push` **seed.sql'i çalıştırmaz** — bu kasıtlıdır (bkz. bölüm 6).
 
 ### Yeni migration ekleme
@@ -887,7 +894,7 @@ silebilir hâle gelir. `anon` bilerek geri verilmez.
 Faz 1.5'te danışan → koç bildirim metni **iki yerde** yaşıyordu: trigger'daki
 `c_client_to_coach_messages` dizisi ve `src/hooks/useProgramApprovals.ts`. Biri
 diğerinden bağımsız değişirse program gönderimi `42501` ile kırılırdı. Faz 1.5 o turda
-RPC'ye geçemedi çünkü uygulama kodu başka bir ajanın sahipliğindeydi.
+RPC'ye geçemedi çünkü uygulama kodu başka bir çalışmanın sahipliğindeydi.
 
 Yeni akış — `public.submit_program_for_approval(p_client_id, p_workout_data)`:
 

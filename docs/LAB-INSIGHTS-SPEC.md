@@ -9,7 +9,7 @@
 > içerik bu not dışında **değiştirilmedi**.
 
 > **Durum:** Taslak (tasarım). Bu belge **kod, migration veya tablo üretmez**; bir sonraki
-> ajanın migration ve servis yazabilmesi için gereken kararları ve sözleşmeleri tanımlar.
+> çalışmanın migration ve servis yazabilmesi için gereken kararları ve sözleşmeleri tanımlar.
 > **Kaynak hiyerarşisi:** `active_planprogram.md` > `docs/adr/**` > bu belge > mevcut kod.
 > **Tarih:** 2026-08-17
 
@@ -32,7 +32,7 @@ Bu bölüm spesifikasyonun omurgasıdır. Aşağıdaki her tasarım kararı bu �
 > katmanı etkiler, gelecekte tekrar sorgulanacaktır). Fazın **girişinde**
 > `docs/adr/NNNN-laboratuvar-yorumlama-sinirlari.md` olarak yazılacaktır; numara
 > `docs/adr/README.md` indeksindeki en yüksek `No` + 1 ile o gün belirlenir (bugün en
-> yüksek numara `0018`'dir). Numara **burada verilmez** — paralel ajanlar da ADR yazıyor
+> yüksek numara `0018`'dir). Numara **burada verilmez** — paralel çalışmalar da ADR yazıyor
 > olabilir.
 
 ### 0.1 Sistem NE YAPAR

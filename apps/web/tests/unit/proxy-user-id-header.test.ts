@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// A-09 (güvenlik denetimi, findings-app-surface.md §7 Grup 2 — ajanlar arası sözleşme):
+// A-09 (güvenlik denetimi, findings-app-surface.md §7 Grup 2 — bileşenler arası sözleşme):
 // `src/lib/api/proxy.ts` artık her upstream çağrısında `X-User-Id: <doğrulanmış kullanıcı
 // uuid'si>` başlığı gönderiyor; kimlik yalnızca `auth.getUser(token)` ile doğrulanmış
 // oturumdan geliyor, istemci gövdesinden ASLA alınmıyor. Bu dosya `proxy-auth.test.ts`'in

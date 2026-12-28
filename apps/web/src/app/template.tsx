@@ -1,4 +1,4 @@
-// İMZA HAREKET #1 — rota geçişi (Motion Doktrini, Fable 2026-08-21).
+// İMZA HAREKET #1 — rota geçişi (Motion Doktrini, 2026-08-21).
 //
 // NEDEN `template.tsx` (`layout.tsx` DEĞİL): App Router'da `layout.tsx` rotalar
 // arasında KALICIDIR — aynı bileşen örneği kalır, yeniden mount olmaz. `template.tsx`

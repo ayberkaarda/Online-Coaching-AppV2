@@ -20,7 +20,7 @@
 //   pnpm run db:clean-e2e --yes --skip-storage
 //   node scripts/clean-e2e-data.mjs --help
 //
-// GÜVENLİK (bu bir TOPLU SİLME aracıdır — CLAUDE.md §6):
+// GÜVENLİK (bu bir TOPLU SİLME aracıdır — proje kuralları):
 //   1. VARSAYILAN --dry-run. Bayraksız çalıştırma hiçbir şey silmez; yalnızca
 //      ne silineceğini sayar ve listeler. Gerçek silme `--yes` (eş anlamlı:
 //      `--confirm`) ister.

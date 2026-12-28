@@ -215,7 +215,7 @@ comment on constraint profiles_height_cm_chk on public.profiles is
 --   #                                                                        #
 --   # POSTGRES RLS SATIR SEVİYESİDİR, KOLON SEVİYESİ DEĞİL. Bir politika      #
 --   # "bu satırı güncelleyebilirsin AMA şu iki kolonu değil" DİYEMEZ. Yani    #
---   # Fable'ın "alanları DANIŞAN doldurur" kararı POLİTİKA İLE İFADE          #
+--   # dış görüşün "alanları DANIŞAN doldurur" kararı POLİTİKA İLE İFADE          #
 --   # EDİLEMEZ. Üç seçenek tartıldı:                                          #
 --   #                                                                        #
 --   #  (i)  `profiles_update_coach`u daraltmak.                               #
@@ -242,7 +242,7 @@ comment on constraint profiles_height_cm_chk on public.profiles is
 --   #       aynı kalıba ekliyoruz.                                           #
 --   ##########################################################################
 --
---   NEDEN KOÇUN YAZMASINI ENGELLEMEK GEREKİYOR (Fable kararının gerekçesi):
+--   NEDEN KOÇUN YAZMASINI ENGELLEMEK GEREKİYOR (bu kararın gerekçesi):
 --     Bunlar DANIŞANA AİT beyan verisidir. Koç danışanın künyesini kendisi
 --     doldurursa, veritabanında "danışanın beyanı" ile "koçun tahmini"
 --     BİRBİRİNDEN AYIRT EDİLEMEZ hâle gelir. Ve `profiles` üzerinde bir
@@ -453,7 +453,7 @@ begin
     perform set_config('request.jwt.claims', null, true);
 
     if not v_caught then
-      raise exception 'DOGRULAMA BASARISIZ (d3): KOC danisanin boyunu YAZABILDI -- kolon kapisi calismiyor (Fable karari: alanlari DANISAN doldurur).';
+      raise exception 'DOGRULAMA BASARISIZ (d3): KOC danisanin boyunu YAZABILDI -- kolon kapisi calismiyor (karar: alanlari DANISAN doldurur).';
     end if;
     if v_state is distinct from '42501' then
       raise exception 'DOGRULAMA BASARISIZ (d3 hata kodu): beklenen 42501, gelen %', v_state;

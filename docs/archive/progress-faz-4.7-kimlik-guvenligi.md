@@ -15,7 +15,7 @@ yoktu — aşağıda onun yerine **kapsam kararları ve kanıtları** başlığ�
 
 ## Kapsam kararları ve kanıtları
 
-### Yöntem seçimi: TOTP, SMS reddedildi (Fable danışması)
+### Yöntem seçimi: TOTP, SMS reddedildi (dış görüş)
 
 MFA yöntemi **TOTP** (RFC 6238) seçildi. SMS değerlendirildi ve reddedildi:
 Supabase'in Advanced MFA Phone eklentisi ayda $75, harcama tavanına dahil
@@ -211,7 +211,7 @@ doğrudan veritabanı erişimiyle (psql/Studio) zaten karşılanıyor.
 ## E-posta
 
 Supabase'in yerleşik e-posta servisi saatte 2 e-posta ile üretime uygun değil.
-Kullanıcı **Gmail App Password + custom SMTP** bağladı (Fable kararı: yalnızca
+Kullanıcı **Gmail App Password + custom SMTP** bağladı (mimari karar: yalnızca
 yayın öncesi köprü). **Resend + kendi alan adına geçiş, ilk gerçek danışan
 gelmeden ZORUNLU** — gerekçe: `@gmail.com`'dan gelen sıfırlama e-postası
 kimlik avı kalıbına benziyor, SPF/DKIM kendi alan adıyla hizalanamıyor, Google
