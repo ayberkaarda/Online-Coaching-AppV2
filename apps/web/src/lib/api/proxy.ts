@@ -22,6 +22,24 @@ const UPSTREAM_TIMEOUT_MS = 30_000
 // sınırı burayla senkron kalsın diye kopyalamak yerine doğrudan bu sabiti içe aktarır.
 export const MAX_BODY_BYTES = 64 * 1024
 
+/**
+ * Refusals of the backend that the user can act on. Everything else stays masked; the text is
+ * written here, so no upstream text reaches the browser.
+ */
+const UPSTREAM_REFUSALS: Readonly<Record<string, string>> = {
+  no_food_left: 'Bu kısıtlarla listede plan kuracak besin kalmadı. Planı elle hazırlayabilirsin.',
+  minor_weight_loss: '18 yaş altı için kilo verme planı oluşturulmaz.',
+}
+
+function upstreamErrorCode(text: string): string {
+  try {
+    const body = JSON.parse(text) as { error?: { code?: unknown } } | null
+    return typeof body?.error?.code === 'string' ? body.error.code : ''
+  } catch {
+    return ''
+  }
+}
+
 // `errorResponse` `./response.ts`'e taşındı (A-01: `/api/auth/sign-in` de kullanıyor).
 // Mevcut içe aktarmalar (`import { errorResponse } from '@/lib/api/proxy'`) kırılmasın diye
 // buradan yeniden dışa aktarılır.
@@ -73,6 +91,29 @@ export async function handleAiProxy<TOut>(
   }
 
   log = log.child({ userId: userData.user.id })
+
+  // 0.3) The session is valid, but the account may be closed to it. The query runs with the rights
+  // of the user, so the row level gates decide: a coach without the second factor gets no row,
+  // and a deactivated client reads is_active = false. Both are refused before the quota is used.
+  const { data: account, error: accountError } = await authClient
+    .from('profiles')
+    .select('is_active')
+    .eq('id', userData.user.id)
+    .maybeSingle()
+
+  if (accountError) {
+    log.error({ upstreamPath, err: accountError }, 'AI proxy: account could not be checked')
+    return errorResponse(
+      503,
+      'ACCOUNT_CHECK_FAILED',
+      'Hesabın şu anda doğrulanamıyor. Lütfen daha sonra tekrar deneyin.',
+      requestId
+    )
+  }
+  if (account?.is_active !== true) {
+    log.warn({ upstreamPath }, 'AI proxy: account is not allowed')
+    return errorResponse(403, 'ACCOUNT_NOT_ALLOWED', 'Bu hesapla plan oluşturulamıyor.', requestId)
+  }
 
   // 0.4) Kullanıcı başına GÜNLÜK AI kotası (B-043 / AC-4.6.3) — bkz. `src/lib/api/ai-quota.ts`
   // başlığı. Doğrulanmış `userData.user.id` (yukarıda `auth.getUser` ile İMZA DOĞRULAMALI
@@ -237,6 +278,10 @@ export async function handleAiProxy<TOut>(
       { upstreamPath, status: upstreamResponse.status, body: upstreamText.slice(0, 2000) },
       'AI backend hata döndü'
     )
+    const code = upstreamResponse.status === 422 ? upstreamErrorCode(upstreamText) : ''
+    const refusal = Object.hasOwn(UPSTREAM_REFUSALS, code) ? UPSTREAM_REFUSALS[code] : undefined
+    if (refusal) return errorResponse(422, code.toUpperCase(), refusal, requestId)
+
     return errorResponse(
       502,
       'AI_BACKEND_ERROR',
