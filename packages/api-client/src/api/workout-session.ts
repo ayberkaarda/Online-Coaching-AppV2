@@ -131,3 +131,24 @@ export async function insertWorkoutSetIdempotent(
     throw wrapSupabaseError(error, { table: 'workout_logs', op: 'insert' })
   }
 }
+
+export interface DeleteWorkoutSetInput {
+  client_id: string
+  client_mutation_id: string
+}
+
+/**
+ * Takes back one set by its client-generated key. Idempotent: deleting a set that is already
+ * gone matches no row and is not an error, so the offline outbox can retry it.
+ */
+export async function deleteWorkoutSet(
+  supabase: SupabaseClient<Database>,
+  { client_id, client_mutation_id }: DeleteWorkoutSetInput
+): Promise<void> {
+  const { error } = await supabase
+    .from('workout_logs')
+    .delete()
+    .eq('client_id', client_id)
+    .eq('client_mutation_id', client_mutation_id)
+  if (error) throw wrapSupabaseError(error, { table: 'workout_logs', op: 'delete' })
+}
