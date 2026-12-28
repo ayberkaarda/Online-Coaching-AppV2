@@ -235,14 +235,30 @@ En kötü senaryo: repoya yazma erişimi olan biri bozuk bir görsel commit'leyi
 
 **Tarih:** 2026-10-05
 
-| Alan                | Değer                                                                                                      |
-| ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| GHSA                | `GHSA-86w9-cpqp-85rv` — `node-forge` 1.4.0                                                                 |
-| GHSA                | `GHSA-vfj7-8cjw-p6xm` — `braces` 3.0.3                                                                     |
-| Neden düzeltilemedi | Her iki paket için yayınlanmış yama sürümü **yok**.                                                        |
+| Alan                | Değer                                                                                                       |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| GHSA                | `GHSA-86w9-cpqp-85rv` — `node-forge` 1.4.0                                                                  |
+| GHSA                | `GHSA-vfj7-8cjw-p6xm` — `braces` 3.0.3                                                                      |
+| Neden düzeltilemedi | Her iki paket için yayınlanmış yama sürümü **yok**.                                                         |
 | Kapsam              | İkisi de yalnızca `expo` CLI geliştirme aracı ağacında; üretim çalışma zamanında (web imajı) bulunmuyorlar. |
 
 **Uygulama:** kök `package.json` → `pnpm.auditConfig.ignoreGhsas` listesine iki GHSA eklendi; eşik (`--audit-level=high`) ve kapsam (`--prod`) değişmedi. Yama yayınlandığında istisna kaldırılır (bkz. 10.1 gözden geçirme tarihi 2026-11-19 ile birlikte değerlendirilir).
+
+### 10.3 Bağımlılık turu — 2026-12-28
+
+10.1 ve 10.2'deki dört istisna (`image-size` × 2, `node-forge`, `braces`) **kaldırıldı**: denetim artık bu bulguları raporlamıyor. `node-forge`, `cross-spawn`, `shell-quote`, `ws`, `fast-uri`, `compression`, `es-toolkit` ve `source-map-js` kök `package.json` → `pnpm.overrides` ile yamalı sürümlere çekildi. Her override yalnızca zafiyetli aralığı hedefler; üst paket yamalı sürüme geçince etkisizleşir ve silinebilir.
+
+Kalan üç bulgu için yeni istisna:
+
+| GHSA                                         | Paket                        | Yol                             | Neden düzeltilemedi                                                                                       |
+| -------------------------------------------- | ---------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `GHSA-42h4-gpjh-8xhf`, `GHSA-67qx-9g9r-35qr` | `domutils` 3.2.2             | `react-native-svg > css-select` | Yama yalnızca 4.x'te; 4.x ESM ve `css-select` 5 `^3` bekliyor.                                            |
+| `GHSA-qr28-fpjm-wq7f`                        | `decode-uri-component` 0.2.2 | `expo-router > query-string`    | Yama yalnızca 0.5.x'te; 0.5.x ESM ve `query-string` 7 onu `require()` ile düz fonksiyon olarak çağırıyor. |
+
+- **`domutils`:** uygulama yalnızca kendi SVG bileşenlerini çizer; dışarıdan gelen SVG/CSS ayrıştırmaz (`SvgXml`/`SvgCss`/`SvgUri` kullanımı yok).
+- **`decode-uri-component`:** aşağıdaki 2. kriteri **tam karşılamaz**, bilerek kabul edildi: çalışma zamanında derin bağlantı (deep link) ayrıştırırken kullanılabilir. En kötü senaryo, hazırlanmış bir bağlantıya dokunan kişinin kendi cihazında uygulamanın donmasıdır; veri sızması veya sunucu etkisi yoktur.
+
+**Gözden geçirme tarihi: 2027-03-28** veya bir sonraki Expo SDK yükseltmesi, hangisi önce gelirse.
 
 **İstisna kabul kriterleri (gelecekteki kararlar için kural):**
 
