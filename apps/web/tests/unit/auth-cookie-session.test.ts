@@ -339,8 +339,10 @@ describe('useSignOut — çıkış YALNIZCA bu cihazdan (scope: local)', () => {
     expect(firstArg?.scope).not.toBe('global')
   })
 
-  it('GoTrue hata dönerse Türkçe hata mesajıyla fırlatır', async () => {
+  // With the session gone the sign-out counts as done: see sign-out.test.tsx.
+  it('GoTrue hata döner ve oturum cihazda kalırsa hatayı fırlatır', async () => {
     signOutMock.mockResolvedValue({ error: { message: 'network down' } })
+    getSessionMock.mockResolvedValue({ data: { session: { user: { id: 'u1' } } }, error: null })
 
     const { result } = renderHook(() => useSignOut(), { wrapper: createWrapper() })
 
