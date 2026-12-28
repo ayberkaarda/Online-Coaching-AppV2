@@ -51,7 +51,7 @@ const supabase = asSupabaseClient({
         if (fail.insert === 'before') return { data: null, error: LOST }
         const id = String(row.id)
         if (rows.has(id)) return { data: null, error: { message: 'duplicate key', code: '23505' } }
-        rows.set(id, row)
+        rows.set(id, { status: 'pending', ...row })
         return fail.insert === 'after' ? { data: null, error: LOST } : { data: row, error: null }
       }
       return { select: () => ({ single: run }) }
@@ -59,11 +59,14 @@ const supabase = asSupabaseClient({
     update: (change: Record<string, unknown>) => ({
       eq: (_column: string, id: string) => ({
         eq: () => ({
-          select: () => ({
-            maybeSingle: async () => {
-              rows.set(id, { ...rows.get(id), ...change })
-              return { data: rows.get(id), error: null }
-            },
+          eq: (_status: string, status: string) => ({
+            select: () => ({
+              maybeSingle: async () => {
+                if (rows.get(id)?.status !== status) return { data: null, error: null }
+                rows.set(id, { ...rows.get(id), ...change })
+                return { data: rows.get(id), error: null }
+              },
+            }),
           }),
         }),
       }),
@@ -127,6 +130,19 @@ describe('useSubmitFormCheck with one submission', () => {
     expect(row).toMatchObject({ current_weight: 81.5, back_pose_path: null })
     // The new front photo took the place of the old one; the removed back photo is gone.
     expect([...files.entries()]).toEqual([[row?.front_pose_path, 'front-2']])
+  })
+
+  it('leaves a form alone that the coach has answered meanwhile', async () => {
+    const send = setup()
+    fail = { insert: 'after' }
+    await send()
+    fail = {}
+    const answered = { ...rows.get(submission.id), status: 'reviewed' }
+    rows.set(submission.id, answered)
+    const before = [...files.entries()]
+    expect(await send({ weight: 90, front: 'front-2', back: null })).toBe(true)
+    expect(rows.get(submission.id)).toEqual(answered)
+    expect([...files.entries()]).toEqual(before)
   })
 
   it('reuses the first photo when only the second upload failed', async () => {

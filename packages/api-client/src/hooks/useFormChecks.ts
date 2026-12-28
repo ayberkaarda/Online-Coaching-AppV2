@@ -179,6 +179,25 @@ export async function abandonFormSubmission(
   await removePoses(client, submission)
 }
 
+/**
+ * The row of an earlier attempt that the coach has already answered. It is final: a retry must
+ * not replace the photos and values the answer refers to.
+ */
+async function findReviewed(
+  client: SupabaseClient<Database>,
+  submission: FormSubmission
+): Promise<FormCheck | null> {
+  // Nothing was sent before, so there is nothing to find.
+  if (submission.uploaded.size === 0) return null
+  const { data, error } = await client
+    .from('form_checks')
+    .select('*')
+    .eq('id', submission.id)
+    .maybeSingle()
+  if (error) throw wrapSupabaseError(error, { table: 'form_checks', op: 'select' })
+  return data && data.status !== 'pending' ? data : null
+}
+
 type FormCheckRow = Pick<
   Tables<'form_checks'>,
   'client_id' | 'current_weight' | 'front_pose_path' | 'back_pose_path' | 'notes'
@@ -210,6 +229,7 @@ async function writeFormCheck(
     .update(row)
     .eq('id', id)
     .eq('client_id', row.client_id)
+    .eq('status', 'pending')
     .select()
     .maybeSingle()
   if (updateError) {
@@ -238,6 +258,11 @@ export function useSubmitFormCheck() {
       let frontPath: string
       let backPath: string | null
       try {
+        const reviewed = await findReviewed(supabase, submission)
+        if (reviewed) {
+          submission.state = 'sent'
+          return reviewed
+        }
         frontPath = await uploadPose(supabase, clientId, submission, 'front', frontFile)
         backPath = backFile
           ? await uploadPose(supabase, clientId, submission, 'back', backFile)
@@ -270,6 +295,8 @@ export function useSubmitFormCheck() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.formChecks(clientId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.profile(clientId) })
       void queryClient.invalidateQueries({ queryKey: queryKeyRoots.lastCheckins })
+      // The database copies the form weight to the progress entries.
+      void queryClient.invalidateQueries({ queryKey: queryKeyRoots.progressEntries })
       notify.success('Formunuz koçunuza iletildi.')
     },
     onError: (error: Error) => {
