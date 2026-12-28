@@ -38,6 +38,9 @@ export function buildMessageAttachmentPath(
   return `${conversationClientId}/${uploaderId}-${crypto.randomUUID()}.${extension}`
 }
 
+/** Most recent messages loaded per conversation; equals `max_rows` in supabase/config.toml. */
+export const MESSAGE_WINDOW_SIZE = 1000
+
 interface PresencePayload {
   user_id: string
   online_at: string
@@ -198,9 +201,12 @@ export function useMessages(currentUserId?: string, partnerId?: string) {
           `and(sender_id.eq.${currentUserId},receiver_id.eq.${partnerId}),` +
             `and(sender_id.eq.${partnerId},receiver_id.eq.${currentUserId})`
         )
-        .order('created_at', { ascending: true })
+        // Newest first, so that the row cap drops the OLDEST messages. Ascending order
+        // let PostgREST's `max_rows` silently cut off the most recent ones instead.
+        .order('created_at', { ascending: false })
+        .limit(MESSAGE_WINDOW_SIZE)
       if (error) throw wrapSupabaseError(error, { table: 'messages', op: 'select' })
-      return data
+      return [...data].reverse()
     },
   })
 }
