@@ -75,9 +75,20 @@ client_mutation_id IS NOT NULL` kısmi bir indekstir; PostgREST'in `.upsert(...,
 **FIFO sıra FK'yi garanti eder:** `create_session` her zaman ilgili `create_set`'lerden
 önce enqueue edilir (aynı ekran akışı: önce oturum başlar, sonra set girilir); kuyruk
 `id ASC` (AUTOINCREMENT) sırayla işlendiği için flush motoru session→log FK sırasını
-ayrıca yönetmek zorunda kalmaz. `flushQueue` **ilk hatada durur** (stop-on-failure): bir
-öğe başarısız olursa ona bağlı sonraki öğeler (ör. henüz gitmemiş bir oturuma ait set'ler)
-denenmeden bırakılır, sıra bozulmaz.
+ayrıca yönetmek zorunda kalmaz.
+
+**Hata olunca iki davranış var** (`engine.ts`):
+
+- Yanıt yoksa (çevrimdışı, zaman aşımı, süresi dolmuş oturum) gönderim durur; kalan öğeler de aynı
+  nedenle başarısız olurdu.
+- Veritabanı öğeyi reddederse yalnızca **o antrenmanın** kalan öğeleri atlanır, sıradaki antrenmanla
+  devam edilir.
+
+İki durumda da öğe kuyrukta kalır. Koçun plandan çıkardığı bir egzersizin seti, plan satırı bağlantısı
+olmadan yeniden gönderilir; egzersiz adı setin üzerinde durduğu için kayıt kaybolmaz.
+
+**Kuyruk hesaba bağlıdır.** Her öğe sahibinin kimliğini taşır ve gönderimden önce oturumdaki hesapla
+karşılaştırılır. Aynı telefonda başka biri giriş yaptığında önceki kişinin öğeleri onun dönmesini bekler.
 
 ## 4. Online tespiti ve retry
 
