@@ -286,7 +286,7 @@ Değişkenlerin tamamı açıklamalarıyla [`apps/web/.env.example`](apps/web/.e
 
 | Katman                                    | Komut                                  | Büyüklük          |
 | ----------------------------------------- | -------------------------------------- | ----------------- |
-| Birim ve bileşen (web, paketler)          | `pnpm run test`                        | 1.207 test        |
+| Birim ve bileşen (web, paketler)          | `pnpm run test`                        | 1.208 test        |
 | Mobil mantık                              | `pnpm --filter mobile run test`        | 52 test           |
 | Satır güvenliği                           | `pnpm run test:rls`                    | 165 senaryo       |
 | Plan dönüştürme (SQL)                     | `pnpm run test:transform`              | 26 senaryo        |
