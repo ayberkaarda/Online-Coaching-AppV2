@@ -90,6 +90,10 @@ olmadan yeniden gönderilir; egzersiz adı setin üzerinde durduğu için kayıt
 **Kuyruk hesaba bağlıdır.** Her öğe sahibinin kimliğini taşır ve gönderimden önce oturumdaki hesapla
 karşılaştırılır. Aynı telefonda başka biri giriş yaptığında önceki kişinin öğeleri onun dönmesini bekler.
 
+**Gönderilen öğe telefonda kalmaz.** Sunucu kabul edince satır silinir; eski sürümlerin sakladığı gönderilmiş
+satırlar da ilk açılışta temizlenir. Kuyruk Android yedeğine girmez: `app.json`'daki `expo-secure-store`
+eklentisi yedeği yalnızca ayar dosyalarıyla sınırlar, oturum deposunu da dışarıda bırakır.
+
 ## 4. Online tespiti ve retry
 
 NetInfo **yoktur** — bilinçli tercih. Flush stratejisi "dene → hata → backoff"tur, ağ

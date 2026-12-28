@@ -353,7 +353,8 @@ export function useSendMessage() {
       return { key, previous }
     },
     onError: (error, _variables, context) => {
-      if (context) {
+      // No entry means the account signed out meanwhile; its conversation must not come back.
+      if (context && queryClient.getQueryData(context.key)) {
         queryClient.setQueryData(context.key, context.previous)
       }
       reportFailure(notify, 'Mesaj gönderilemedi', error)

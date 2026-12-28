@@ -4,7 +4,13 @@
 // Supabase auth olayları React Query önbelleğiyle senkron tutulur.
 
 import type { Session } from '@supabase/supabase-js'
-import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { reportFailure, UserFacingError } from '../error-text'
@@ -34,6 +40,16 @@ async function clearOfflineCaches(): Promise<void> {
   }
 }
 
+/**
+ * Drops everything that was loaded for the account that just left. The session entry stays:
+ * the screens that watch it (the gates) must keep seeing the next sign-in.
+ */
+function forgetAccount(queryClient: QueryClient): void {
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== queryKeyRoots.session[0],
+  })
+}
+
 /** Aktif Supabase oturumu. Oturum değiştiğinde önbellek otomatik tazelenir. */
 export function useSession(): UseQueryResult<Session | null, Error> {
   const supabase = useSupabaseClient()
@@ -42,7 +58,9 @@ export function useSession(): UseQueryResult<Session | null, Error> {
   useEffect(() => {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      // Also covers sessions that end without the button: a rejected refresh, another tab.
+      if (event === 'SIGNED_OUT') forgetAccount(queryClient)
       queryClient.setQueryData(queryKeys.session(), session ?? null)
       void queryClient.invalidateQueries({ queryKey: queryKeyRoots.profile })
     })
@@ -152,13 +170,27 @@ export function useSignOut() {
       // # yapılmamalı: kullanıcı ne olduğunu görmeden diğer cihazlarından    #
       // # atılıyor.                                                          #
       // ######################################################################
+      const leaving = queryClient.getQueryData<Session | null>(queryKeys.session())
       const { error } = await supabase.auth.signOut({ scope: 'local' })
-      if (error) throw wrapSupabaseError(error)
+      if (!error) return
+      // Without a network the client still removes the session from this device and only then
+      // reports that the server did not answer. The user is signed out, so finish the cleanup.
+      // Another session is the next account: it signed in before this answer came.
+      const { data } = await supabase.auth.getSession()
+      if (data.session && (!leaving || data.session.access_token === leaving.access_token)) {
+        throw wrapSupabaseError(error)
+      }
     },
     onSuccess: async () => {
-      queryClient.setQueryData(queryKeys.session(), null)
-      // Farklı kullanıcıya ait veri sızmasın diye tüm önbellek temizlenir.
-      queryClient.clear()
+      // On a slow network the next account may already be in. `SIGNED_OUT` cleaned up before it
+      // came; what is loaded now belongs to it.
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) {
+        queryClient.setQueryData(queryKeys.session(), null)
+        // Farklı kullanıcıya ait veri sızmasın diye tüm önbellek temizlenir.
+        forgetAccount(queryClient)
+        queryClient.getMutationCache().clear()
+      }
       // Service worker'ın cihazda tuttuğu offline-workout-data / workbox
       // önbellekleri de temizlenir (paylaşılan cihazda sonraki kullanıcıya
       // veri sızmasın diye).

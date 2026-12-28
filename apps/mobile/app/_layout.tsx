@@ -43,8 +43,9 @@ function useGate(): Gate {
 
   // Rol ve MFA yalnızca OTURUM VARKEN anlamlıdır; oturumsuzken bu sorguların hatalı
   // sonuçları yönlendirmeyi ETKİLEMEZ, çünkü 'signed-out' erken döner.
-  const isCoachQuery = useIsCoach()
-  const mfaQuery = useMfaStatus()
+  // Not asked without a session: that answer would be waiting for the next account.
+  const isCoachQuery = useIsCoach(Boolean(session))
+  const mfaQuery = useMfaStatus(Boolean(session))
 
   if (sessionLoading) return 'loading'
   if (!session) return 'signed-out'

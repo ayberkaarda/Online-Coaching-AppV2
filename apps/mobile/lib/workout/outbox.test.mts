@@ -349,6 +349,18 @@ test('items of an older app version go only to the account they can be traced to
   assert.equal(waiting.length, 2, 'the rest is kept, but belongs to nobody')
 })
 
+test('sent items do not stay on the phone, not even those of an older version', async () => {
+  const rows = () => db.getAllSync('SELECT id FROM sync_queue;').length
+  assert.equal(db.getAllSync(`SELECT id FROM sync_queue WHERE status = 'synced';`).length, 0)
+  const before = rows()
+  store.startWorkout('client-1', PLAN)
+  store.logSet(SET)
+  store.finishWorkout(null)
+  assert.equal(rows(), before + 3)
+  assert.equal((await flush()).synced, 3)
+  assert.equal(rows(), before)
+})
+
 test('a running workout stays with its client when another one uses the phone', () => {
   store.startWorkout('client-1', PLAN)
   store.logSet(SET)
