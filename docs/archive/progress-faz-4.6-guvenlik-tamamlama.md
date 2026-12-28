@@ -165,7 +165,7 @@ doğrulaması yok (**B-059**); ek dosya gönderme akışının E2E senaryosu yok
 ### B-033 — env dosyası (kapanmadı, karar verildi)
 
 `apps/web/.env.hosted.local` içindeki düz metin `service_role` anahtarı bu turda
-silinmedi. Karar (Fable, 2026-08-19): önce Supabase panelinden JWT secret rotate
+silinmedi. Karar (dış görüş, 2026-08-19): önce Supabase panelinden JWT secret rotate
 edilecek (kullanıcı aksiyonu — publishable + secret key'e geçiş, sonra legacy JWT devre
 dışı bırakılacak), sonra dosyadaki `SUPABASE_SERVICE_ROLE_KEY` satırı tamamen silinecek;
 yeni anahtar diske hiç yazılmayacak, oturumda `$env:` ile set edilecek. Ayrıntı:

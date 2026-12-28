@@ -1,6 +1,6 @@
 # Arşiv — Borç turu (2026-08-19)
 
-**Özet.** Faz 4.5 kapanışının hemen ardından, Fable danışmasıyla belirlenen sırayla
+**Özet.** Faz 4.5 kapanışının hemen ardından, dış görüşle belirlenen sırayla
 mini bir borç turu yürütüldü: B-050, B-046, B-019, B-045, B-055 **kapandı**; B-030
 **kısmen** kapandı (yordam + script var, gerçek koşu kullanıcıda); B-023 + B-040
 görev talimatı gereği bu turda ele alınmadı (yıkıcı silme onayı gerektirir, kullanıcıya
@@ -17,10 +17,10 @@ B-058.
 ## Turun amacı ve sırası
 
 Faz 4.5 kod tarafı tamamlanıp commit'lendikten sonra `docs/PROGRESS.md` §5'te sıradaki
-iş olarak yedi maddelik bir mini borç turu planlanmıştı; sıralama Fable'a danışılarak
+iş olarak yedi maddelik bir mini borç turu planlanmıştı; sıralama dış görüş alınarak
 belirlenmişti (bkz. `archive/progress-faz-4.5-monorepo-mobil-temel.md` "Sonraki adımlar").
 Bu turda sıradaki yedi maddeden beşi ele alındı — B-050, B-046, B-030, B-019, B-045, B-055
-(altısı, B-023+B-040 hariç) — B-023 + B-040 (E2E veri hijyeni) CLAUDE.md'nin yıkıcı komut
+(altısı, B-023+B-040 hariç) — B-023 + B-040 (E2E veri hijyeni) proje kurallarının yıkıcı komut
 onay kuralı gereği kullanıcı onayı gerektirdiği için bu turda atlandı ve kullanıcıya
 bırakıldı.
 

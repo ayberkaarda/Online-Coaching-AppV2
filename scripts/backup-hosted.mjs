@@ -31,7 +31,7 @@
 //   pnpm run db:backup-hosted --confirm       # GERÇEK yedek — hosted'a bağlanır, dosya yazar
 //   node scripts/backup-hosted.mjs --help
 //
-// GÜVENLİK (CLAUDE.md §6 ruhuyla — bu bir "hosted'a bağlanan" araçtır):
+// GÜVENLİK (proje kuralları ruhuyla — bu bir "hosted'a bağlanan" araçtır):
 //   1. VARSAYILAN --dry-run. Bayraksız çalıştırma HİÇBİR alt süreç başlatmaz;
 //      yalnızca hangi `supabase db dump` komutlarının hangi sırayla ve hangi
 //      hedef dosyalara çalıştırılacağını (sır DEĞERLERİ maskeli) yazdırır.

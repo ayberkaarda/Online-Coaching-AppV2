@@ -295,7 +295,7 @@ test:transform 26/26 · ruff+mypy temiz · **pytest 82/82, kapsam %94.94** (önc
   olmadan `next start` production modunda başlamıyordu).
 - `.prettierignore`: `docs/security/raw/` eklendi.
 - `.github/workflows/ci.yml`: aynı A-12 kök nedeni için CI'a `AI_BACKEND_API_KEY` eklendi
-  (paralel bir ajan tarafından yapıldı, bu düzeltme turunun resmi kapsamında değil).
+  (paralel bir çalışma tarafından yapıldı, bu düzeltme turunun resmi kapsamında değil).
 - `ai_backend/.env.example` yeni eklendi; `docker-compose.override.yml.example`'da
   `uvicorn main:app` → `uvicorn app.main:app` (önceden var olan, bu turdan bağımsız bir hata)
   düzeltildi.
@@ -304,7 +304,7 @@ test:transform 26/26 · ruff+mypy temiz · **pytest 82/82, kapsam %94.94** (önc
 özeti A-22'yi "hâlâ açık / Grup 5'in işi" olarak sınıflandırıyor (orijinal §5 planında da A-22
 Grup 5'e atanmıştı). Ancak yukarıdaki `.gitignore` değişikliği A-22'nin tam olarak tarif ettiği
 sorunu ("`.env.example` `.gitignore`'un `.env*` deseniyle depoya girmiyor") kod düzeyinde
-doğrulanabilir şekilde kapatıyor — bu belgeyi hazırlayan ajan repodaki `.gitignore` içeriğini
+doğrulanabilir şekilde kapatıyor — bu belgeyi hazırlayan çalışma repodaki `.gitignore` içeriğini
 doğrudan okuyup doğruladı. Bu yüzden §2 tablosunda A-22 **`fixed`** işaretlendi; bu, kullanıcıya
 verilen "hâlâ açık" listesiyle çelişir ve okuyanın bilmesi gereken bir nokta.
 
@@ -313,7 +313,7 @@ verilen "hâlâ açık" listesiyle çelişir ve okuyanın bilmesi gereken bir no
 ## 4c. Faz 1.5 düzeltme turu (Grup 4–6)
 
 **Tarih:** 2026-08-17 (Grup 1–3'le aynı gün, ikinci tur). Kullanıcı §5'teki planın Grup 4 → 5 → 6'sını
-onayladı; dört paralel ajanla uygulandı — girdi doğrulama, DB (yetki/RLS), loglama/gizlilik,
+onayladı; dört paralel çalışmayla uygulandı — girdi doğrulama, DB (yetki/RLS), loglama/gizlilik,
 yapılandırma sertleştirme, dokümantasyon/CI. Grup 5'in **A-05/A-14** maddesi (httpOnly cookie +
 nonce tabanlı CSP geçişi) kullanıcı kararıyla bilinçli olarak bu turun dışında bırakıldı — bkz.
 aşağıdaki Grup 5 alt bölümü ve §7.
@@ -394,7 +394,7 @@ Ayrı bir tur işi.
   içerdiği için `maskRateLimitKey()` ile kısaltılıyor. **A-10 kalan iş (borç):** `42501` (RLS
   reddi) yakalayıcısı için `src/lib/api/response.ts` içine `logSecurityEvent(event, fields?)`
   yardımcısı eklendi ama çağrı noktası kurulmadı — Supabase sorguları `src/hooks/**` altında ve o
-  dosyalar bu turda başka bir ajana aitti. RLS reddi henüz loglanmıyor.
+  dosyalar bu turda başka bir çalışmaya aitti. RLS reddi henüz loglanmıyor.
 - **A-16:** upstream'e ulaşılamadığında dönen 503 mesajı "Python AI sunucusuna ulaşılamadı..."
   diyordu — iç mimariyi (Python) ifşa ediyordu. Jenerik "Yapay zeka servisine şu anda
   ulaşılamıyor..." ile değiştirildi; teknik detay yalnızca `log.error`'da.

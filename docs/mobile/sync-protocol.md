@@ -11,7 +11,7 @@ ortada bağlantı kopar, devam et" — yani sporcu salonda antrenmana internetle
 salonun bodrum katında sinyal kayboluyor, oturumu bitirene kadar set girmeye devam
 edebiliyor. Kapsanmayan senaryo "hiç internetsiz plan çek" — periyodizasyon
 (`app/periodization.tsx`) ve geçmiş ekranları çevrimdışı çalışmaz, `packages/api-client`
-hook'ları üzerinden doğrudan online okur. Bu ayrım Fable'ın kapanış turu kararıdır: dar
+hook'ları üzerinden doğrudan online okur. Bu ayrım dış görüşün kapanış turu kararıdır: dar
 bir offline yüzey, geniş bir yerel ayna değil.
 
 ## 2. Mimari — transactional outbox

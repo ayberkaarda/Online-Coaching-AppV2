@@ -318,7 +318,7 @@ işe yaramaz hâle gelir. Bu, `reset-client-password`'ün zaten dayandığı ayn
 - `apps/web/tests/unit/invite-client.test.ts`: route seviyesinde kimlik, `aal2` kapısı,
   enumeration, hız sınırı ve iki fazlı denetim davranışlarının birim testleri.
 
-Her iki dosya da bu route/migration ile **aynı turda**, ayrı bir ajan tarafından yazılmaktadır;
+Her iki dosya da bu route/migration ile **aynı turda**, ayrı bir çalışma tarafından yazılmaktadır;
 bu ADR yalnızca referans verir, içeriklerini tanımlamaz.
 
 ---

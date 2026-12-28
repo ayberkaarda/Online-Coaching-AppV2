@@ -1,7 +1,7 @@
 // Transactional OUTBOX kuyruğu (expo-sqlite) — "İmza Dilimi" Tur 2 C4.
 //
 // ─────────────────────────────────────────────────────────────────────────────
-// NEDEN GENERIC OUTBOX (ayna-tablo DEĞİL) — Fable mimari kararı
+// NEDEN GENERIC OUTBOX (ayna-tablo DEĞİL) — mimari karar
 // ─────────────────────────────────────────────────────────────────────────────
 // SQLite burada `workout_sessions`/`workout_logs`'un yerel bir KOPYASI (ayna)
 // değildir; yalnızca "sunucuya gitmesi gereken mutasyonlar"ın FIFO bir günlüğüdür.

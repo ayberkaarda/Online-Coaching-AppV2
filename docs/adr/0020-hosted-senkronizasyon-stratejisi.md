@@ -201,7 +201,7 @@ reddedilsin. Bu bir kod değişikliğidir ve bu ADR'nin kapsamı dışında ayr�
 kaydedilir.
 
 > **Sonraki tur notu (2026-08-17):** Yukarıdaki `NODE_ENV !== 'production'` koşullu guard
-> önerisi **uygulanmadı**. Fable'a danışılarak bir delik bulundu: tehlikeli yol tam olarak
+> önerisi **uygulanmadı**. Dış görüş alınarak bir delik bulundu: tehlikeli yol tam olarak
 > `npm run build && npm run start` üzerinden geçiyor ve `next start` **her zaman**
 > `NODE_ENV=production` ile koşuyor — öneri, korumaya çalıştığı senaryoda kendini kapatırdı.
 > Bunun yerine `NODE_ENV`'den bağımsız, üç katmanlı bir koruma uygulandı: config-time bir
@@ -297,7 +297,7 @@ karşılaşılınca sürüm farkına yorulmuş ve ölçülmeden bulgu sanılmı�
 ### Uygulama adımları — GERÇEKLEŞTİRİLDİ (2026-08-17)
 
 Bu ADR **kullanıcı onayı ve geçerli bir `SUPABASE_ACCESS_TOKEN` ile uygulandı**. §4 ve §5
-yıkıcıydı ve `active_planprogram` / `CLAUDE.md` §6 uyarınca ayrıca ve tek tek onay istedi —
+yıkıcıydı ve `active_planprogram` / proje kuralları uyarınca ayrıca ve tek tek onay istedi —
 onay alındı. Aşağıdaki liste artık planlanan değil, **yürütülen** adımların kaydıdır; gerçek
 sonuçlar ve ölçülen parite için bkz. "Uygulama sonucu" bölümü.
 

@@ -19,7 +19,7 @@ import { Platform } from 'react-native'
 import type { Database } from '@repo/types'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ENV — HOSTED varsayılan (Fable kararı). `EXPO_PUBLIC_*` build sırasında metne gömülür.
+// ENV — HOSTED varsayılan (mimari karar). `EXPO_PUBLIC_*` build sırasında metne gömülür.
 // ─────────────────────────────────────────────────────────────────────────────
 // Web'in `NEXT_PUBLIC_*`'ıyla aynı kural: Expo dinamik `process.env[ad]` erişimini
 // desteklemez, her değişken TAM adıyla okunur. Değerler yerel `.env`'den (git-ignored)

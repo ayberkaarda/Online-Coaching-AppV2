@@ -22,7 +22,7 @@ kalırdı. Bugün itibarıyla ADR-0022 uygulandı (614/614 vitest, E2E yerel par
 doğrulama) — bu ADR'nin önkoşulu karşılanmış durumda.
 
 Bu tur **yalnızca kâğıt üstünde**: hiçbir bağımlılık kurulmadı, hiçbir dosya taşınmadı. Karar,
-Faz 4.5 başladığında yürütücü ajanın tahmin yürütmesini önlemek için burada önceden sabitlenir.
+Faz 4.5 başladığında yürütücü çalışmanın tahmin yürütmesini önlemek için burada önceden sabitlenir.
 
 ## Karar
 

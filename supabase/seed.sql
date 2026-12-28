@@ -629,7 +629,7 @@ $$;
 --   periyodizasyon ekranı "periyodizasyon tanımlı değil" boş durumunu
 --   gösteriyordu; ekran hiç gerçek veriyle denenmemişti.
 --
---   Fable kararı: portfolyo için gerçek bir zafiyet. Seed geliştirme aracıdır
+--   Mimari karar: portfolyo için gerçek bir zafiyet. Seed geliştirme aracıdır
 --   (ADR-0029 v1-freeze prod şemasını dondurur, DEV seed verisini kapsamaz) —
 --   bu yüzden AYRI, açıkça işaretlenmiş bir "Tur 2" bloğu olarak eklenir;
 --   yukarıdaki §1-10 bloklarına karışmaz.

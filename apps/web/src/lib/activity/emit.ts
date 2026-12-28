@@ -68,7 +68,7 @@ export function recordTabView(tab: string): void {
  *
  * OLAY ADI BİR SÖZLEŞMEDİR: rıza arayüzü (dilim 3, `components/activity/**`) bu
  * modülü içe aktarmak zorunda kalmasın diye `window` üzerinden gevşek bağlı
- * bırakıldı; iki ayrı ajanın paralel çalıştığı bir turda tek yönlü bir bağ,
+ * bırakıldı; iki ayrı işin paralel yürüdüğü bir turda tek yönlü bir bağ,
  * karşılıklı import'tan daha güvenlidir.
  */
 export const ACTIVITY_CONSENT_CHANGED_EVENT = 'activity:consent-changed'

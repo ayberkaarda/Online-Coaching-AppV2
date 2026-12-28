@@ -45,7 +45,7 @@ const RESOURCE_ANNOTATION = 'shared-resource'
  * Kilit dizinlerinin kökü.
  *
  * `os.tmpdir()` BİLİNÇLİ: depo OneDrive ile senkronize bir klasörde duruyor;
- * senkronizasyon ajanı kilit dizinlerini kopyalayıp/geciktirip kilit
+ * senkronizasyon çalışması kilit dizinlerini kopyalayıp/geciktirip kilit
  * semantiğini bozabilir. Ayrıca `test-results/` Playwright tarafından koşu
  * başında temizlendiği için orası da uygun değil.
  */

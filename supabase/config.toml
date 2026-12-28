@@ -156,12 +156,12 @@ enable_confirmations = false
 # düzeltilirse (issue kapanınca) otomatik olarak çalışır hale gelir; diğer altı anahtar
 # (email_sent, token_refresh, vb.) kendi uçlarında halihazırda GEÇERLİ olabilir — yalnızca
 # `sign_in_sign_ups`ın password-grant üzerindeki etkisi doğrulanamadı/etkisiz bulundu.
-# GERÇEK A-01 KAPANIŞI İÇİN ÖNERİ (bu ajanın dosya kapsamı dışında, main thread'e devrediliyor):
+# GERÇEK A-01 KAPANIŞI İÇİN ÖNERİ (bu çalışmanın dosya kapsamı dışında, main thread'e devrediliyor):
 # (a) `[auth.captcha]` (hCaptcha/Turnstile) açıp login formuna captcha widget'ı eklemek
-#     (`src/app/login/page.tsx`, bu ajanın sahiplik listesinde YOK), ya da
+#     (`src/app/login/page.tsx`, bu çalışmanın sahiplik listesinde YOK), ya da
 # (b) `/login`'i doğrudan GoTrue'ya değil kendi hız sınırlı bir Next.js route'una
 #     yönlendirmek (yeni bir `src/app/api/auth/**` route'u + `useSession.ts` değişikliği,
-#     ikisi de bu ajanın sahiplik listesinde YOK).
+#     ikisi de bu çalışmanın sahiplik listesinde YOK).
 # Bu risk raporda AÇIK olarak işaretlenmiştir; "kapatıldı" DENEMEMELİDİR.
 [auth.rate_limit]
 # Saatte gönderilebilecek e-posta sayısı (auth.email.smtp açık olmalı).

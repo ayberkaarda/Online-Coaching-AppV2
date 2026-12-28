@@ -42,7 +42,7 @@ Dört dilim + üç düzeltme turu.
 
 ### Üç düzeltme turu (planlanan işten DEĞİL, doğrulamadan çıktı)
 
-**(1) Gece yarısı tarih hatası — gerçek kullanıcı hatası.** Bir ajan test düzeltirken tesadüfen fark etti.
+**(1) Gece yarısı tarih hatası — gerçek kullanıcı hatası.** Bir çalışma test düzeltirken tesadüfen fark etti.
 Dört kolon (`daily_logs.log_date`, `nutrition_logs.log_date`, `progress_entries.entry_date`, `progress_photos.taken_on`) `CURRENT_DATE` (**UTC**) varsayılanı taşıyor; okuma tarafı `todayIsoDate()` ile **tarayıcı yerel** tarihine göre filtreliyor. Türkiye UTC+3 olduğu için her gün **00:00–03:00 arasında** danışanın eklediği öğün dashboard'a HİÇ yansımıyordu (toplam sıfır kalıyordu). Niyet kodda zaten yazılıydı ("`log_date` kullanıcının YEREL günüdür") — uygulama eksikti.
 Düzeltme: `todayIsoDate()` `src/lib/date.ts`'e taşındı (tek kaynak; önce `useNutritionLogs`'ta yaşıyordu ve `useProgressEntries` oradan import ediyordu — ters bağımlılık). **Tarih alanı tipte ZORUNLU yapıldı** — hatanın SINIFINI kapatıyor: beşinci bir yazma yolu eklendiğinde `tsc` tarihi sormaya zorluyor (`tsc` düzeltme öncesi tam olarak 6 çağrı yerini işaretledi).
 Kanıt tesadüfen kusursuz: E2E doğrulaması **hatanın penceresi içinde** koşuldu (host Europe/Istanbul 00:40, `psql select current_date` → 2026-08-17, tarayıcı yerel günü 2026-08-18) ve saat dilimi sabitlemesi OLMADAN geçti.

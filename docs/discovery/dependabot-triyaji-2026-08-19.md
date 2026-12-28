@@ -195,7 +195,7 @@ paylaşacak — mevcut açık 10 PR göz önüne alındığında bu darboğaz ya
 bu yüzden 10'a çıkarmayı öneriyorum (kesin değil, izlenmeli).
 
 **Doğrulama planı (bu repoda yerel test edilemez, dependabot bulut
-servisidir):** config commit'lendikten sonra CLAUDE.md §5 kuralı gereği
+servisidir):** config commit'lendikten sonra proje kuralı gereği
 sonraki zamanlanmış dependabot koşumu **gerçekten görülmeden** "düzeldi"
 denemez — `gh run list` yerine burada karşılığı: yeni açılan/güncellenen PR'da
 `pnpm install --frozen-lockfile` adımının **SUCCESS** olduğu doğrulanmalı.
@@ -218,9 +218,9 @@ denemez — `gh run list` yerine burada karşılığı: yeni açılan/güncellen
 - **Neden kapat, "beklet" değil:** bu majör CI'da rutin bir yeşil/kırmızı
   sinyaliyle değerlendirilemez — hard-error olan bayraklar + API kaybı,
   B-051 kararının **kasıtlı** olarak yeniden açılmasını gerektiriyor (ADR
-  seviyesinde bir karar, sub-agent'ın "gate'leri geçtiyse al" diyebileceği bir
+  seviyesinde bir karar, bir alt çalışmanın "gate'leri geçtiyse al" diyebileceği bir
   şey değil). Kapatıp `ignore` kuralına eklemek (§3), gürültüyü kesip kararı
-  doğru katmana (kullanıcı/Fable danışmalı bir tur) taşıyor.
+  doğru katmana (kullanıcı/dış görüşlü bir tur) taşıyor.
 - **Emek tahmini (ileride açılırsa):** yüksek — `typescript-eslint` uyumluluk
   paketi entegrasyonu, `tsconfig` bayrak taraması (es5/baseUrl/node resolution
   kullanımı var mı), hem `apps/web` hem `apps/mobile`'ın **aynı anda**
