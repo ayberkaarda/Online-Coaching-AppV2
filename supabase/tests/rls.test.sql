@@ -10856,6 +10856,16 @@ begin
   if v_state not like '%Pazartesi:Test Press:70%' or v_state not like '%Cuma:Test Press:-%' or v_state not like '%Test Dip:40%' then
     raise exception 'BASARISIZ [159e]: hedefler karisti -> %', v_state;
   end if;
+  -- (f) Gunler yer degistirince hedef, set x tekrar ile birlikte tasinir. Taslakta satir kimligi korunur.
+  perform public.save_workout_plan(array[c_a], jsonb_build_object('Pazartesi', '1. Test Lunge - 3x5', 'Cuma', '1. Test Lunge - 3x12'));
+  select id into v_new from public.workout_plans where client_id = c_a and is_active;
+  update public.workout_plan_exercises set target_weight_kg = 100 where plan_id = v_new and day = 'Pazartesi' returning id into v_ex;
+  update public.workout_plan_exercises set target_weight_kg = 60  where plan_id = v_new and day = 'Cuma';
+  perform public.save_workout_plan(array[c_a], jsonb_build_object('Pazartesi', '1. Test Lunge - 3x12', 'Cuma', '1. Test Lunge - 3x5'));
+  if not exists (select 1 from public.workout_plan_exercises where id = v_ex and day = 'Cuma' and target_reps = 5 and target_weight_kg = 100)
+     or not exists (select 1 from public.workout_plan_exercises where plan_id = v_new and day = 'Pazartesi' and target_reps = 12 and target_weight_kg = 60) then
+    raise exception 'BASARISIZ [159f]: gun degisiminde hedef ya da satir kimligi kayboldu';
+  end if;
   raise notice 'GECTI [159 plan kaydi video, hedef ve mezosikluyu korur; https disi baglanti RED]';
 end $$;
 rollback;
@@ -10925,6 +10935,11 @@ begin
   begin
     perform public.decide_progression(c_a, 'Test Press', 'accepted', 60, 65, c_t + interval '2 days', v_mon || gen_random_uuid());
     raise exception 'BASARISIZ [160d]: eskimis plan satiriyla karar KABUL edildi';
+  exception when no_data_found then null;
+  end;
+  begin
+    perform public.decide_progression(c_a, 'Test Press', 'dismissed', 60, 65, c_t + interval '2 days', array[gen_random_uuid()]);
+    raise exception 'BASARISIZ [160d]: eskimis plan satiriyla RED karari yazildi';
   exception when no_data_found then null;
   end;
 

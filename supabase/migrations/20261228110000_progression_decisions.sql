@@ -18,6 +18,8 @@ create table if not exists public.progression_decisions (
   to_weight_kg   numeric(6, 2) not null,
   decision       text          not null,
   evidence_at    timestamptz   not null,
+  -- Rows of the plan at that time, sorted. No foreign key: a later save may remove them.
+  plan_exercise_ids uuid[]     not null,
   decided_by     uuid          default auth.uid() references public.profiles (id) on delete set null,
   decided_at     timestamptz   not null default now(),
   constraint progression_decisions_name_chk     check (length(btrim(exercise_name)) between 1 and 200),
@@ -28,9 +30,9 @@ create table if not exists public.progression_decisions (
 comment on table public.progression_decisions is
   'Koçun ağırlık ilerletme önerisi hakkındaki kararı. Öneri saklanmaz, workout_logs üzerinden hesaplanır (packages/domain). evidence_at: kararın dayandığı son setin zamanı.';
 
--- One decision per exercise and evidence: a double click cannot notify the client twice.
+-- One decision per prescription and evidence: a double click cannot notify the client twice.
 create unique index if not exists progression_decisions_evidence_uniq
-  on public.progression_decisions (client_id, lower(exercise_name), evidence_at);
+  on public.progression_decisions (client_id, lower(exercise_name), evidence_at, plan_exercise_ids);
 
 revoke all on public.progression_decisions from anon, authenticated;
 -- Table privileges follow the repo convention; the policies below are the boundary
@@ -85,6 +87,7 @@ set search_path = public, pg_temp
 as $$
 declare
   v_name text := btrim(p_exercise_name);
+  v_ids  uuid[];
   v_rows integer;
   v_days text;
 begin
@@ -92,28 +95,31 @@ begin
     raise exception 'decide_progression: ağırlık önerisine yalnızca koç karar verebilir.' using errcode = '42501';
   end if;
 
+  select array_agg(distinct x order by x) into v_ids from unnest(p_plan_exercise_ids) x;
+
+  -- Waits for a plan save in progress, then checks the rows against its result.
+  perform 1 from public.workout_plans wp where wp.client_id = p_client_id and wp.is_active for share;
+  select count(*) into v_rows
+    from public.workout_plan_exercises wpe
+    join public.workout_plans wp on wp.id = wpe.plan_id
+   where wp.client_id = p_client_id
+     and wp.is_active
+     and wpe.id = any (v_ids)
+     and lower(btrim(wpe.name)) = lower(v_name);
+  if v_rows = 0 or v_rows <> cardinality(v_ids) then
+    raise exception 'Plan bu arada değişti, % için öneriyi yenileyin.', v_name using errcode = 'P0002';
+  end if;
+
   insert into public.progression_decisions
-    (client_id, exercise_name, from_weight_kg, to_weight_kg, decision, evidence_at)
+    (client_id, exercise_name, from_weight_kg, to_weight_kg, decision, evidence_at, plan_exercise_ids)
   values
-    (p_client_id, v_name, p_from_weight_kg, p_to_weight_kg, p_decision, p_evidence_at);
+    (p_client_id, v_name, p_from_weight_kg, p_to_weight_kg, p_decision, p_evidence_at, v_ids);
 
   if p_decision <> 'accepted' then
     return;
   end if;
 
-  update public.workout_plan_exercises wpe
-     set target_weight_kg = p_to_weight_kg
-    from public.workout_plans wp
-   where wp.id = wpe.plan_id
-     and wp.client_id = p_client_id
-     and wp.is_active
-     and wpe.id = any (p_plan_exercise_ids)
-     and lower(btrim(wpe.name)) = lower(v_name);
-  get diagnostics v_rows = row_count;
-
-  if v_rows = 0 or v_rows <> (select count(distinct x) from unnest(p_plan_exercise_ids) x) then
-    raise exception 'Plan bu arada değişti, % için öneriyi yenileyin.', v_name using errcode = 'P0002';
-  end if;
+  update public.workout_plan_exercises set target_weight_kg = p_to_weight_kg where id = any (v_ids);
 
   -- Name the days only when the exercise also has rows that keep their target.
   if exists (
@@ -121,13 +127,13 @@ begin
       join public.workout_plans wp on wp.id = wpe.plan_id
      where wp.client_id = p_client_id and wp.is_active
        and lower(btrim(wpe.name)) = lower(v_name)
-       and wpe.id <> all (p_plan_exercise_ids)
+       and wpe.id <> all (v_ids)
   ) then
     select ' (' || string_agg(d.day, ', ' order by
              array_position(array['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'], d.day)) || ')'
       into v_days
       from (select distinct wpe.day from public.workout_plan_exercises wpe
-             where wpe.id = any (p_plan_exercise_ids)) d;
+             where wpe.id = any (v_ids)) d;
   end if;
 
   insert into public.notifications (client_id, title, message)
