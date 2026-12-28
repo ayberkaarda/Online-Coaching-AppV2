@@ -61,6 +61,8 @@ Komut: `npm audit --json`
 
 Doğru yöntem: `uv export --format requirements-txt --no-hashes` ile projenin gerçek çözümlenmiş bağımlılık grafiği (`-e .` satırı çıkarılarak) elde edildi, sonra `uvx pip-audit -r requirements-clean.txt --progress-spinner off` ile bu liste taranmış oldu.
 
+Not: Bu taramanın girdi listeleri `docs/security/raw/python-packages-export.snapshot` ve `python-packages-clean.snapshot` olarak arşivlidir. Orijinal adları `requirements-export.txt` ve `requirements-clean.txt` idi; GitHub bağımlılık taraması bu eski listeleri canlı bağımlılık sanmasın diye yeniden adlandırıldılar. Güncel bağımlılıklar `ai_backend/uv.lock` içindedir.
+
 Komut: `uv export --format requirements-txt --no-hashes -o ...` → `uvx pip-audit -r ... --format json --progress-spinner off`
 
 Sonuç: **43 paket tarandı (fastapi 0.141.1, starlette 1.6.0, uvicorn 0.52.3, pydantic 2.13.4, slowapi 0.1.10, orjson 3.12.0 dahil), 0 bilinen zafiyet.**
