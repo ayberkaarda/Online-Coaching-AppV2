@@ -10,11 +10,11 @@ import { useNutritionLogs, useSaveNutritionPlan } from '@repo/api-client'
 import type { Profile } from '@repo/types'
 
 import { AlsoApplyTo } from '@/components/client-page/AlsoApplyTo'
+import { MealHistory } from '@/components/client-page/MealHistory'
 import { SaveBar } from '@/components/client-page/SaveBar'
 import { CoachTargetEditor } from '@/components/nutrition/CoachTargetEditor'
 import { DietGeneratorForm } from '@/components/nutrition/DietGeneratorForm'
 import { MacroSummary } from '@/components/nutrition/MacroSummary'
-import { MealLogList } from '@/components/nutrition/MealLogList'
 import { NutritionWeekTable } from '@/components/nutrition/NutritionWeekTable'
 import { PlanExports } from '@/components/nutrition/PlanExports'
 import { QuickAddFood } from '@/components/nutrition/QuickAddFood'
@@ -26,12 +26,14 @@ export interface CoachNutritionTabProps {
   clientId: string
   /** Active clients the week plan can also be saved to. Targets always stay with this client. */
   others: readonly Profile[]
+  now: Date
   onDownloadImage: () => void
 }
 
 export function CoachNutritionTab({
   clientId,
   others,
+  now,
   onDownloadImage,
 }: CoachNutritionTabProps): JSX.Element {
   const [alsoFor, setAlsoFor] = useState<string[]>([])
@@ -44,7 +46,7 @@ export function CoachNutritionTab({
     <div className="space-y-10">
       <div className="grid items-start gap-x-10 gap-y-8 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
         <CoachTargetEditor clientId={clientId} />
-        <MacroSummary clientId={clientId} />
+        <MacroSummary clientId={clientId} plain />
       </div>
 
       <section aria-labelledby="diet-title" className="space-y-4">
@@ -99,7 +101,7 @@ export function CoachNutritionTab({
           onRetry={() => void logsQuery.refetch()}
           skeleton={<SkeletonText lines={4} />}
         >
-          <MealLogList logs={logsQuery.data ?? []} allowDelete={false} />
+          <MealHistory logs={logsQuery.data ?? []} now={now} />
         </QueryState>
       </section>
     </div>

@@ -55,7 +55,7 @@ export function DailyReportsTab({ clientId, now }: { clientId: string; now: Date
           <p className="py-6 text-base text-fg">Henüz günlük rapor girmedi.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-base">
+            <table className="w-full text-sm @xl:text-base">
               <caption className="sr-only">Danışanın günlük su, sodyum ve makro raporları</caption>
               <thead>
                 <tr className="border-b border-border text-sm text-fg-muted">
@@ -63,7 +63,7 @@ export function DailyReportsTab({ clientId, now }: { clientId: string; now: Date
                     <th
                       key={column}
                       scope="col"
-                      className={`py-2 font-normal ${index === 0 ? 'text-left' : 'pl-4 text-right'}`}
+                      className={`py-2 font-normal ${index === 0 ? 'text-left' : 'pl-2.5 text-right @xl:pl-4'}`}
                     >
                       {column}
                     </th>
@@ -88,7 +88,7 @@ export function DailyReportsTab({ clientId, now }: { clientId: string; now: Date
                     ].map((value, index) => (
                       <td
                         key={COLUMNS[index + 1]}
-                        className={`py-2.5 pl-4 text-right font-mono whitespace-nowrap ${value === null ? 'text-fg-muted' : 'text-fg'}`}
+                        className={`py-2.5 pl-2.5 text-right font-mono whitespace-nowrap @xl:pl-4 ${value === null ? 'text-fg-muted' : 'text-fg'}`}
                       >
                         {value ?? '-'}
                       </td>

@@ -25,12 +25,13 @@ export function FormCompare({
   const before = forms.find((form) => form.id === beforeId) ?? forms.at(-1)
   const after = forms.find((form) => form.id === afterId) ?? forms[0]
   if (!before || !after) return null
+  const isSingle = forms.length === 1
 
   return (
     <section aria-labelledby="compare-title" className="max-w-3xl space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 id="compare-title" className="text-20 font-bold text-fg">
-          Öncesi ve sonrası
+          {isSingle ? 'Form fotoğrafı' : 'Öncesi ve sonrası'}
         </h2>
         <p className="text-base font-bold text-fg">
           {before === after ? null : formatDelta(after.current_weight - before.current_weight)}
@@ -39,22 +40,24 @@ export function FormCompare({
       <div className="grid grid-cols-2 gap-3">
         <CompareSide
           id="formcheck-before"
-          label="Öncesi"
+          label={isSingle ? 'Form' : 'Öncesi'}
           form={before}
           forms={forms}
           clientName={clientName}
           now={now}
           onChange={setBeforeId}
         />
-        <CompareSide
-          id="formcheck-after"
-          label="Sonrası"
-          form={after}
-          forms={forms}
-          clientName={clientName}
-          now={now}
-          onChange={setAfterId}
-        />
+        {isSingle ? null : (
+          <CompareSide
+            id="formcheck-after"
+            label="Sonrası"
+            form={after}
+            forms={forms}
+            clientName={clientName}
+            now={now}
+            onChange={setAfterId}
+          />
+        )}
       </div>
     </section>
   )

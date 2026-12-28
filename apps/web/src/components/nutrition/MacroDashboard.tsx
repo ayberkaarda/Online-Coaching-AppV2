@@ -91,7 +91,7 @@ function MacroBudgetRow({
 
   return (
     <div>
-      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm">
         <span className="font-bold text-fg-muted">{label}</span>
         <span className={`font-bold ${budget.state === 'over' ? 'text-danger' : 'text-fg'}`}>
           {target === null ? (
@@ -118,7 +118,7 @@ function MacroBudgetRow({
         aria-valuemax={target ?? undefined}
         aria-valuenow={target !== null ? Math.min(roundedActual, target) : undefined}
         aria-valuetext={target === null ? 'Hedef belirlenmedi' : undefined}
-        className="h-2.5 w-full overflow-hidden rounded-control bg-canvas"
+        className="h-2.5 w-full overflow-hidden rounded-control bg-surface-sunken"
       >
         <div
           className={`h-full rounded-control transition-all ${BAR_COLOR_BY_STATE[budget.state]}`}
@@ -132,27 +132,44 @@ function MacroBudgetRow({
 export interface MacroDashboardProps {
   targets: NutritionTargets
   totals: NutritionTotals
+  /** Coach pages set sections apart with space and a heading, not with a frame. */
+  plain?: boolean
 }
 
 /** Hedef vs gerçekleşen — YATAY BAR (ADR-0017: halka değil, makro bir bütçedir). */
-export function MacroDashboard({ targets, totals }: MacroDashboardProps): JSX.Element {
+export function MacroDashboard({
+  targets,
+  totals,
+  plain = false,
+}: MacroDashboardProps): JSX.Element {
+  const rows = MACRO_ROWS.map((row) => (
+    <MacroBudgetRow
+      key={row.key}
+      label={row.label}
+      unit={row.unit}
+      target={targets[row.key]}
+      actual={totals[row.key]}
+    />
+  ))
+
+  if (plain) {
+    return (
+      <section aria-labelledby="macros-today" className="space-y-3">
+        <h2 id="macros-today" className="text-20 font-bold text-fg">
+          Bugün yediği
+        </h2>
+        {rows}
+      </section>
+    )
+  }
+
   return (
     <div className="space-y-4 rounded-panel border border-border bg-surface p-5">
       <h4 className="flex items-center gap-2 text-sm font-bold text-fg">
         <Target aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
         Günlük Makro Durumu
       </h4>
-      <div className="space-y-3">
-        {MACRO_ROWS.map((row) => (
-          <MacroBudgetRow
-            key={row.key}
-            label={row.label}
-            unit={row.unit}
-            target={targets[row.key]}
-            actual={totals[row.key]}
-          />
-        ))}
-      </div>
+      <div className="space-y-3">{rows}</div>
     </div>
   )
 }

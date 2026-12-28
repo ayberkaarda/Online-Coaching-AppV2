@@ -386,6 +386,7 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
       createElement(CoachNutritionTab, {
         clientId: 'client-1',
         others: [],
+        now: new Date(),
         onDownloadImage: vi.fn(),
       })
     )
@@ -468,6 +469,7 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
       createElement(CoachNutritionTab, {
         clientId: 'client-1',
         others: [{ id: 'client-2', full_name: 'Mert Çağlar', role: 'client' } as Profile],
+        now: new Date(),
         onDownloadImage: vi.fn(),
       })
     )

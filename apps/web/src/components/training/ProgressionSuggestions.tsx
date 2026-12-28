@@ -106,8 +106,11 @@ function SuggestionRow({
 
       <div className="mt-4 shrink-0 space-y-2 @2xl:mt-0">
         <div className="flex flex-wrap items-end gap-2">
-          <div className="w-32">
-            <label htmlFor={inputId} className="mb-1 block text-sm font-bold text-fg">
+          <div className="w-24 @2xl:w-32">
+            <label
+              htmlFor={inputId}
+              className="mb-1 block text-sm font-bold whitespace-nowrap text-fg"
+            >
               Yeni ağırlık (kg)
               <span className="sr-only">, {exerciseName}</span>
             </label>

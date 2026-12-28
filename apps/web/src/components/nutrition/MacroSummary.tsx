@@ -13,7 +13,13 @@ import { MacroDashboard } from './MacroDashboard'
 const NO_TARGETS = { kcal: null, protein_g: null, carb_g: null, fat_g: null }
 
 /** Today's intake against the targets of one client. */
-export function MacroSummary({ clientId }: { clientId: string }): JSX.Element {
+export function MacroSummary({
+  clientId,
+  plain,
+}: {
+  clientId: string
+  plain?: boolean
+}): JSX.Element {
   const targetsQuery = useNutritionTargets(clientId)
   const logsQuery = useNutritionLogs(clientId)
   const totals = useMemo(
@@ -31,7 +37,7 @@ export function MacroSummary({ clientId }: { clientId: string }): JSX.Element {
         void logsQuery.refetch()
       }}
     >
-      <MacroDashboard targets={targetsQuery.data ?? NO_TARGETS} totals={totals} />
+      <MacroDashboard targets={targetsQuery.data ?? NO_TARGETS} totals={totals} plain={plain} />
     </QueryState>
   )
 }
