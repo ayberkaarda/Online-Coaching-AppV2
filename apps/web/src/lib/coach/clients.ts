@@ -5,8 +5,8 @@ import type { Profile } from '@repo/types'
 
 export type ClientFilter = 'all' | 'waiting' | 'streak-lost'
 
-export interface ClientRow {
-  profile: Profile
+export interface ClientRow<P extends Profile = Profile> {
+  profile: P
   /** Kinds of open work, oldest first. */
   waiting: CoachQueueKind[]
 }
@@ -18,10 +18,10 @@ export const nameOf = (profile: Profile): string =>
 export const matchesName = (profile: Profile, search: string): boolean =>
   nameOf(profile).toLocaleLowerCase('tr-TR').includes(search.trim().toLocaleLowerCase('tr-TR'))
 
-export function buildClientRows(
-  profiles: readonly Profile[],
+export function buildClientRows<P extends Profile>(
+  profiles: readonly P[],
   queue: readonly CoachQueueItem[]
-): ClientRow[] {
+): ClientRow<P>[] {
   return profiles
     .filter((profile) => profile.role !== 'coach')
     .slice()

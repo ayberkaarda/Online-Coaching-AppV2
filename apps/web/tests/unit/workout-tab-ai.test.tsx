@@ -164,13 +164,7 @@ function mockWorkoutHooks(
 }
 
 function tabElement() {
-  return (
-    <WorkoutTab
-      targetId={CLIENT_ID}
-      currentUserId={CLIENT_ID}
-      onDownloadImage={vi.fn()}
-    />
-  )
+  return <WorkoutTab targetId={CLIENT_ID} currentUserId={CLIENT_ID} onDownloadImage={vi.fn()} />
 }
 
 function renderTab() {

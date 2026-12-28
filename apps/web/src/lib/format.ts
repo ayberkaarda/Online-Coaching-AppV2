@@ -2,7 +2,8 @@
 
 import { toLocalIsoDate } from '@repo/api-client/date'
 
-const decimal = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 })
+// Two digits: small plates make weights like 61,25 kg.
+const decimal = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 })
 const integer = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 })
 
 /** 91.5 -> "91,5" */

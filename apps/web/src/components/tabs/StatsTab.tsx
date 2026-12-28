@@ -33,7 +33,7 @@
 // #    hem form_check hem progress_entry) hatasını doğurur.                   #
 // #  * VERİ KAYBI YOKTUR: form check kiloları `form_checks` tablosunda        #
 // #    DURUYOR ve arayüzde iki yerde görünmeye devam ediyor — "Form Check"    #
-// #    sekmesindeki kayıt listesi ve koç panelindeki (`CoachUserManagement`)  #
+// #    sekmesindeki kayıt listesi ve koç panelindeki (`UserDetail`)           #
 // #    kilo grafiği. Bu dilim hiçbir satır silmedi.                           #
 // ###########################################################################
 
