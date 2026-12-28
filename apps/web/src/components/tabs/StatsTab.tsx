@@ -220,7 +220,7 @@ function ProgressEntryForm({ clientId }: { clientId: string }): JSX.Element {
         onClick={handleSubmit}
         disabled={upsert.isPending}
         aria-busy={upsert.isPending}
-        className="w-full rounded-control bg-accent py-2.5 text-sm font-bold text-accent-fg transition-transform active:scale-[0.97] disabled:opacity-50 md:w-auto md:px-6"
+        className="w-full rounded-control bg-brand py-2.5 text-sm font-bold text-brand-fg transition-transform active:scale-[0.97] disabled:opacity-50 md:w-auto md:px-6"
       >
         Ölçümü Kaydet
       </button>
@@ -399,7 +399,7 @@ export default function StatsTab({
               onClick={() => setRangeDays(days)}
               aria-pressed={rangeDays === days}
               className={`rounded-control px-3 py-1 text-xs font-bold transition-colors ${
-                rangeDays === days ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:text-fg'
+                rangeDays === days ? 'bg-brand text-brand-fg' : 'text-fg-muted hover:text-fg'
               }`}
             >
               {days} gün

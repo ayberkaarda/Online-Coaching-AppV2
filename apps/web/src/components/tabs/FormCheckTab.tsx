@@ -209,7 +209,7 @@ export default function FormCheckTab({
             type="submit"
             disabled={isUploading}
             aria-busy={isUploading}
-            className="w-full rounded-control bg-accent py-3 text-sm font-bold text-accent-fg disabled:opacity-50"
+            className="w-full rounded-control bg-brand py-3 text-sm font-bold text-brand-fg disabled:opacity-50"
           >
             {isUploading ? 'Yükleniyor...' : 'Formu Antrenörüme Gönder'}
           </button>

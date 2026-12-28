@@ -250,7 +250,7 @@ export default function ResetPasswordPage(): JSX.Element {
             </div>
             <Link
               href="/forgot-password"
-              className="block w-full rounded-control bg-accent py-4 text-center text-sm font-bold text-accent-fg transition-opacity hover:opacity-90"
+              className="block w-full rounded-control bg-brand py-4 text-center text-sm font-bold text-brand-fg transition-opacity hover:opacity-90"
             >
               YENİ BAĞLANTI İSTE
             </Link>
@@ -268,7 +268,7 @@ export default function ResetPasswordPage(): JSX.Element {
             <button
               type="button"
               onClick={() => router.push('/login')}
-              className="block w-full rounded-control bg-accent py-4 text-center text-sm font-bold text-accent-fg transition-opacity hover:opacity-90"
+              className="block w-full rounded-control bg-brand py-4 text-center text-sm font-bold text-brand-fg transition-opacity hover:opacity-90"
             >
               GİRİŞE GİT
             </button>
@@ -320,7 +320,7 @@ export default function ResetPasswordPage(): JSX.Element {
             <button
               type="submit"
               disabled={updatePassword.isPending}
-              className="w-full rounded-control bg-accent py-4 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="w-full rounded-control bg-brand py-4 text-sm font-bold text-brand-fg transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {updatePassword.isPending ? copy.submitPending : copy.submitIdle}
             </button>

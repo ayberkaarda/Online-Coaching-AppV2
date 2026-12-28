@@ -392,7 +392,7 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                       onClick={() => handleReviewFormCheck(item.id, item.client_id)}
                       disabled={reviewFormCheck.isPending || !coachId}
                       aria-busy={reviewFormCheck.isPending}
-                      className="rounded-control bg-accent px-4 py-2 text-xs font-bold text-accent-fg disabled:opacity-50"
+                      className="rounded-control bg-brand px-4 py-2 text-xs font-bold text-brand-fg disabled:opacity-50"
                     >
                       İncele ve Gönder
                     </button>
@@ -546,7 +546,7 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                     className={
                       isClientActive
                         ? 'inline-flex items-center gap-2 rounded-control bg-danger px-4 py-2 text-sm font-bold text-surface transition-colors hover:bg-danger/90 disabled:opacity-50'
-                        : 'inline-flex items-center gap-2 rounded-control bg-accent px-4 py-2 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-50'
+                        : 'inline-flex items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-bold text-brand-fg transition-opacity hover:opacity-90 disabled:opacity-50'
                     }
                   >
                     {isClientActive ? (
@@ -572,7 +572,7 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                         className={
                           activeConfirm === 'deactivate'
                             ? 'inline-flex items-center gap-2 rounded-control bg-danger px-4 py-2 text-sm font-bold text-surface transition-colors hover:bg-danger/90 disabled:opacity-50'
-                            : 'inline-flex items-center gap-2 rounded-control bg-accent px-4 py-2 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-50'
+                            : 'inline-flex items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-bold text-brand-fg transition-opacity hover:opacity-90 disabled:opacity-50'
                         }
                       >
                         {setClientActive.isPending
@@ -843,11 +843,11 @@ export function CoachUserManagement({ clients }: CoachUserManagementProps): JSX.
                                 loading="lazy"
                                 className="h-full w-full object-cover"
                               />
-                              <div className="absolute bottom-0 left-0 w-full bg-accent/90 p-4">
+                              <div className="absolute bottom-0 left-0 w-full bg-brand p-4">
                                 <span className="rounded-sm bg-surface px-2 py-1 text-xs font-bold tracking-[0.06em] text-accent uppercase">
                                   After
                                 </span>
-                                <p className="mt-1 font-bold text-accent-fg">
+                                <p className="mt-1 font-bold text-brand-fg">
                                   {afterPose.current_weight} kg
                                 </p>
                               </div>

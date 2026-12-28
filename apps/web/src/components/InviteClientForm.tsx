@@ -154,7 +154,7 @@ export function InviteClientForm(): JSX.Element {
             type="submit"
             disabled={inviteClient.isPending}
             aria-busy={inviteClient.isPending}
-            className="rounded-control bg-accent px-5 py-3 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-control bg-brand px-5 py-3 text-sm font-bold text-brand-fg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {inviteClient.isPending ? 'Gönderiliyor...' : 'Davet Gönder'}
           </button>
