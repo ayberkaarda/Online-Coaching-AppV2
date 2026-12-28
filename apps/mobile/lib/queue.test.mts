@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-const { groupQueue, queueDetail, queueTime } = await import('./queue.ts')
+const { groupQueue, pickApproval, queueDetail, queueTarget, queueTime } = await import('./queue.ts')
 
 type Item = Parameters<typeof queueDetail>[0]
 
@@ -51,4 +51,15 @@ test('says what waits in plain words', () => {
   assert.equal(queueDetail(quiet, now), '6 gündür kayıt yok')
   assert.equal(queueTime(quiet, now), '6 gün')
   assert.equal(queueTime(item({}), now), '07.15')
+})
+
+test('an approval opens by its own id, not the newest one of the client', () => {
+  const older = item({ kind: 'approval', refId: 'old' })
+  assert.deepEqual(queueTarget(older), { id: 'c', section: 'approval', approval: 'old' })
+  assert.deepEqual(queueTarget(item({ kind: 'form' })), { id: 'c', section: 'form' })
+
+  const waiting = [{ id: 'new' }, { id: 'old' }]
+  assert.equal(pickApproval(waiting, 'old')?.id, 'old')
+  assert.equal(pickApproval(waiting, 'approved-meanwhile'), undefined)
+  assert.equal(pickApproval(waiting, undefined)?.id, 'new')
 })

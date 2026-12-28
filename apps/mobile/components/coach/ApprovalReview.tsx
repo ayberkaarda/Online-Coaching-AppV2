@@ -6,10 +6,17 @@ import { DAY_NAMES, parseWorkoutPlan } from '@repo/types'
 import { useState } from 'react'
 import { View } from 'react-native'
 
+import { pickApproval } from '../../lib/queue'
 import { useTheme } from '../../lib/theme'
 import { Body, Button, ErrorState, Sheet, SkeletonRows } from '../ui'
 
-export function ApprovalReview({ clientId }: { clientId: string }) {
+interface ApprovalReviewProps {
+  clientId: string
+  /** The program from the queue. Without it the newest one is shown. */
+  approvalId?: string
+}
+
+export function ApprovalReview({ clientId, approvalId }: ApprovalReviewProps) {
   const theme = useTheme()
   const approvals = usePendingApprovals(clientId)
   const plan = useWorkoutPlan(clientId)
@@ -30,8 +37,14 @@ export function ApprovalReview({ clientId }: { clientId: string }) {
       />
     )
   }
-  const approval = approvals.data?.[0]
-  if (!approval) return <Body color="textSecondary">Onay bekleyen program yok.</Body>
+  const approval = pickApproval(approvals.data ?? [], approvalId)
+  if (!approval) {
+    return (
+      <Body color="textSecondary">
+        {approvalId ? 'Bu program artık onay beklemiyor.' : 'Onay bekleyen program yok.'}
+      </Body>
+    )
+  }
 
   const data = approval.workout_data
   const draft = parseWorkoutPlan(typeof data === 'string' ? data : JSON.stringify(data))

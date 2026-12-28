@@ -14,12 +14,30 @@ export const QUEUE_KINDS: readonly { kind: CoachQueueKind; label: string }[] = [
 /** Part of the client page that answers the work. */
 export type ClientSection = 'summary' | 'message' | 'form' | 'approval'
 
-export const SECTION_FOR: Record<CoachQueueKind, ClientSection> = {
+const SECTION_FOR: Record<CoachQueueKind, ClientSection> = {
   form: 'form',
   approval: 'approval',
   message: 'message',
   // A quiet client is answered with a message.
   silent: 'message',
+}
+
+/** Where a row leads. An approval names its program: one client can have several waiting. */
+export function queueTarget(item: CoachQueueItem): {
+  id: string
+  section: ClientSection
+  approval?: string
+} {
+  const target = { id: item.clientId, section: SECTION_FOR[item.kind] }
+  return item.kind === 'approval' && item.refId ? { ...target, approval: item.refId } : target
+}
+
+/** The program that was asked for, never another one; without an id the newest. */
+export function pickApproval<T extends { id: string }>(
+  newestFirst: readonly T[],
+  id: string | undefined
+): T | undefined {
+  return id ? newestFirst.find((item) => item.id === id) : newestFirst[0]
 }
 
 export interface QueueGroup {

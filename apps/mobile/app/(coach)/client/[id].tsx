@@ -26,14 +26,29 @@ const SECTIONS: readonly ClientSection[] = ['summary', 'message', 'form', 'appro
 // One client: summary, chat, forms and a program that waits for approval. Opened from the
 // queue it starts at the part that answers the work.
 export default function ClientScreen() {
-  const params = useLocalSearchParams<{ id: string; section?: string }>()
+  const params = useLocalSearchParams<{
+    id: string
+    section?: string
+    approval?: string
+  }>()
   // Another client or another piece of work starts clean, also when the route is reused.
   return (
-    <Client key={`${params.id}:${params.section}`} clientId={params.id} start={params.section} />
+    <Client
+      key={`${params.id}:${params.section}:${params.approval}`}
+      clientId={params.id}
+      start={params.section}
+      approvalId={params.approval}
+    />
   )
 }
 
-function Client({ clientId, start }: { clientId: string; start?: string }) {
+interface ClientProps {
+  clientId: string
+  start?: string
+  approvalId?: string
+}
+
+function Client({ clientId, start, approvalId }: ClientProps) {
   const theme = useTheme()
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -120,7 +135,7 @@ function Client({ clientId, start }: { clientId: string; start?: string }) {
               onDraft={(formId, text) => setDrafts((current) => ({ ...current, [formId]: text }))}
             />
           ) : (
-            <ApprovalReview clientId={clientId} />
+            <ApprovalReview clientId={clientId} approvalId={approvalId} />
           )}
         </ScrollView>
       )}

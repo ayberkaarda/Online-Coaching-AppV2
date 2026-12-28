@@ -17,7 +17,7 @@ import {
   type IconName,
 } from '../../../components/ui'
 import { longDate } from '../../../lib/format'
-import { groupQueue, QUEUE_KINDS, queueDetail, queueTime, SECTION_FOR } from '../../../lib/queue'
+import { groupQueue, QUEUE_KINDS, queueDetail, queueTarget, queueTime } from '../../../lib/queue'
 import { useRefresh } from '../../../lib/useRefresh'
 
 const KIND_ICON: Record<CoachQueueKind, IconName> = {
@@ -99,7 +99,7 @@ export default function QueueScreen() {
                   onPress={() =>
                     router.push({
                       pathname: '/client/[id]',
-                      params: { id: item.clientId, section: SECTION_FOR[item.kind] },
+                      params: queueTarget(item),
                     })
                   }
                 />
