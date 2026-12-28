@@ -11,7 +11,13 @@ import { Fragment, useEffect } from 'react'
 
 import { useSession } from '@repo/api-client'
 
-import { AppShell, ShellNav, railControl, type ShellItem } from '@/components/shell/AppShell'
+import {
+  AppShell,
+  ShellNav,
+  ShellPlaceholder,
+  railControl,
+  type ShellItem,
+} from '@/components/shell/AppShell'
 import { ClientNav } from '@/components/shell/ClientNav'
 import { ShellControls } from '@/components/shell/ShellControls'
 import { buttonOutline } from '@/components/ui/controls'
@@ -64,8 +70,13 @@ export function SiteFrame({ children }: { children: ReactNode }): JSX.Element {
       <ClientNav footer={footer} />
     ) : null
 
+  // Almost everyone who opens these pages gets a rail. Reading the session is local, so a
+  // signed-out visitor is on the way to the sign-in page before the empty one is noticed.
+  const isOpening =
+    active !== undefined && (access === 'loading' || (access === 'client' && account === 'loading'))
+
   return (
-    <AppShell nav={nav}>
+    <AppShell nav={nav ?? (isOpening ? <ShellPlaceholder /> : null)}>
       {nav && pathname === '/profile' ? (
         <div className="flex gap-2 px-4 pt-4 md:hidden">
           <ShellControls className={cn(buttonOutline, 'flex-1')} />

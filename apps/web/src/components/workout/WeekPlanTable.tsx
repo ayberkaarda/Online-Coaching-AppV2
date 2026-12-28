@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import type { DayName, WorkoutPlan } from '@repo/types'
 
-import { QueryState, SkeletonTable } from '@/components/ui'
+import { QueryState, SkeletonTable, WEEK_TABLE_HEIGHT } from '@/components/ui'
 import { DAYS, cn } from '@/lib/utils'
 
 export interface WeekPlanTableProps {
@@ -42,7 +42,7 @@ export function WeekPlanTable({
       isLoading={query.isLoading}
       isError={query.isError}
       error={query.error}
-      skeleton={<SkeletonTable rows={7} cols={2} />}
+      skeleton={<SkeletonTable rows={7} cols={2} className={WEEK_TABLE_HEIGHT} />}
       onRetry={() => void query.refetch()}
     >
       <table className="w-full text-left text-sm">

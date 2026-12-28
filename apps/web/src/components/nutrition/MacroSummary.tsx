@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { sumNutritionLogsForDate, useNutritionLogs, useNutritionTargets } from '@repo/api-client'
 import { toLocalIsoDate } from '@repo/api-client/date'
 
-import { QueryState } from '@/components/ui'
+import { QueryState, Skeleton } from '@/components/ui'
 import { useNow } from '@/lib/use-now'
 
 import { MacroDashboard } from './MacroDashboard'
@@ -39,6 +39,7 @@ export function MacroSummary({
         void targetsQuery.refetch()
         void logsQuery.refetch()
       }}
+      skeleton={<Skeleton className="h-[13.5rem] w-full" />}
     >
       <MacroDashboard targets={targetsQuery.data ?? NO_TARGETS} totals={totals} title={title} />
     </QueryState>

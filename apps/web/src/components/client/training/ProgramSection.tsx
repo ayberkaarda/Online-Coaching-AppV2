@@ -37,8 +37,10 @@ export function ProgramSection({
   onStartWorkout,
 }: ProgramSectionProps): JSX.Element {
   const planQuery = useWorkoutPlanExercises(clientId)
-  // Last time's values are an extra: the program is shown without them when they fail.
-  const { data: logs = [] } = useWorkoutLogs(clientId)
+  // Last time's values are an extra: the first answer is awaited, so the rows do not grow
+  // afterwards, but a failed read never holds the program back.
+  const logsQuery = useWorkoutLogs(clientId)
+  const logs = logsQuery.data ?? []
   const { ref, download } = useImageExport<HTMLDivElement>('workout')
 
   const today = dayNameOf(now)
@@ -51,7 +53,7 @@ export function ProgramSection({
 
   return (
     <QueryState
-      isLoading={planQuery.isLoading}
+      isLoading={planQuery.isLoading || (logsQuery.isLoading && logsQuery.failureCount === 0)}
       isError={planQuery.isError}
       error={planQuery.error}
       onRetry={() => void planQuery.refetch()}

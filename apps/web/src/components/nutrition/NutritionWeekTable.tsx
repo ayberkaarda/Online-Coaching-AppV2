@@ -4,7 +4,7 @@ import type { JSX } from 'react'
 
 import type { DayName, NutritionPlan } from '@repo/types'
 
-import { QueryState, SkeletonTable } from '@/components/ui'
+import { QueryState, SkeletonTable, WEEK_TABLE_HEIGHT } from '@/components/ui'
 import { formatInteger } from '@/lib/format'
 import { DAYS } from '@/lib/utils'
 
@@ -24,7 +24,7 @@ export function NutritionWeekTable({
       isLoading={query.isLoading}
       isError={query.isError}
       error={query.error}
-      skeleton={<SkeletonTable rows={7} cols={3} />}
+      skeleton={<SkeletonTable rows={7} cols={3} className={WEEK_TABLE_HEIGHT} />}
       onRetry={() => void query.refetch()}
     >
       <table className="w-full text-left text-sm">

@@ -37,6 +37,21 @@ export interface ShellNavProps {
 export const railControl =
   'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-control px-1 py-2 text-center text-[13px] leading-tight font-bold focus-visible:outline-brand-fg'
 
+const NAV_BOX =
+  'fixed inset-x-0 bottom-0 z-40 flex bg-brand px-1 pb-[env(safe-area-inset-bottom)] text-brand-fg md:sticky md:inset-x-auto md:top-0 md:bottom-auto md:h-dvh md:w-24 md:shrink-0 md:flex-col md:items-stretch md:overflow-y-auto md:px-2 md:pt-5 md:pb-3'
+
+/** The empty rail while the role is still being read, so the page does not move when it is. */
+export function ShellPlaceholder(): JSX.Element {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(NAV_BOX, 'max-md:h-[calc(3.5rem+env(safe-area-inset-bottom))]')}
+    >
+      <SarmalMark size={36} className="hidden shrink-0 self-center md:block" />
+    </div>
+  )
+}
+
 export function ShellNav({
   label,
   items,
@@ -45,10 +60,7 @@ export function ShellNav({
   onNavigate,
 }: ShellNavProps): JSX.Element {
   return (
-    <nav
-      aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-40 flex bg-brand px-1 pb-[env(safe-area-inset-bottom)] text-brand-fg md:sticky md:inset-x-auto md:top-0 md:bottom-auto md:h-dvh md:w-24 md:shrink-0 md:flex-col md:items-stretch md:overflow-y-auto md:px-2 md:pt-5 md:pb-3"
-    >
+    <nav aria-label={label} className={NAV_BOX}>
       <SarmalMark size={36} className="mb-6 hidden shrink-0 self-center md:block" />
       <ul className="flex w-full justify-between md:flex-col md:gap-1">
         {items.map((item) => {
@@ -109,13 +121,16 @@ export interface AppShellProps {
 
 export function AppShell({ nav, children }: AppShellProps): JSX.Element {
   return (
+    // Both boxes keep their layout with and without the rail. Switching them from `contents`
+    // squeezed the page to nothing for one frame when the rail arrived.
     // Rows, chips and links in the shell show their own pressed state.
-    <div className={nav ? '[-webkit-tap-highlight-color:transparent] md:flex' : 'contents'}>
+    <div className="[-webkit-tap-highlight-color:transparent] md:flex">
       {nav}
       <div
-        className={
-          nav ? 'min-w-0 flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0' : 'contents'
-        }
+        className={cn(
+          'min-w-0 flex-1',
+          nav ? 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0' : null
+        )}
       >
         {children}
       </div>
