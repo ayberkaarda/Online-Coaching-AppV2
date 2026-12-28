@@ -7,10 +7,13 @@ import { useEffect } from 'react'
 
 const dirtyEditors = new Set<string>()
 
-/** True when it is fine to leave: nothing unsaved, or the user agreed to lose it. */
-export function confirmLeave(): boolean {
+/**
+ * True when it is fine to leave: nothing unsaved, or the user agreed to lose it. `kept` names
+ * an editor that survives this particular step.
+ */
+export function confirmLeave(kept?: string): boolean {
   return (
-    dirtyEditors.size === 0 ||
+    [...dirtyEditors].every((id) => id === kept) ||
     window.confirm('Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?')
   )
 }
