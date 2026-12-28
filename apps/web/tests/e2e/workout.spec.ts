@@ -138,9 +138,8 @@ test.describe('Antrenman akışı (AC-2.1 — antrenman yarısı)', () => {
         await login(clientPage, TEST_USERS.client)
         const main = clientPage.getByRole('main')
 
-        // Bugün ve Antrenman aynı planı gösterir.
-        const todayBlock = main.getByRole('region', { name: 'Bugünkü antrenman' })
-        await expect(todayBlock.getByText(exerciseName, { exact: true })).toBeVisible()
+        // Bugün ekranı burada denetlenmez: aynı gün ikinci koşuda antrenman bitmiş sayılır ve
+        // hareket listesi yerine "bitti" satırı çıkar (bkz. tests/unit/client/today.test.tsx).
         await openSection(clientPage, 'workout')
         await expect(
           main
