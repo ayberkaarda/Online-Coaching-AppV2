@@ -11,6 +11,7 @@ import {
   isSessionComplete,
   useCreateWorkoutLogs,
   useExercises,
+  useWorkoutLogs,
   type WorkoutSetInput,
 } from '@repo/api-client'
 import {
@@ -19,9 +20,13 @@ import {
   useWorkoutPlanExercises,
   type SessionExercise,
 } from '@repo/api-client/hooks/useWorkoutSession'
+import { previousSets } from '@repo/domain'
 import type { DayName, WorkoutPlan } from '@repo/types'
 
 import GymMode, { type GymModeExercise } from '@/components/workout/GymMode'
+import { describeSets } from '@/lib/client/describe-sets'
+import { LIVE_WORKOUT } from '@/lib/client/sections'
+import { useUnsavedWarning } from '@/lib/unsaved'
 import { parseDayPlan } from '@/lib/workout-plan'
 
 /** Rest times in seconds; also the full value of the ring. */
@@ -34,17 +39,23 @@ export interface LiveWorkoutOptions {
   /** Who logs the sets. */
   currentUserId: string | undefined
   today: DayName
-  /** The plan as shown, used when it has not been saved yet. */
-  plan: WorkoutPlan
 }
 
-export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWorkoutOptions): {
-  start: () => void
+export interface LiveWorkout {
+  /** `draft` is used only when the saved plan has nothing for today. */
+  start: (draft?: WorkoutPlan) => void
   screen: JSX.Element | null
-} {
+}
+
+export function useLiveWorkout({
+  clientId,
+  currentUserId,
+  today,
+}: LiveWorkoutOptions): LiveWorkout {
   const exercisesQuery = useExercises()
   const exerciseDB = useMemo(() => exercisesQuery.data ?? [], [exercisesQuery.data])
   const planExercisesQuery = useWorkoutPlanExercises(clientId)
+  const logsQuery = useWorkoutLogs(clientId)
   const createWorkoutLogs = useCreateWorkoutLogs()
 
   // Günün antrenmanı KANONİK kaynaktan gelir: kimlikli plan satırları.
@@ -64,6 +75,9 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
   const [restTotal, setRestTotal] = useState(REST_BETWEEN_SETS_SECONDS)
   const [completedSets, setCompletedSets] = useState<WorkoutSetInput[]>([])
 
+  // Sections can change while a workout runs, but closing the page would lose the sets.
+  useUnsavedWarning(LIVE_WORKOUT, isLiveWorkout && completedSets.length > 0)
+
   useEffect(() => {
     if (restTime <= 0) return
     const timer = setInterval(() => setRestTime((prev) => prev - 1), 1000)
@@ -72,8 +86,8 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
 
   const plannedSetCount = totalPlannedSets(liveExercises)
 
-  const startLiveWorkout = (): void => {
-    const todaysPlan = plan[today]
+  const startLiveWorkout = (draft?: WorkoutPlan): void => {
+    const todaysPlan = draft?.[today] ?? ''
 
     // Kanonik kaynak plan satırlarıdır; henüz kaydedilmemiş taslak için metin
     // ayrıştırmasına düşülür (o durumda plan bağı — FK — kurulamaz).
@@ -168,6 +182,7 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
 
   if (!isLiveWorkout) return { start: startLiveWorkout, screen: null }
 
+  const planExerciseIds = liveExercises.flatMap((exercise) => exercise.planExerciseId ?? [])
   const gymExercises: GymModeExercise[] = liveExercises.map((exercise) => {
     const details = exerciseDB.find(
       (candidate) => candidate.name.toLowerCase() === exercise.name.toLowerCase()
@@ -181,6 +196,8 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
       gifSrc: details?.image ?? null,
       animatedGifSrc: details?.gif_url ?? null,
       equipment: details?.equipment ?? null,
+      targetWeightKg: exercise.weightKg,
+      lastTime: describeSets(previousSets(logsQuery.data, exercise, planExerciseIds)),
     }
   })
 

@@ -1,27 +1,21 @@
 'use client'
 
-// GYM MODU — danışanın günün antrenmanını set set uyguladığı ekran (§4.1).
-//
-// SAF SUNUM BİLEŞENİ: burada veri erişimi YOKTUR (AC-2.4). Tüm state ve
-// mutasyonlar `WorkoutTab.tsx`'te yaşar; bu dosya yalnızca çizer ve olayları
-// yukarı bildirir.
-//
-// KİMLİK (ADR-0018 Katman B): bu ekran yeniden yazıldığı için eski dil burada
-// dönüştürülmüş hâlde doğar — 900 ağırlık sınıfı, 24px yarıçap sınıfı, gradyan
-// ve ham gri/slate renkleri YOKTUR; yalnızca semantik token'lar (`bg-surface`,
-// `text-fg`, `text-fg-muted`, `bg-brand`, `rounded-panel`/`rounded-card`/
-// `rounded-control`) kullanılır. Eski sınıf adları burada LİTERAL yazılmaz:
-// ratchet ham alt-dize sayar, yorumdaki bir örnek bile sayaca girerdi.
-//
-// HALKA (ADR-0017): dinlenme sayacı ve oturum kapanışı `LoopRing` ile gösterilir.
-// Halkanın dolgusu CSS animasyonundan DEĞİL state'ten gelir (AC-1.6.7).
+// The guided workout, set by set. Presentation only: the state, the rest timer and saving live
+// in `use-live-workout.tsx`.
 
-import { Play, Video, VideoOff } from 'lucide-react'
+import { Check, Play, Video } from 'lucide-react'
 import { useState } from 'react'
 import type { JSX } from 'react'
 
-import { LoopRing } from '@/components/ui/LoopRing'
-import { formatTime } from '@/lib/utils'
+import {
+  buttonOutline,
+  buttonPrimary,
+  buttonQuiet,
+  field,
+  fieldLabel,
+} from '@/components/ui/controls'
+import { formatKg } from '@/lib/format'
+import { cn, formatTime } from '@/lib/utils'
 
 export interface GymModeExercise {
   /** `workout_logs.plan_exercise_id` FK'si; plan dışı sette `null`. */
@@ -35,6 +29,9 @@ export interface GymModeExercise {
   gifSrc: string | null
   animatedGifSrc: string | null
   equipment: string | null
+  targetWeightKg: number | null
+  /** "60 × 8, 60 × 8" from the last workout with this exercise. */
+  lastTime: string | null
 }
 
 export interface GymModeProps {
@@ -114,13 +111,8 @@ function ExerciseVideo({ url, name }: { url: string; name: string }): JSX.Elemen
 
   if (embed === null) {
     return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 rounded-control bg-accent/10 px-3 py-2 text-xs font-semibold text-accent"
-      >
-        <Video aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      <a href={url} target="_blank" rel="noopener noreferrer" className={cn(buttonQuiet, '-ml-4')}>
+        <Video aria-hidden="true" className="h-5 w-5 shrink-0" />
         Tekniği izle
       </a>
     )
@@ -170,208 +162,211 @@ export default function GymMode({
   const shownSrc = isGifPlaying ? motionSrc : stillSrc
 
   return (
-    <div className="relative mt-4 flex w-full animate-fadeIn flex-col items-center rounded-panel border border-border bg-surface p-6 md:p-10">
-      <button
-        type="button"
-        onClick={onFinish}
-        disabled={isSaving}
-        aria-busy={isSaving}
-        className="absolute top-4 right-4 rounded-control bg-danger/10 px-4 py-2 text-xs font-semibold text-danger hover:bg-danger/20 disabled:opacity-50"
-      >
-        Bitir
-      </button>
+    <div className="mx-auto w-full max-w-xl space-y-6">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-31 font-extrabold text-fg">{dayLabel} antrenmanı</h1>
+          <p className="text-base text-fg-muted">
+            {completedSetCount} / {plannedSetCount} set tamamlandı
+          </p>
+        </div>
+        {isFinished ? null : (
+          <button
+            type="button"
+            onClick={onFinish}
+            disabled={isSaving}
+            aria-busy={isSaving}
+            className={buttonOutline}
+          >
+            Bitir
+          </button>
+        )}
+      </header>
 
-      <h3 className="mb-1 font-display text-20 font-bold tracking-tight text-fg">CANLI GYM MODU</h3>
-      <p className="mb-6 text-xs font-semibold tracking-[0.06em] text-fg-muted uppercase">
-        {dayLabel} Antrenmanı
-      </p>
+      <ProgressLine
+        label="Antrenman ilerlemesi"
+        value={completedSetCount}
+        max={Math.max(completedSetCount, plannedSetCount, 1)}
+        valueText={`${completedSetCount} / ${plannedSetCount} set`}
+        isComplete={isFinished}
+      />
 
       {isFinished ? (
-        // KUTLAMA (ADR-0017): halka KAPANIR ve Kapanış yeşiline döner. Emoji
-        // kullanılmaz (ADR-0016). Hareket azaltma altında renk değişimi
-        // geçişsizdir, dolgu değeri değişmez — bilgi kaybı YOK (AC-1.6.7).
-        <div className="flex flex-col items-center gap-5 py-6 text-center">
-          <LoopRing
-            purpose="gym-session"
-            value={completedSetCount}
-            max={Math.max(completedSetCount, plannedSetCount, 1)}
-            celebrating
-            size={168}
-            strokeWidth={14}
-            label="Antrenman döngüsü"
-            valueText={`${completedSetCount} set tamamlandı, döngü kapandı`}
-          >
-            <span className="font-display text-25 font-bold text-success">{completedSetCount}</span>
-            <span className="text-xs font-semibold tracking-[0.06em] text-fg-muted uppercase">
-              set
-            </span>
-          </LoopRing>
-          <div>
-            <h2 className="font-display text-20 font-bold text-success">DÖNGÜ KAPANDI</h2>
-            <p className="mt-1 text-sm text-fg-muted">
-              Bugünün tüm hareketlerini tamamladın. Kaydı koçuna gönder.
-            </p>
+        <div className="space-y-5">
+          <div className="flex items-start gap-3">
+            <Check aria-hidden="true" className="mt-1 h-7 w-7 shrink-0 text-success" />
+            <div>
+              <h2 className="text-25 font-bold text-fg">Antrenman tamam</h2>
+              <p className="mt-1 text-base text-fg-muted">
+                Bugünün tüm hareketlerini bitirdin. Kaydedince koçun da görür.
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onFinish}
             disabled={isSaving}
             aria-busy={isSaving}
-            className="w-full max-w-xs rounded-control bg-success px-6 py-4 text-base font-bold text-surface active:scale-[0.97] disabled:opacity-50"
+            className={cn(buttonPrimary, 'min-h-14 w-full text-20')}
           >
-            Antrenmanı Kaydet ve Bitir
+            Kaydet ve bitir
+          </button>
+        </div>
+      ) : isResting ? (
+        <div className="space-y-5">
+          <h2 className="text-20 font-bold text-fg">Dinlenme</h2>
+          <p
+            role="timer"
+            aria-label={`Dinlenme süresi ${formatTime(restSeconds)}`}
+            className="font-mono text-[clamp(4.5rem,22vw,7.5rem)] leading-none font-bold text-fg"
+          >
+            {formatTime(restSeconds)}
+          </p>
+          <ProgressLine
+            label="Dinlenme"
+            value={Math.max(0, restTotalSeconds - restSeconds)}
+            max={Math.max(1, restTotalSeconds)}
+            valueText={`${formatTime(restSeconds)} kaldı`}
+          />
+          <p className="text-base text-fg">
+            Sırada <strong className="font-bold">{currentExercise.name}</strong>, set {currentSet} /{' '}
+            {currentExercise.sets}
+          </p>
+          <button
+            type="button"
+            onClick={onSkipRest}
+            className={cn(buttonOutline, 'min-h-14 w-full')}
+          >
+            Dinlenmeyi atla
           </button>
         </div>
       ) : (
-        <div className="w-full max-w-md rounded-panel border border-border bg-canvas p-6 text-center">
-          {isResting ? (
-            // DİNLENME SAYACI — ADR-0017'nin en görünür halka sahnesi.
-            // Dolgu `stroke-dashoffset`ten gelir; CSS animasyonu YOKTUR, bu
-            // yüzden global `prefers-reduced-motion` kuralı onu donduramaz.
-            <div className="flex flex-col items-center gap-4 py-4">
-              <p className="text-xs font-semibold tracking-[0.06em] text-fg-muted uppercase">
-                Dinlenme süresi
+        <div className="space-y-5">
+          <div className="space-y-1">
+            <h2 className="text-25 font-bold [overflow-wrap:anywhere] text-fg">
+              {currentExercise.name}
+            </h2>
+            <p className="text-20 text-fg">
+              Set {currentSet} / {currentExercise.sets}, {currentExercise.reps} tekrar
+              {currentExercise.targetWeightKg === null
+                ? ''
+                : `, ${formatKg(currentExercise.targetWeightKg)}`}
+            </p>
+            {currentExercise.lastTime ? (
+              <p className="text-base text-fg-muted">
+                Geçen sefer <span className="font-mono">{currentExercise.lastTime}</span>
               </p>
-              <LoopRing
-                purpose="gym-session"
-                value={Math.max(0, restTotalSeconds - restSeconds)}
-                max={Math.max(1, restTotalSeconds)}
-                size={200}
-                strokeWidth={14}
-                label="Dinlenme döngüsü"
-                valueText={`${formatTime(restSeconds)} kaldı`}
-              >
-                <div
-                  role="timer"
-                  aria-live="polite"
-                  aria-label={`Dinlenme süresi ${formatTime(restSeconds)}`}
-                  className="font-mono font-bold text-fg tabular-nums"
-                  // ADR-0015/0017: gym modu rakam ölçeği `clamp(64px, 18vw, 96px)`.
-                  // Tailwind ölçeğinde karşılığı yok, bilinçli olarak inline.
-                  style={{ fontSize: 'clamp(64px, 18vw, 96px)', lineHeight: 1 }}
-                >
-                  {formatTime(restSeconds)}
-                </div>
-              </LoopRing>
-              <button
-                type="button"
-                onClick={onSkipRest}
-                className="rounded-control px-3 py-1.5 text-xs font-semibold text-fg-muted underline"
-              >
-                Süreyi Atla
-              </button>
+            ) : null}
+            <p className="sr-only" aria-live="polite">
+              {currentExercise.name}, set {currentSet} / {currentExercise.sets}, hedef{' '}
+              {currentExercise.reps} tekrar.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="live-weight" className={fieldLabel}>
+                Kilo (kg)
+              </label>
+              <input
+                id="live-weight"
+                type="number"
+                inputMode="decimal"
+                value={weight}
+                onChange={(e) => onWeightChange(e.target.value)}
+                className={cn(field, 'min-h-16 text-center font-mono text-25 font-bold')}
+              />
             </div>
-          ) : (
-            <>
-              <p className="mb-4 inline-block rounded-control bg-accent/10 px-3 py-1 text-sm font-semibold text-accent">
-                Hareket {currentIndex + 1} / {exercises.length}
-              </p>
+            <div>
+              <label htmlFor="live-reps" className={fieldLabel}>
+                Tekrar
+              </label>
+              <input
+                id="live-reps"
+                type="number"
+                inputMode="numeric"
+                value={reps}
+                onChange={(e) => onRepsChange(e.target.value)}
+                placeholder={currentExercise.reps.toString()}
+                className={cn(field, 'min-h-16 text-center font-mono text-25 font-bold')}
+              />
+            </div>
+          </div>
 
-              <div
-                className="group relative mb-4 flex h-48 w-full cursor-pointer items-center justify-center overflow-hidden rounded-card border border-border bg-surface-raised"
-                onMouseEnter={() => setIsGifPlaying(true)}
-                onMouseLeave={() => setIsGifPlaying(false)}
-              >
-                {shownSrc === null ? (
-                  <div className="flex flex-col items-center gap-2 text-fg-muted">
-                    <VideoOff aria-hidden="true" className="h-8 w-8" />
-                    <span className="text-[10px] font-semibold">Görsel Bulunamadı</span>
-                  </div>
-                ) : (
-                  <>
-                    <img
-                      src={shownSrc}
-                      alt={`${currentExercise.name} hareketinin gösterimi`}
-                      loading="lazy"
-                      className={`h-full w-full object-cover transition-all duration-base ${
-                        isGifPlaying ? 'scale-105 opacity-100' : 'scale-100 opacity-60 grayscale'
-                      }`}
-                    />
-                    {!isGifPlaying && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="flex items-center gap-1.5 rounded-control bg-fg/80 px-4 py-2 text-xs font-semibold text-canvas">
-                          <Play aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                          Oynatmak için Üzerine Gel
-                        </div>
-                      </div>
-                    )}
-                    {currentExercise.equipment ? (
-                      <span className="absolute right-2 bottom-2 z-10 rounded-control bg-fg/80 px-2 py-1 text-[10px] text-canvas">
-                        {currentExercise.equipment}
-                      </span>
-                    ) : null}
-                  </>
-                )}
-              </div>
+          <button
+            type="button"
+            onClick={onCompleteSet}
+            className={cn(buttonPrimary, 'min-h-14 w-full text-20')}
+          >
+            {currentSet === currentExercise.sets ? 'Son seti tamamla' : 'Seti tamamla'}
+          </button>
 
-              {currentExercise.videoUrl ? (
-                <div className="mb-4">
-                  <ExerciseVideo url={currentExercise.videoUrl} name={currentExercise.name} />
-                </div>
-              ) : null}
-
-              <h2 className="mb-2 font-display text-20 font-bold text-fg">
-                {currentExercise.name}
-              </h2>
-              <p className="mb-6 text-base font-semibold text-fg-muted">
-                Set {currentSet} / {currentExercise.sets}{' '}
-                <span className="text-accent">({currentExercise.reps} Tekrar)</span>
-              </p>
-
-              <p className="sr-only" aria-live="polite">
-                {currentExercise.name}, set {currentSet} / {currentExercise.sets}, hedef{' '}
-                {currentExercise.reps} tekrar.
-              </p>
-
-              <div className="mb-6 flex gap-4">
-                <div className="flex-1">
-                  <label
-                    htmlFor="live-weight"
-                    className="mb-1 block text-xs font-semibold tracking-[0.06em] text-fg-muted uppercase"
-                  >
-                    KİLO (KG)
-                  </label>
-                  <input
-                    id="live-weight"
-                    type="number"
-                    value={weight}
-                    onChange={(e) => onWeightChange(e.target.value)}
-                    className="w-full rounded-control border-2 border-border-control bg-surface p-4 text-center font-mono text-lg font-bold text-fg tabular-nums outline-hidden focus:border-accent"
-                  />
-                </div>
-                <div className="flex-1">
-                  <label
-                    htmlFor="live-reps"
-                    className="mb-1 block text-xs font-semibold tracking-[0.06em] text-fg-muted uppercase"
-                  >
-                    TEKRAR
-                  </label>
-                  <input
-                    id="live-reps"
-                    type="number"
-                    value={reps}
-                    onChange={(e) => onRepsChange(e.target.value)}
-                    placeholder={currentExercise.reps.toString()}
-                    className="w-full rounded-control border-2 border-border-control bg-surface p-4 text-center font-mono text-lg font-bold text-fg tabular-nums outline-hidden focus:border-accent"
-                  />
-                </div>
-              </div>
-
+          <div className="space-y-4 border-t border-border pt-5">
+            <p className="text-base text-fg-muted">
+              Hareket {currentIndex + 1} / {exercises.length}
+              {currentExercise.equipment ? `, ${currentExercise.equipment}` : ''}
+            </p>
+            {shownSrc === null ? null : (
               <button
                 type="button"
-                onClick={onCompleteSet}
-                className="w-full rounded-control bg-brand py-4 text-base font-bold text-brand-fg active:scale-[0.97]"
+                aria-pressed={isGifPlaying}
+                aria-label={
+                  isGifPlaying ? 'Hareketi durdur' : `${currentExercise.name} hareketini oynat`
+                }
+                onClick={() => setIsGifPlaying((current) => !current)}
+                className="relative block aspect-video w-full overflow-hidden rounded-card bg-surface-sunken"
               >
-                {currentSet === currentExercise.sets ? 'Son Seti Tamamla' : 'Seti Tamamla'}
+                <img
+                  src={shownSrc}
+                  alt={`${currentExercise.name} hareketinin gösterimi`}
+                  loading="lazy"
+                  className="h-full w-full object-contain"
+                />
+                {isGifPlaying ? null : (
+                  <span className="absolute bottom-3 left-3 flex items-center gap-2 rounded-control bg-fg px-3 py-2 text-base font-bold text-canvas">
+                    <Play aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    Oynat
+                  </span>
+                )}
               </button>
-            </>
-          )}
-
-          <p className="mt-5 text-xs text-fg-muted">
-            {completedSetCount} / {plannedSetCount} set tamamlandı
-          </p>
+            )}
+            {currentExercise.videoUrl ? (
+              <ExerciseVideo url={currentExercise.videoUrl} name={currentExercise.name} />
+            ) : null}
+          </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function ProgressLine({
+  label,
+  value,
+  max,
+  valueText,
+  isComplete = false,
+}: {
+  label: string
+  value: number
+  max: number
+  valueText: string
+  isComplete?: boolean
+}): JSX.Element {
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-valuetext={valueText}
+      className="h-2 overflow-hidden rounded-pill bg-accent-soft"
+    >
+      <div
+        className={cn('h-full origin-left', isComplete ? 'bg-success' : 'bg-accent')}
+        style={{ transform: `scaleX(${Math.min(1, value / max)})` }}
+      />
     </div>
   )
 }
