@@ -41,6 +41,7 @@ const BY_CODE: Record<string, string> = {
   session_expired: SIGNED_OUT,
   refresh_token_not_found: SIGNED_OUT,
   invalid_credentials: 'E-posta veya şifre hatalı.',
+  captcha_failed: 'Güvenlik doğrulaması tamamlanamadı. Yeniden dene.',
   same_password: 'Yeni şifre eskisiyle aynı olamaz.',
   weak_password: 'Bu şifre yeterince güçlü değil. Daha uzun ya da daha karışık bir şifre seç.',
   mfa_verification_failed: 'Kod yanlış ya da süresi dolmuş. Uygulamadaki yeni kodu gir.',
@@ -67,6 +68,11 @@ const BY_MESSAGE: readonly (readonly [RegExp, string])[] = [
 function codeOf(error: Error): string | undefined {
   const { code } = error as Error & { code?: unknown }
   return typeof code === 'string' ? code : undefined
+}
+
+/** The auth server wants a captcha token, or did not accept the one it got. */
+export function isCaptchaError(error: unknown): boolean {
+  return error instanceof Error && codeOf(error) === 'captcha_failed'
 }
 
 /** One or two plain sentences about what went wrong. Never the raw message of a library. */
