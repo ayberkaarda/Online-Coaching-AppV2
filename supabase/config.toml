@@ -182,3 +182,7 @@ web3 = 30
 
 [analytics]
 enabled = false
+
+# Called by the database, not by users: it checks its own shared secret instead of a JWT.
+[functions.push-dispatch]
+verify_jwt = false
