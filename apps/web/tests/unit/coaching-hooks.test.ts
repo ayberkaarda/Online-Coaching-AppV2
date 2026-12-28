@@ -33,6 +33,7 @@ function fakeSupabase(tables: Record<string, Reply>, rpc = vi.fn()) {
       'is',
       'not',
       'order',
+      'range',
       'update',
       'delete',
       'maybeSingle',

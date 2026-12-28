@@ -18,6 +18,7 @@ import { reportFailure } from '../error-text'
 import { queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import { useSupabaseClient } from '../context'
+import { fetchAllRows } from './useCatalog'
 import { useNotifier } from '../notify'
 import type { TablesInsert, WorkoutLog } from '@repo/types'
 
@@ -27,13 +28,18 @@ export function useWorkoutLogs(clientId?: string) {
     queryKey: queryKeys.workoutLogs(clientId),
     enabled: Boolean(clientId),
     queryFn: async (): Promise<WorkoutLog[]> => {
-      const { data, error } = await supabase
-        .from('workout_logs')
-        .select('*')
-        .eq('client_id', clientId ?? '')
-        .order('created_at', { ascending: false })
-      if (error) throw wrapSupabaseError(error, { table: 'workout_logs', op: 'select' })
-      return data
+      // One row is one set, so a few months are more than one answer of the API can hold.
+      return fetchAllRows<WorkoutLog>(
+        (from, to) =>
+          supabase
+            .from('workout_logs')
+            .select('*')
+            .eq('client_id', clientId ?? '')
+            .order('created_at', { ascending: false })
+            .order('id')
+            .range(from, to),
+        { table: 'workout_logs', op: 'select' }
+      )
     },
   })
 }
@@ -85,6 +91,8 @@ export function useCreateWorkoutLog() {
 
 /** Canlı antrenman modunda tamamlanan TEK bir set. */
 export interface WorkoutSetInput {
+  /** Made when the set is done and kept for every try, so a repeated save writes it once. */
+  client_mutation_id?: string
   exercise_name: string
   /**
    * Setin OTURUM İÇİNDEKİ sırası (1'den başlar) — egzersiz içindeki sırası
@@ -136,6 +144,7 @@ export function buildWorkoutLogRows({
     reps: set.reps ?? null,
     rpe: set.rpe ?? null,
     completed_at: stamp,
+    ...(set.client_mutation_id ? { client_mutation_id: set.client_mutation_id } : {}),
   }))
 }
 
@@ -202,6 +211,42 @@ export function groupLogsIntoSessions(logs: readonly WorkoutLog[] | null | undef
   return sessions
 }
 
+const UNIQUE_VIOLATION = '23505'
+
+/**
+ * Some of these sets are already there: the answer to an earlier try was lost. Writes only the
+ * others, and gives the earlier ones the stamp if the workout was finished since.
+ */
+async function insertMissingSets(
+  supabase: ReturnType<typeof useSupabaseClient>,
+  rows: TablesInsert<'workout_logs'>[]
+): Promise<void> {
+  const clientId = rows[0]?.client_id ?? ''
+  const ids = rows.flatMap((row) => row.client_mutation_id ?? [])
+  const { data, error } = await supabase
+    .from('workout_logs')
+    .select('client_mutation_id')
+    .eq('client_id', clientId)
+    .in('client_mutation_id', ids)
+  if (error) throw wrapSupabaseError(error, { table: 'workout_logs', op: 'select' })
+
+  const saved = data.flatMap((row) => row.client_mutation_id ?? [])
+  const missing = rows.filter((row) => !saved.includes(row.client_mutation_id ?? ''))
+  if (missing.length === 0) return
+
+  const stamp = rows[0]?.completed_at
+  if (stamp) {
+    const { error: stampError } = await supabase
+      .from('workout_logs')
+      .update({ completed_at: stamp })
+      .eq('client_id', clientId)
+      .in('client_mutation_id', saved)
+    if (stampError) throw wrapSupabaseError(stampError, { table: 'workout_logs', op: 'update' })
+  }
+  const { error: insertError } = await supabase.from('workout_logs').insert(missing)
+  if (insertError) throw wrapSupabaseError(insertError, { table: 'workout_logs', op: 'insert' })
+}
+
 /** Toplu set kaydı — tek sorguda insert eder. */
 export function useCreateWorkoutLogs() {
   const supabase = useSupabaseClient()
@@ -215,7 +260,8 @@ export function useCreateWorkoutLogs() {
       const rows = buildWorkoutLogRows(input)
 
       const { error } = await supabase.from('workout_logs').insert(rows)
-      if (error) throw wrapSupabaseError(error, { table: 'workout_logs', op: 'insert' })
+      if (error?.code === UNIQUE_VIOLATION) await insertMissingSets(supabase, rows)
+      else if (error) throw wrapSupabaseError(error, { table: 'workout_logs', op: 'insert' })
       return rows.length
     },
     onSuccess: (count, { clientId }) => {

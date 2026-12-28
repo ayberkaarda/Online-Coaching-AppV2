@@ -131,6 +131,7 @@ export function useLiveWorkout({
     setCompletedSets((prev) => [
       ...prev,
       {
+        client_mutation_id: crypto.randomUUID(),
         exercise_name: ex.name,
         set_number: prev.length + 1,
         plan_exercise_id: ex.planExerciseId,
