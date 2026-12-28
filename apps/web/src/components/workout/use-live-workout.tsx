@@ -4,7 +4,7 @@
 // `screen` replaces the plan while a workout is running.
 
 import type { JSX } from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import {
@@ -75,6 +75,8 @@ export function useLiveWorkout({
   const [restTime, setRestTime] = useState(0)
   const [restTotal, setRestTotal] = useState(REST_BETWEEN_SETS_SECONDS)
   const [completedSets, setCompletedSets] = useState<WorkoutSetInput[]>([])
+  /** One finish time for every try: sets of one workout are found again by it. */
+  const finishedAt = useRef<string | null>(null)
 
   useLiveWorkoutGuard(isLiveWorkout && completedSets.length > 0)
 
@@ -107,6 +109,7 @@ export function useLiveWorkout({
     setCurrentExIdx(0)
     setCurrentSet(1)
     setCompletedSets([])
+    finishedAt.current = null
     setLiveWeight('')
     setLiveReps('')
     setRestTime(0)
@@ -169,7 +172,7 @@ export function useLiveWorkout({
     // `buildWorkoutLogRows` onu satırların TAMAMINA aynen yazar. Yarım bırakılan
     // antrenmanda damga NULL kalır — "set girildi, antrenman bitirilmedi".
     const completedAt = isSessionComplete(completedSets.length, plannedSetCount)
-      ? new Date().toISOString()
+      ? (finishedAt.current ??= new Date().toISOString())
       : null
 
     // Başarı/hata toast'ı hook içinde gösterilir.

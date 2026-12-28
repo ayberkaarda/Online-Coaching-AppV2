@@ -17,7 +17,7 @@ function setup(saved: string[]) {
       : { error: null }
   )
   const stamped = vi.fn(async () => ({ error: null }))
-  const update = vi.fn(() => ({ eq: () => ({ in: stamped }) }))
+  const update = vi.fn(() => ({ eq: () => ({ is: () => ({ in: stamped }) }) }))
   const select = () => ({
     eq: () => ({
       in: async () => ({ data: saved.map((id) => ({ client_mutation_id: id })), error: null }),
@@ -33,11 +33,10 @@ function setup(saved: string[]) {
   return { insert, update, stamped, save }
 }
 
-it('counts as saved when every set is there, and writes nothing more', async () => {
-  const { insert, update, save } = setup(['a', 'b'])
+it('counts as saved when every set is there, and inserts nothing more', async () => {
+  const { insert, save } = setup(['a', 'b'])
   await expect(save(['a', 'b'])).resolves.toBe(2)
   expect(insert).toHaveBeenCalledOnce()
-  expect(update).not.toHaveBeenCalled()
 })
 
 it('adds only the sets done since, under one finish time', async () => {
@@ -48,4 +47,7 @@ it('adds only the sets done since, under one finish time', async () => {
   ])
   expect(update).toHaveBeenCalledWith({ completed_at: 'now' })
   expect(stamped).toHaveBeenCalledWith('client_mutation_id', ['a'])
+  expect(stamped.mock.invocationCallOrder[0]).toBeGreaterThan(
+    insert.mock.invocationCallOrder[1] ?? Infinity
+  )
 })

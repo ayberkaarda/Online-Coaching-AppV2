@@ -232,19 +232,22 @@ async function insertMissingSets(
 
   const saved = data.flatMap((row) => row.client_mutation_id ?? [])
   const missing = rows.filter((row) => !saved.includes(row.client_mutation_id ?? ''))
-  if (missing.length === 0) return
-
-  const stamp = rows[0]?.completed_at
-  if (stamp) {
-    const { error: stampError } = await supabase
-      .from('workout_logs')
-      .update({ completed_at: stamp })
-      .eq('client_id', clientId)
-      .in('client_mutation_id', saved)
-    if (stampError) throw wrapSupabaseError(stampError, { table: 'workout_logs', op: 'update' })
+  if (missing.length > 0) {
+    const { error: insertError } = await supabase.from('workout_logs').insert(missing)
+    if (insertError) throw wrapSupabaseError(insertError, { table: 'workout_logs', op: 'insert' })
   }
-  const { error: insertError } = await supabase.from('workout_logs').insert(missing)
-  if (insertError) throw wrapSupabaseError(insertError, { table: 'workout_logs', op: 'insert' })
+
+  // Last on purpose: a workout must not count as finished while sets are missing. A set that
+  // already has a time keeps it.
+  const stamp = rows[0]?.completed_at
+  if (!stamp) return
+  const { error: stampError } = await supabase
+    .from('workout_logs')
+    .update({ completed_at: stamp })
+    .eq('client_id', clientId)
+    .is('completed_at', null)
+    .in('client_mutation_id', saved)
+  if (stampError) throw wrapSupabaseError(stampError, { table: 'workout_logs', op: 'update' })
 }
 
 /** Toplu set kaydı — tek sorguda insert eder. */
