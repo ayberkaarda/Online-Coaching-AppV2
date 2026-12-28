@@ -46,6 +46,9 @@ export default function MessagesTab({
   const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState<string | null>(null)
   const messageListRef = useRef<HTMLDivElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  // The last message that did not go out. Sending the same thing again uses the same id, so a
+  // lost answer never leaves it in the chat twice.
+  const failedRef = useRef<{ id: string; text: string; file: File | undefined } | null>(null)
 
   const coachIdQuery = useCoachId()
   const coachId = coachIdQuery.data
@@ -85,11 +88,9 @@ export default function MessagesTab({
   // tetiklenir. İkinci koşul olmadan "sohbet DOM'da mounted ama pencere
   // arka planda" durumu yanlışlıkla "görüldü" sayılırdı.
   //
-  // Mutation zaten TOPLU çalışır (tüm konuşmanın okunmamışlarını tek istekte
-  // işaretler, bkz. useMarkConversationRead) ve sunucuda `.is('read_at', null)`
-  // ile filtrelenir; bu yüzden birden fazla balon aynı anda görünür
-  // olduğunda/kaydırma sırasında tekrar tetiklenmesi ZARARSIZDIR (idempotent,
-  // 0 satır güncellenince `onSuccess` sayaç sorgusunu bile invalidate etmez).
+  // Only the bubbles that were on the screen are named, so a message that arrives in between
+  // or was never scrolled to stays unread. Naming one twice is harmless: the server skips
+  // messages that already have a read time.
   // ---------------------------------------------------------------------------
   const observerRef = useRef<IntersectionObserver | null>(null)
   const intersectingUnreadRef = useRef<Set<string>>(new Set())
@@ -111,7 +112,7 @@ export default function MessagesTab({
           else intersecting.delete(id)
         }
         if (intersecting.size > 0 && document.visibilityState === 'visible') {
-          markConversationRead.mutate()
+          markConversationRead.mutate([...intersecting])
         }
       },
       { root, threshold: 0.6 }
@@ -130,7 +131,7 @@ export default function MessagesTab({
   useEffect(() => {
     const handleVisibilityChange = (): void => {
       if (document.visibilityState === 'visible' && intersectingUnreadRef.current.size > 0) {
-        markConversationRead.mutate()
+        markConversationRead.mutate([...intersectingUnreadRef.current])
       }
     }
     document.addEventListener('visibilitychange', handleVisibilityChange)
@@ -189,12 +190,21 @@ export default function MessagesTab({
       return
     }
 
-    setNewMessage('')
+    // Taken now: a message that comes in while a photo uploads has not been seen yet.
+    const seenIds = messages
+      .filter((message) => message.receiver_id === currentUserId && message.read_at === null)
+      .map((message) => message.id)
+
     const file = attachmentFile ?? undefined
+    const failed = failedRef.current
+    const id = failed?.text === text && failed.file === file ? failed.id : crypto.randomUUID()
+    failedRef.current = null
+    setNewMessage('')
     clearAttachment()
     // Optimistic güncelleme ve hata toast'ı hook içinde yapılır.
     sendMessage.mutate(
       {
+        id,
         senderId: currentUserId,
         receiverId: chatPartnerId,
         message: text,
@@ -206,7 +216,16 @@ export default function MessagesTab({
       {
         onSuccess: () => {
           recordActivityEvent('message_sent')
-          if (!marksReadOnView) markConversationRead.mutate()
+          if (!marksReadOnView && seenIds.length > 0) markConversationRead.mutate(seenIds)
+        },
+        onError: () => {
+          failedRef.current = { id, text, file }
+          // Whatever was typed in the meantime is not replaced.
+          setNewMessage((current) => (current.trim() === '' ? text : `${text}\n${current}`))
+          if (file) {
+            setAttachmentFile((current) => current ?? file)
+            setAttachmentPreviewUrl((current) => current ?? URL.createObjectURL(file))
+          }
         },
       }
     )

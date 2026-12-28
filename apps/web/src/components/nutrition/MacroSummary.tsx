@@ -4,9 +4,10 @@ import type { JSX } from 'react'
 import { useMemo } from 'react'
 
 import { sumNutritionLogsForDate, useNutritionLogs, useNutritionTargets } from '@repo/api-client'
-import { todayIsoDate } from '@repo/api-client/date'
+import { toLocalIsoDate } from '@repo/api-client/date'
 
 import { QueryState } from '@/components/ui'
+import { useNow } from '@/lib/use-now'
 
 import { MacroDashboard } from './MacroDashboard'
 
@@ -22,9 +23,11 @@ export function MacroSummary({
 }): JSX.Element {
   const targetsQuery = useNutritionTargets(clientId)
   const logsQuery = useNutritionLogs(clientId)
+  // The day is an input of the sum: an open tab has to start over at midnight.
+  const today = toLocalIsoDate(useNow())
   const totals = useMemo(
-    () => sumNutritionLogsForDate(logsQuery.data ?? [], todayIsoDate()),
-    [logsQuery.data]
+    () => sumNutritionLogsForDate(logsQuery.data ?? [], today),
+    [logsQuery.data, today]
   )
 
   return (

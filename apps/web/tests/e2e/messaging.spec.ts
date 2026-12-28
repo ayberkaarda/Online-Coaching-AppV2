@@ -131,6 +131,54 @@ test.describe('Mesajlaşma Akışı', () => {
     }
   )
 
+  test(
+    'an answer from the queue survives a reload in its undo window and arrives once',
+    { annotation: resource('messages:client1') },
+    async ({ page, browser }) => {
+      await login(page, TEST_USERS.client)
+      await page.getByRole('tab', { name: /sohbet/i }).click()
+      const question = `E2E soru ${randomSuffix()}`
+      await page.getByLabel('Mesajınız').fill(question)
+      await page.getByRole('tabpanel').getByRole('button', { name: 'Gönder' }).click()
+      const clientLog = page.getByRole('log', { name: 'Mesajlar' })
+      await expect(clientLog.locator('li').filter({ hasText: question })).toContainText('Sen:')
+
+      const coachContext = await browser.newContext()
+      try {
+        const coachPage = await coachContext.newPage()
+        // The page asks before it closes while an answer is on its way.
+        coachPage.on('dialog', (dialog) => void dialog.accept())
+        await loginAsCoach(coachPage)
+        await coachPage.goto('/?kind=message')
+        await coachPage
+          .getByRole('button', { name: /Ahmet Yılmaz/ })
+          .first()
+          .click()
+        await expect(coachPage.getByText(question).last()).toBeVisible()
+
+        const answer = `E2E cevap ${randomSuffix()}`
+        await coachPage.getByLabel('Ahmet için yanıtın').fill(answer)
+        await coachPage.getByRole('button', { name: 'Gönder, sıradakine geç' }).click()
+        await coachPage.reload()
+
+        const received = clientLog.locator('li').filter({ hasText: answer })
+        await expect(received).toHaveCount(1)
+        const stored = (): Promise<string[]> =>
+          coachPage.evaluate(() =>
+            Object.keys(sessionStorage).filter((key) => key.startsWith('coach-outbox:'))
+          )
+        await expect.poll(stored).toEqual([])
+        await coachPage.reload()
+        await expect(coachPage.getByRole('main').getByRole('heading').first()).toBeVisible()
+        await page.reload()
+        await page.getByRole('tab', { name: /sohbet/i }).click()
+        await expect(received).toHaveCount(1)
+      } finally {
+        await coachContext.close()
+      }
+    }
+  )
+
   test('koç danışan seçmeden sohbet arayüzünü kullanamıyor', async ({ page }) => {
     await loginAsCoach(page)
     await page.goto('/clients')

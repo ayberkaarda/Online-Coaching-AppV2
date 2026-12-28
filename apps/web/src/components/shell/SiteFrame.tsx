@@ -7,7 +7,7 @@
 import { Inbox, Megaphone, User, UserCog, Users } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import type { JSX, ReactNode } from 'react'
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect } from 'react'
 
 import { useSession } from '@repo/api-client'
 
@@ -17,7 +17,10 @@ import { ShellControls } from '@/components/shell/ShellControls'
 import { buttonOutline } from '@/components/ui/controls'
 import { useClientAccount } from '@/lib/client/access'
 import { useCoachAccess } from '@/lib/coach/access'
-import { flushAnswers, hasWaitingAnswers, resetQueueSession } from '@/lib/coach/queue-session'
+import { hasWaitingAnswers } from '@/lib/coach/queue-session'
+import { useAnswerSender } from '@/lib/coach/use-answer-sender'
+import { hasDrafts } from '@/lib/drafts'
+import { useIdentityReset } from '@/lib/use-identity-reset'
 import { cn } from '@/lib/utils'
 
 const COACH_ITEMS: readonly ShellItem[] = [
@@ -35,26 +38,21 @@ export function SiteFrame({ children }: { children: ReactNode }): JSX.Element {
   const access = useCoachAccess()
   const account = useClientAccount()
   const { data: session } = useSession()
-  const userId = session?.user.id
-  const lastUserId = useRef(userId)
+  const switches = useIdentityReset()
+  useAnswerSender(access === 'coach' ? (session?.user.id ?? null) : null)
 
-  useEffect(() => {
-    if (lastUserId.current && lastUserId.current !== userId) resetQueueSession()
-    lastUserId.current = userId
-  }, [userId])
+  const isCoach = access === 'coach' || access === 'locked' || access === 'error'
 
-  // A closing page gets one last chance to send what is still in its undo window.
+  // Asks before the page closes. It must not send anything itself: the user can still stay,
+  // and after a reload the stored answers of a coach leave on their own.
   useEffect(() => {
     function handleBeforeUnload(event: BeforeUnloadEvent): void {
-      if (!hasWaitingAnswers()) return
-      event.preventDefault()
-      void flushAnswers()
+      if (hasWaitingAnswers() || hasDrafts()) event.preventDefault()
     }
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [])
 
-  const isCoach = access === 'coach' || access === 'locked'
   const active = COACH_ITEMS.find((item) => item.href === pathname)
   const footer = <ShellControls className={cn(railControl, 'hover:bg-brand-fg/15')} />
   const nav =
@@ -71,7 +69,7 @@ export function SiteFrame({ children }: { children: ReactNode }): JSX.Element {
           <ShellControls className={cn(buttonOutline, 'flex-1')} />
         </div>
       ) : null}
-      {children}
+      <Fragment key={switches}>{children}</Fragment>
     </AppShell>
   )
 }

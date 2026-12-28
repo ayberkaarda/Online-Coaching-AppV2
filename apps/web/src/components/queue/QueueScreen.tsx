@@ -128,7 +128,6 @@ export function QueueScreen(): JSX.Element {
                   }
                 : null
             }
-            refreshQueue={async () => (await queueQuery.refetch()).data ?? []}
           />
         ) : queueQuery.isLoading ? (
           <div className="space-y-4 p-8" aria-hidden="true">

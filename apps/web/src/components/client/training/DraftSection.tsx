@@ -21,7 +21,6 @@ import { ProgramGeneratorForm } from '@/components/workout/ProgramGeneratorForm'
 import { WeekPlanTable } from '@/components/workout/WeekPlanTable'
 import { usePlanDraft } from '@/components/workout/use-plan-draft'
 import { formatWhen } from '@/lib/format'
-import { useUnsavedWarning } from '@/lib/unsaved'
 import { jsonToWorkoutPlan, parseDayPlan } from '@/lib/workout-plan'
 
 export interface DraftSectionProps {
@@ -78,10 +77,9 @@ function WaitingDraft({ approval, now }: { approval: ProgramApproval; now: Date 
 }
 
 function DraftEditor({ clientId, now, onStartWorkout }: DraftSectionProps): JSX.Element {
-  const draft = usePlanDraft(clientId)
+  const draft = usePlanDraft(clientId, { keep: true })
   const planQuery = useWorkoutPlanExercises(clientId)
   const submit = useSubmitProgramForApproval()
-  useUnsavedWarning('workout-draft', draft.isDirty)
 
   const today = dayNameOf(now)
   // Today's saved program always comes first; the draft can only fill an empty day.
@@ -95,7 +93,7 @@ function DraftEditor({ clientId, now, onStartWorkout }: DraftSectionProps): JSX.
       toast.error('Taslak boş. En az bir güne hareket yaz.')
       return
     }
-    submit.mutate({ clientId, plan: draft.plan })
+    void draft.save((plan) => submit.mutateAsync({ clientId, plan }))
   }
 
   return (
@@ -126,9 +124,11 @@ function DraftEditor({ clientId, now, onStartWorkout }: DraftSectionProps): JSX.
       ) : null}
       <SaveBar
         label="Koçun onayına gönder"
+        isReady={draft.isReady}
         isDirty={draft.isDirty}
         isSaving={submit.isPending}
         onSave={handleSubmit}
+        onDiscard={draft.discard}
       />
     </div>
   )

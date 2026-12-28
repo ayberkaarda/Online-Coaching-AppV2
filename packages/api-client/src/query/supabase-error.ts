@@ -31,6 +31,18 @@ export class SupabaseQueryError extends Error {
 }
 
 /**
+ * The work was already done, on another screen or by an earlier try whose answer was lost.
+ * Nothing was written this time. Callers drop the item instead of offering another try.
+ */
+export class AlreadyHandledError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AlreadyHandledError'
+    Object.setPrototypeOf(this, AlreadyHandledError.prototype)
+  }
+}
+
+/**
  * `throw new Error(error.message)` yerine kullanılacak tek satırlık yardımcı.
  * Dönen değer FIRLATILMAZ, çağıran `throw wrapSupabaseError(...)` yazmalıdır — böylece
  * TypeScript'in "bu dal hiçbir zaman dönmüyor" akış analizinden faydalanılır.

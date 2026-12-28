@@ -34,7 +34,6 @@ export interface QueueDetailProps extends QueueItemProps {
   queue: readonly CoachQueueItem[]
   focusOnMount: boolean
   onBack: () => void
-  refreshQueue: () => Promise<readonly CoachQueueItem[]>
 }
 
 /** The tab of the client page that belongs to the item. */
@@ -69,7 +68,6 @@ export function QueueDetail({
   onBack,
   onDone,
   onPostpone,
-  refreshQueue,
 }: QueueDetailProps): JSX.Element {
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -121,9 +119,7 @@ export function QueueDetail({
         <div className="min-w-0 flex-1">
           {item.kind === 'form' ? <FormDetail {...itemProps} /> : null}
           {item.kind === 'approval' ? <ApprovalDetail {...itemProps} /> : null}
-          {item.kind === 'message' ? (
-            <MessageDetail {...itemProps} refreshQueue={refreshQueue} />
-          ) : null}
+          {item.kind === 'message' ? <MessageDetail {...itemProps} /> : null}
           {item.kind === 'silent' ? <SilentDetail {...itemProps} /> : null}
         </div>
         <ClientContext

@@ -6,7 +6,7 @@
 import { usePathname } from 'next/navigation'
 import { useCallback } from 'react'
 
-import { confirmLeave } from '@/lib/unsaved'
+import { confirmLeavingWorkout } from '@/lib/client/live-workout'
 import { patchSearch, useUrlParams } from '@/lib/url-params'
 
 export const CLIENT_SECTIONS = [
@@ -20,9 +20,6 @@ export const CLIENT_SECTIONS = [
 ] as const
 
 export type ClientSection = (typeof CLIENT_SECTIONS)[number]
-
-/** Editors that stay mounted while the section changes; leaving the page still ends them. */
-export const LIVE_WORKOUT = 'live-workout'
 
 /** An unknown value opens the first section instead of an empty page. */
 export function parseSection(value: string | null): ClientSection {
@@ -39,7 +36,7 @@ export function useOpenSection(): ClientSection {
 }
 
 /**
- * For `<Link onNavigate>`: asks before typed work is lost, and switches sections of the home
+ * For `<Link onNavigate>`: asks before a running workout is lost, and switches sections of the home
  * without a round trip. Every other link is left to the router.
  */
 export function useSectionLink(): (href: string, event: { preventDefault: () => void }) => void {
@@ -50,7 +47,7 @@ export function useSectionLink(): (href: string, event: { preventDefault: () => 
     (href, event) => {
       const target = new URL(href, window.location.origin)
       const staysHome = pathname === '/' && target.pathname === '/'
-      if (!confirmLeave(staysHome ? LIVE_WORKOUT : undefined)) {
+      if (!staysHome && !confirmLeavingWorkout()) {
         event.preventDefault()
         return
       }

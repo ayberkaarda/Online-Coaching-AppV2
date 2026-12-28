@@ -125,6 +125,52 @@ describe('NotificationForm', () => {
     })
   })
 
+  it('an unknown recipient chooses nobody and nothing is sent until the coach picks', async () => {
+    const mutation = mockSendNotification()
+    vi.mocked(useSendNotification).mockReturnValue(mutation)
+    const user = userEvent.setup()
+
+    render(
+      <NotificationForm clients={clients} initialTarget="33333333-3333-4333-8333-333333333333" />
+    )
+    expect(screen.getByRole('option', { name: 'Danışan seç' })).toHaveProperty('selected', true)
+    expect(screen.getByRole('alert')).toHaveTextContent('Danışan bulunamadı.')
+
+    await user.type(screen.getByLabelText('Başlık'), 'Özel Not')
+    await user.type(screen.getByLabelText('Mesaj'), 'Sadece sana.')
+    await user.click(screen.getByRole('button', { name: 'Gönder' }))
+    expect(mutation.mutateAsync).not.toHaveBeenCalled()
+
+    await user.selectOptions(screen.getByLabelText('Kime'), CLIENT_2_ID)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Gönder' }))
+    await waitFor(() => expect(mutation.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(mutation.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ clientIds: [CLIENT_2_ID] })
+    )
+  })
+
+  it('never falls back to everybody when the chosen client leaves the list', async () => {
+    const mutation = mockSendNotification()
+    vi.mocked(useSendNotification).mockReturnValue(mutation)
+    const user = userEvent.setup()
+
+    const { rerender } = render(<NotificationForm clients={clients} initialTarget={CLIENT_1_ID} />)
+    await user.type(screen.getByLabelText('Başlık'), 'Özel Not')
+    await user.type(screen.getByLabelText('Mesaj'), 'Sadece sana.')
+    rerender(
+      <NotificationForm
+        clients={clients.filter((client) => client.id !== CLIENT_1_ID)}
+        initialTarget={CLIENT_1_ID}
+      />
+    )
+    await user.click(screen.getByRole('button', { name: 'Gönder' }))
+
+    expect(screen.getByRole('option', { name: 'Danışan seç' })).toHaveProperty('selected', true)
+    expect(screen.getByLabelText('Başlık')).toHaveValue('Özel Not')
+    expect(mutation.mutateAsync).not.toHaveBeenCalled()
+  })
+
   it('isPending iken buton disabled olur ve metin "Gönderiliyor..." olur', () => {
     const mutation = mockSendNotification({ isPending: true })
     vi.mocked(useSendNotification).mockReturnValue(mutation)

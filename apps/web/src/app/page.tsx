@@ -10,6 +10,7 @@ import { useEffect } from 'react'
 
 import { ClientHome } from '@/components/client/ClientHome'
 import { CoachPage } from '@/components/coach/CoachPage'
+import { MfaCheckFailed } from '@/components/coach/MfaCheckFailed'
 import { QueueScreen } from '@/components/queue/QueueScreen'
 import { PageLoader } from '@/components/ui/PageLoader'
 import { useCoachAccess } from '@/lib/coach/access'
@@ -24,6 +25,7 @@ export default function HomePage(): JSX.Element {
 
   if (access === 'client') return <ClientHome />
   if (access === 'loading' || access === 'signed-out') return <PageLoader />
+  if (access === 'error') return <MfaCheckFailed />
   return (
     <CoachPage>
       <QueueScreen />

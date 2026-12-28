@@ -23,7 +23,6 @@ import { PlanExports } from '@/components/nutrition/PlanExports'
 import { QuickAddFood } from '@/components/nutrition/QuickAddFood'
 import { useDietDraft } from '@/components/nutrition/use-diet-draft'
 import { ChipFilter, QueryState, SkeletonText } from '@/components/ui'
-import { useUnsavedWarning } from '@/lib/unsaved'
 import { useImageExport } from '@/lib/use-image-export'
 
 const PARTS = [
@@ -99,10 +98,9 @@ function Meals({ clientId, now }: { clientId: string; now: Date }): JSX.Element 
 }
 
 function WeekPlan({ clientId }: { clientId: string }): JSX.Element {
-  const draft = useDietDraft(clientId)
+  const draft = useDietDraft(clientId, { keep: true })
   const savePlan = useSaveNutritionPlan()
   const { ref, download } = useImageExport<HTMLDivElement>('nutrition')
-  useUnsavedWarning('nutrition', draft.isDirty)
 
   return (
     <section aria-labelledby="diet-title" className="max-w-4xl space-y-4">
@@ -126,9 +124,13 @@ function WeekPlan({ clientId }: { clientId: string }): JSX.Element {
       <QuickAddFood foods={draft.foods} onAdd={draft.addFood} />
       <SaveBar
         label="Beslenme planını kaydet"
+        isReady={draft.isReady}
         isDirty={draft.isDirty}
         isSaving={savePlan.isPending}
-        onSave={() => savePlan.mutate({ clientIds: [clientId], plan: draft.plan })}
+        onSave={() =>
+          void draft.save((plan) => savePlan.mutateAsync({ clientIds: [clientId], plan }))
+        }
+        onDiscard={draft.discard}
       />
     </section>
   )

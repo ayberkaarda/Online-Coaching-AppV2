@@ -3,29 +3,31 @@
 // What the coach did with the queue in this tab: drafts, items put off, items finished and
 // answers that are about to leave. It lives outside React on purpose, so an answer still goes
 // out and can still be undone after the coach has moved on to another client or section.
-// Nothing here is written to storage: a reload starts clean from the database.
+//
+// Answers that were not acknowledged yet are also kept in this tab's storage, under the id of
+// the coach (`outbox.ts`): a reload or a sign-out in the undo window must not lose them.
+// Everything else starts clean from the database after a reload.
 
 import { useSyncExternalStore } from 'react'
 
 import type { CoachQueueKind } from '@repo/api-client'
+import { AlreadyHandledError } from '@repo/api-client/query/supabase-error'
+
+import {
+  readOutbox,
+  writeOutbox,
+  type AnswerWork,
+  type OutgoingAnswer,
+  type PendingAnswer,
+} from '@/lib/coach/outbox'
+
+export type { AnswerWork, OutgoingAnswer, PendingAnswer }
 
 /** A sent review or approval cannot be taken back, so it waits here first. */
 export const SEND_DELAY_MS = 8_000
 
-export interface OutgoingAnswer {
-  /** `itemId` of the queue item; drafts and postponed items use the same id. */
-  id: string
-  /** The exact queue row that was answered; a later message is a new row. */
-  key: string
-  kind: CoachQueueKind
-  clientId: string
-  clientName: string
-  run: () => Promise<unknown>
-}
-
-export interface PendingAnswer extends OutgoingAnswer {
-  status: 'waiting' | 'sending' | 'failed'
-}
+/** Does the work of one answer. Rejects when it did not arrive. */
+export type AnswerSender = (answer: OutgoingAnswer) => Promise<unknown>
 
 export interface FinishedItem {
   id: string
@@ -46,9 +48,14 @@ const EMPTY: QueueSession = { drafts: {}, postponed: [], answers: [], finished: 
 let state: QueueSession = EMPTY
 const listeners = new Set<() => void>()
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
+const running = new Map<string, Promise<void>>()
+/** The coach the answers belong to; nothing is stored or sent without one. */
+let owner: string | null = null
+let sender: AnswerSender | null = null
 
 function setState(next: Partial<QueueSession>): void {
   state = { ...state, ...next }
+  if (owner && next.answers) writeOutbox(owner, state.answers)
   for (const listener of listeners) listener()
 }
 
@@ -98,26 +105,86 @@ export function finish(item: FinishedItem): void {
   })
 }
 
-async function send(id: string): Promise<void> {
+async function deliver(answer: PendingAnswer, deliverer: AnswerSender): Promise<void> {
+  const { id, key, kind, clientName } = answer
+  const startedBy = owner
+  let isDone = true
+  try {
+    await deliverer(answer)
+  } catch (error) {
+    // Handled elsewhere: there is nothing left to send, and the hook has said so.
+    isDone = error instanceof AlreadyHandledError
+  }
+  if (owner !== startedBy) {
+    // Signed out meanwhile. The screen belongs to somebody else now, the stored copy does not.
+    if (isDone && startedBy) {
+      writeOutbox(
+        startedBy,
+        readOutbox(startedBy).filter((stored) => stored.id !== id)
+      )
+    }
+    return
+  }
+  if (isDone) finish({ id, key, kind, clientName })
+  // The mutation has already told the coach why. The draft stays, the item comes back.
+  else setStatus(id, 'failed')
+}
+
+function send(id: string): void {
   clearTimer(id)
   const answer = state.answers.find((item) => item.id === id)
-  if (!answer || answer.status === 'sending') return
+  if (!answer || !sender || answer.status === 'sending') return
   setStatus(id, 'sending')
-  try {
-    await answer.run()
-    finish({ id, key: answer.key, kind: answer.kind, clientName: answer.clientName })
-  } catch {
-    // The mutation has already told the coach why. The draft stays, the item comes back.
-    setStatus(id, 'failed')
+  const delivery = deliver(answer, sender).finally(() => {
+    if (running.get(id) === delivery) running.delete(id)
+  })
+  running.set(id, delivery)
+}
+
+export function setAnswerSender(next: AnswerSender | null): void {
+  sender = next
+}
+
+/**
+ * Starts the session of a coach whose screens are open, and sends what an earlier page of this
+ * tab could not. A failed answer waits for the coach instead: they may have changed their mind.
+ */
+export function openQueueSession(userId: string): void {
+  if (owner === userId) {
+    // The screens were closed for a moment and an undo window ended meanwhile.
+    for (const { id, status } of state.answers)
+      if (status === 'waiting' && !timers.has(id)) send(id)
+    return
   }
+  resetQueueSession()
+  owner = userId
+  const stored = readOutbox(userId)
+  if (stored.length === 0) return
+
+  const drafts: Record<string, string> = {}
+  for (const { id, work } of stored) if ('text' in work) drafts[id] = work.text
+  setState({
+    drafts,
+    answers: stored.map((answer) => ({
+      ...answer,
+      status: answer.status === 'failed' ? 'failed' : 'waiting',
+    })),
+  })
+  for (const answer of state.answers) if (answer.status === 'waiting') send(answer.id)
 }
 
 export function scheduleAnswer(answer: OutgoingAnswer): void {
   clearTimer(answer.id)
-  setState({ answers: [...withoutAnswer(answer.id), { ...answer, status: 'waiting' }] })
+  const failed = state.answers.find((item) => item.id === answer.id)?.work
+  // Another try of the same text keeps its id: the first one may have arrived after all.
+  const work =
+    answer.work.type === 'message' && failed?.type === 'message' && failed.text === answer.work.text
+      ? { ...answer.work, messageId: failed.messageId }
+      : answer.work
+  setState({ answers: [...withoutAnswer(answer.id), { ...answer, work, status: 'waiting' }] })
   timers.set(
     answer.id,
-    setTimeout(() => void send(answer.id), SEND_DELAY_MS)
+    setTimeout(() => send(answer.id), SEND_DELAY_MS)
   )
 }
 
@@ -130,18 +197,30 @@ export function undoAnswer(id: string): boolean {
   return true
 }
 
-/** Sends everything that still waits; used before sign-out and when the page closes. */
-export async function flushAnswers(): Promise<void> {
-  await Promise.all(
-    state.answers.filter((item) => item.status === 'waiting').map((item) => send(item.id))
-  )
+/**
+ * Sends everything that still waits and gives it some time to arrive. Returns the answers
+ * that did not, including those that failed before.
+ */
+export async function settleAnswers(timeoutMs: number): Promise<readonly PendingAnswer[]> {
+  for (const answer of state.answers) if (answer.status === 'waiting') send(answer.id)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  await Promise.race([
+    Promise.all(running.values()),
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, timeoutMs)
+    }),
+  ])
+  clearTimeout(timer)
+  return state.answers
 }
 
 export const hasWaitingAnswers = (): boolean =>
   state.answers.some((answer) => answer.status !== 'failed')
 
-/** Another account must never see these drafts. */
+/** Another account must never see these drafts. What is stored stays for its own coach. */
 export function resetQueueSession(): void {
   for (const id of [...timers.keys()]) clearTimer(id)
+  running.clear()
+  owner = null
   setState(EMPTY)
 }

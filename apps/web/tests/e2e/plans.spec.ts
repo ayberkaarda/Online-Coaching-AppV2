@@ -20,7 +20,14 @@
 
 import { type Page } from '@playwright/test'
 
-import { TEST_USERS, login, loginAsCoach, openClient, type TestUser } from './fixtures'
+import {
+  TEST_USERS,
+  coachNavigation,
+  login,
+  loginAsCoach,
+  openClient,
+  type TestUser,
+} from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // Date.now() yerine testin kendi ürettiği rastgele sayı: tekrarlanan/paralel
@@ -109,6 +116,21 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
       // usePlans.ts -> useSaveWorkoutPlan onSuccess toast'ı (tek danışan hali).
       // `i` bayrağı YOK: "programı" ı (U+0131) içeriyor.
       await expect(page.getByText(/Antrenman programı kaydedildi\./)).toBeVisible()
+
+      // The editor opens again from the cache. It has to hold the plan, not an empty week.
+      await page.getByRole('tab', { name: /Beslenme/ }).click()
+      await expect(coachField).toHaveCount(0)
+      await page.getByRole('tab', { name: /Antrenman/ }).click()
+      await expect(coachField).toHaveValue(uniquePlan)
+
+      // Unsaved work survives a look at another section and the browser's back button.
+      await coachField.fill(`${uniquePlan} taslak`)
+      await coachNavigation(page).getByRole('link', { name: 'Duyurular' }).click()
+      await expect(page).toHaveURL(/\/announcements/)
+      await page.goBack()
+      await expect(coachField).toHaveValue(`${uniquePlan} taslak`)
+      await page.getByRole('button', { name: 'Değişikliklerden vazgeç' }).click()
+      await expect(coachField).toHaveValue(uniquePlan)
 
       // --- 2) Danışan ikinci bir tarayıcı bağlamında aynı içeriği görmeli ---
       const clientContext = await browser.newContext()
@@ -293,6 +315,8 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
       // ada girmez; yine de metnin başına/sonuna ekleme yapılabildiği için
       // substring regex kullanılır (`i` bayrağı YOK: "İşle" noktalı büyük İ içeriyor).
       const approveButton = coachPage.getByRole('button', { name: /Onayla ve programa işle/ })
+      // A program can only be approved while it is open in the table.
+      const showDraftButton = coachPage.getByRole('button', { name: 'Taslağı görüntüle' })
 
       // --- 0) Ön koşul: bekleyen onayları temizle ---
       // supabase/seed.sql her danışan için 1 adet 'pending' onay yaratıyor. Bu
@@ -311,7 +335,9 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
       // Bekleyen onay okunmadan sekme içeriği çizilmez; alan görünüyorsa buton da kesindir.
       await expect(workoutDayField(coachPage, day)).toBeVisible()
       await expect(async () => {
-        if ((await approveButton.count()) > 0) await approveButton.first().click()
+        if ((await showDraftButton.count()) > 0) await showDraftButton.click()
+        if ((await approveButton.count()) > 0) await approveButton.click()
+        await expect(showDraftButton).toHaveCount(0)
         await expect(approveButton).toHaveCount(0)
       }).toPass({ timeout: 30_000 })
 
@@ -360,7 +386,12 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
         await coachPage.getByRole('tab', { name: /Antrenman/ }).click()
 
         await expect(coachPage.getByText('Onay bekleyen program var.')).toBeVisible()
-        await expect(approveButton).toBeVisible()
+        await expect(approveButton).toHaveCount(0)
+        await showDraftButton.click()
+        await expect(workoutDayField(coachPage, day)).toHaveValue(uniquePlan)
+        // What the coach changes in the table is part of what gets published.
+        const editedPlan = `${uniquePlan} koç`
+        await workoutDayField(coachPage, day).fill(editedPlan)
         await approveButton.click()
 
         // useProgramApprovals.ts -> useApproveProgram onSuccess toast'ı.
@@ -375,7 +406,7 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
         await clientPage.getByRole('tab', { name: /Antrenman/ }).click()
 
         const clientFieldAfter = workoutDayField(clientPage, day)
-        await expect(clientFieldAfter).toHaveValue(uniquePlan)
+        await expect(clientFieldAfter).toHaveValue(editedPlan)
         await expect(clientFieldAfter).toBeEnabled()
         await expect(submitButton).toBeEnabled()
         await expect(waitingButton).toHaveCount(0)

@@ -7,10 +7,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { planToRpcPayload } from './usePlans'
 import { reportFailure, UserFacingError } from '../error-text'
 import { queryKeyRoots, queryKeys } from '../query/keys'
-import { wrapSupabaseError } from '../query/supabase-error'
+import { AlreadyHandledError, wrapSupabaseError } from '../query/supabase-error'
 import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
 import type { Json, ProgramApproval, WorkoutPlan } from '@repo/types'
+
+/** Raised by `approve_program` when the program is no longer pending (20261228140000). */
+const NOT_PENDING = 'PT409'
 
 /** WorkoutPlan bir arayüz/mapped tip olduğu için Json'a açıkça daraltılır. */
 function planToJson(plan: WorkoutPlan): Json {
@@ -117,6 +120,7 @@ export function useApproveProgram() {
         p_client_id: clientId,
         p_plan: planToRpcPayload(plan),
       })
+      if (error?.code === NOT_PENDING) throw new AlreadyHandledError(error.message)
       if (error) throw wrapSupabaseError(error, { table: 'approve_program', op: 'rpc' })
     },
     onSuccess: (_result, { clientId }) => {
@@ -127,7 +131,14 @@ export function useApproveProgram() {
       void queryClient.invalidateQueries({ queryKey: queryKeyRoots.notifications })
       notify.success('Program onaylandı ve danışanın profiline işlendi.')
     },
-    onError: (error: Error) => {
+    onError: (error: Error, { clientId }) => {
+      if (error instanceof AlreadyHandledError) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.programApprovals(clientId) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.workoutPlan(clientId) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.coachQueue() })
+        notify.info(error.message)
+        return
+      }
       reportFailure(notify, 'Program onaylanamadı', error)
     },
   })

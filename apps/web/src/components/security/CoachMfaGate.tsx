@@ -43,7 +43,8 @@ export function CoachMfaGate(): null {
     if (statusQuery.isLoading || statusQuery.isError || !statusQuery.data) return
 
     const isCoach = isCoachQuery.data === true
-    const needsMfa = !statusQuery.data.hasVerifiedFactor || statusQuery.data.needsStepUp
+    const { hasVerifiedFactor, needsStepUp, isAal2 } = statusQuery.data
+    const needsMfa = !hasVerifiedFactor || needsStepUp || !isAal2
 
     if (isCoach && needsMfa) {
       hasRedirected.current = true

@@ -18,7 +18,11 @@ import { ExerciseVideos } from '@/components/training/ExerciseVideos'
 import { MesocycleEditor } from '@/components/training/MesocycleEditor'
 import { ProgressionSuggestions } from '@/components/training/ProgressionSuggestions'
 
-import { renderWithProviders, screen, userEvent, within } from '../test-utils'
+import { toast } from 'sonner'
+
+import { renderWithProviders, screen, userEvent, waitFor, within } from '../test-utils'
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
 vi.mock('@repo/api-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@repo/api-client')>()),
@@ -77,8 +81,12 @@ const LIGHT_SQUAT: ExerciseSuggestion = {
 }
 
 describe('weight suggestions', () => {
-  const suggest = (suggestions: ExerciseSuggestion[]): void =>
-    stub(useProgressionSuggestions, { suggestions, isLoading: false, error: null })
+  /** What is on screen, and what the records say when they are read again. */
+  const suggest = (
+    suggestions: ExerciseSuggestion[],
+    refresh: () => Promise<ExerciseSuggestion[]> = async () => structuredClone(suggestions)
+  ): void =>
+    stub(useProgressionSuggestions, { suggestions, isLoading: false, error: null, refresh })
 
   it('shows what each suggestion is based on, a heavy and a light day apart', () => {
     suggest([SQUAT, LIGHT_SQUAT])
@@ -107,11 +115,41 @@ describe('weight suggestions', () => {
 
     await userEvent.type(weight, '61,25')
     await userEvent.click(accept)
-    expect(decide.mutate).toHaveBeenCalledWith({
-      suggestion: SQUAT,
-      decision: 'accepted',
-      toWeightKg: 61.25,
-    })
+    await waitFor(() =>
+      expect(decide.mutate).toHaveBeenCalledWith({
+        suggestion: SQUAT,
+        decision: 'accepted',
+        toWeightKg: 61.25,
+      })
+    )
+  })
+
+  it.each([
+    ['a newer workout', async () => [{ ...SQUAT, evidenceAt: '2026-12-27T10:00:00Z' }]],
+    ['another weight', async () => [{ ...SQUAT, toWeightKg: 65 }]],
+    ['no suggestion any more', async () => []],
+  ])('decides nothing when the records now give %s', async (_case, refresh) => {
+    const decide = mutation()
+    suggest([SQUAT], refresh)
+    stub(useDecideProgression, decide)
+    renderWithProviders(<ProgressionSuggestions clientId="c1" />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Squat önerisini kabul et' }))
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(expect.stringContaining('öneri bu arada değişti'))
+    )
+    expect(decide.mutate).not.toHaveBeenCalled()
+  })
+
+  it('decides nothing when the records cannot be read again', async () => {
+    const decide = mutation()
+    suggest([SQUAT], () => Promise.reject(new Error('offline')))
+    stub(useDecideProgression, decide)
+    renderWithProviders(<ProgressionSuggestions clientId="c1" />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Squat önerisini şimdilik geç' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    expect(decide.mutate).not.toHaveBeenCalled()
   })
 
   it('dismisses the whole suggestion', async () => {
@@ -120,7 +158,9 @@ describe('weight suggestions', () => {
     stub(useDecideProgression, decide)
     renderWithProviders(<ProgressionSuggestions clientId="c1" />)
     await userEvent.click(screen.getByRole('button', { name: 'Squat önerisini şimdilik geç' }))
-    expect(decide.mutate).toHaveBeenCalledWith({ suggestion: SQUAT, decision: 'dismissed' })
+    await waitFor(() =>
+      expect(decide.mutate).toHaveBeenCalledWith({ suggestion: SQUAT, decision: 'dismissed' })
+    )
   })
 
   it('keeps the card and offers a refresh when the plan changed meanwhile', async () => {
@@ -135,7 +175,7 @@ describe('weight suggestions', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Kayıt bu arada değişti.')
     expect(screen.getByLabelText(/Yeni ağırlık/)).toHaveValue('62,5')
     await userEvent.click(screen.getByRole('button', { name: 'Öneriyi yenile' }))
-    expect(decide.reset).toHaveBeenCalled()
+    await waitFor(() => expect(decide.reset).toHaveBeenCalled())
   })
 })
 

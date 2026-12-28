@@ -166,11 +166,13 @@ export function emptyMfaStatus(): MfaStatus {
  * Faktörler + AAL. `staleTime: 0` BİLİNÇLİ — `verify()` sonrası seviye değişir ve
  * bayat bir "aal1" cevabı kullanıcıyı sonsuz doğrulama döngüsünde bırakırdı.
  */
-export function useMfaStatus(): UseQueryResult<MfaStatus, Error> {
+export function useMfaStatus(enabled = true): UseQueryResult<MfaStatus, Error> {
   const supabase = useSupabaseClient()
 
   return useQuery({
     queryKey: mfaQueryKeys.status(),
+    // Asking without a session fails, and the error would still be there after signing in.
+    enabled,
     staleTime: 0,
     retry: false,
     queryFn: async (): Promise<MfaStatus> => {

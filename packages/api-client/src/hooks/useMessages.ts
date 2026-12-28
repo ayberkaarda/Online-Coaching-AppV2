@@ -216,6 +216,11 @@ export function useMessages(currentUserId?: string, partnerId?: string) {
 }
 
 export interface SendMessageInput {
+  /**
+   * Primary key chosen by the caller. A send that is repeated with the same id, because the
+   * first answer was lost, returns the first message instead of writing a second one.
+   */
+  id?: string
   senderId: string
   receiverId: string
   message: string
@@ -245,7 +250,7 @@ export function useSendMessage() {
   const queryClient = useQueryClient()
 
   return useMutation<Message, Error, SendMessageInput, SendMessageContext>({
-    mutationFn: async ({ senderId, receiverId, message, clientId, file }): Promise<Message> => {
+    mutationFn: async ({ id, senderId, receiverId, message, clientId, file }): Promise<Message> => {
       // `client_id` NOT NULL'dır. Trigger NULL gelirse türetir, ama açıkça
       // göndermek hem tipleri hem niyeti nettir. Önbellekte koç kimliği yoksa
       // (ör. sohbet ekranı hiç açılmadan gönderim) tek seferlik çekilir.
@@ -329,6 +334,7 @@ export function useSendMessage() {
       const { data, error } = await supabase
         .from('messages')
         .insert({
+          ...(id ? { id } : {}),
           sender_id: senderId,
           receiver_id: receiverId,
           client_id: resolved,
@@ -337,6 +343,16 @@ export function useSendMessage() {
         })
         .select()
         .single()
+      // 23505: the primary key is taken, so an earlier try arrived.
+      if (id && error?.code === '23505') {
+        const { data: sent } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('id', id)
+          .eq('sender_id', senderId)
+          .maybeSingle()
+        if (sent) return sent
+      }
       if (error) throw wrapSupabaseError(error, { table: 'messages', op: 'insert' })
       return data
     },
@@ -395,8 +411,10 @@ export function useSendMessage() {
  *
  * With message ids only those are marked: a caller that knows what was on the screen must not
  * mark a message that arrived in between or was never loaded. Without ids, the whole
- * conversation.
+ * conversation. A caller that serves many conversations names the one it means.
  */
+export type MarkReadInput = readonly string[] | { clientId: string; ids: readonly string[] } | void
+
 export function useMarkConversationRead(clientId?: string) {
   const supabase = useSupabaseClient()
   const notify = useNotifier()
@@ -427,19 +445,25 @@ export function useMarkConversationRead(clientId?: string) {
     return data.length
   }
 
-  return useMutation<number, Error, readonly string[] | void>({
-    mutationFn: async (ids): Promise<number> => {
-      if (!clientId || !viewerId) return 0
-      if (!ids) return markRead(clientId, viewerId)
+  return useMutation<number, Error, MarkReadInput>({
+    mutationFn: async (input): Promise<number> => {
+      const named = input && 'ids' in input ? input : null
+      const conversation = named?.clientId ?? clientId
+      if (!conversation || !viewerId) return 0
+      const ids = input && 'ids' in input ? input.ids : input
+      if (!ids) return markRead(conversation, viewerId)
       let updated = 0
       for (let start = 0; start < ids.length; start += READ_BATCH_SIZE) {
-        updated += await markRead(clientId, viewerId, ids.slice(start, start + READ_BATCH_SIZE))
+        updated += await markRead(conversation, viewerId, ids.slice(start, start + READ_BATCH_SIZE))
       }
       return updated
     },
-    onSuccess: (updated) => {
+    onSuccess: (updated, input) => {
       if (updated === 0) return
-      void queryClient.invalidateQueries({ queryKey: queryKeys.unreadCount(clientId, viewerId) })
+      const conversation = input && 'ids' in input ? input.clientId : clientId
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.unreadCount(conversation, viewerId),
+      })
       void queryClient.invalidateQueries({ queryKey: queryKeys.coachQueue() })
     },
     onError: (error) => {

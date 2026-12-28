@@ -2,12 +2,7 @@
 
 import type { JSX } from 'react'
 
-import {
-  useFormChecks,
-  useProgressPhotos,
-  useReviewFormCheck,
-  type FormCheckWithUrls,
-} from '@repo/api-client'
+import { useFormChecks, useProgressPhotos, type FormCheckWithUrls } from '@repo/api-client'
 
 import { AnswerBox } from '@/components/queue/AnswerBox'
 import { PoseCompare } from '@/components/queue/PoseCompare'
@@ -21,7 +16,6 @@ import { firstName, formatDayMonth, formatDelta, formatKg } from '@/lib/format'
 export function FormDetail({ item, now, onDone, onPostpone }: QueueItemProps): JSX.Element {
   const formsQuery = useFormChecks(item.clientId)
   const photosQuery = useProgressPhotos(item.clientId)
-  const review = useReviewFormCheck()
 
   const forms = formsQuery.data ?? []
   const form = forms.find((candidate) => candidate.id === item.refId)
@@ -29,14 +23,13 @@ export function FormDetail({ item, now, onDone, onPostpone }: QueueItemProps): J
 
   function send(text: string): void {
     if (!item.refId) return
-    const formCheckId = item.refId
     scheduleAnswer({
       id: itemId(item),
       key: item.key,
       kind: item.kind,
       clientId: item.clientId,
       clientName: item.clientName,
-      run: () => review.mutateAsync({ formCheckId, clientId: item.clientId, coachFeedback: text }),
+      work: { type: 'form', formCheckId: item.refId, text },
     })
     onDone()
   }

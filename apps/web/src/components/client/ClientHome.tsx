@@ -22,8 +22,7 @@ import { PageLoader } from '@/components/ui'
 import { useLiveWorkout } from '@/components/workout/use-live-workout'
 import { recordTabView } from '@/lib/activity/emit'
 import { useClientAccount } from '@/lib/client/access'
-import { LIVE_WORKOUT, parseSection } from '@/lib/client/sections'
-import { confirmLeave } from '@/lib/unsaved'
+import { parseSection } from '@/lib/client/sections'
 import { useUrlParams } from '@/lib/url-params'
 import { useNow } from '@/lib/use-now'
 
@@ -54,7 +53,7 @@ function ActiveClientHome({ userId }: { userId: string }): JSX.Element {
   }, [viewName])
 
   function handleSectionChange(next: string | null): void {
-    if (confirmLeave(LIVE_WORKOUT)) setParams({ section: next }, 'replace')
+    setParams({ section: next }, 'replace')
   }
 
   function handleStart(draft?: WorkoutPlan): void {

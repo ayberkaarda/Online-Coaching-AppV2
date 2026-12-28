@@ -25,8 +25,7 @@ import type { DayName, WorkoutPlan } from '@repo/types'
 
 import GymMode, { type GymModeExercise } from '@/components/workout/GymMode'
 import { describeSets } from '@/lib/client/describe-sets'
-import { LIVE_WORKOUT } from '@/lib/client/sections'
-import { useUnsavedWarning } from '@/lib/unsaved'
+import { useLiveWorkoutGuard } from '@/lib/client/live-workout'
 import { parseDayPlan } from '@/lib/workout-plan'
 
 /** Rest times in seconds; also the full value of the ring. */
@@ -75,8 +74,7 @@ export function useLiveWorkout({
   const [restTotal, setRestTotal] = useState(REST_BETWEEN_SETS_SECONDS)
   const [completedSets, setCompletedSets] = useState<WorkoutSetInput[]>([])
 
-  // Sections can change while a workout runs, but closing the page would lose the sets.
-  useUnsavedWarning(LIVE_WORKOUT, isLiveWorkout && completedSets.length > 0)
+  useLiveWorkoutGuard(isLiveWorkout && completedSets.length > 0)
 
   useEffect(() => {
     if (restTime <= 0) return

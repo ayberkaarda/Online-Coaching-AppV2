@@ -6,7 +6,7 @@ import { useNotifications, useSession, useUnreadCount } from '@repo/api-client'
 
 import { ClientNav } from '@/components/shell/ClientNav'
 import { parseSection, sectionHref } from '@/lib/client/sections'
-import { useUnsavedWarning } from '@/lib/unsaved'
+import { useLiveWorkoutGuard } from '@/lib/client/live-workout'
 
 import { renderWithProviders, screen, userEvent } from '../test-utils'
 import { routerVisits } from './navigation-stub'
@@ -20,8 +20,8 @@ vi.mock('@repo/api-client', async (importOriginal) => ({
 vi.mock('next/navigation', async () => (await import('./navigation-stub')).navigationStub)
 vi.mock('next/link', async () => ({ default: (await import('./navigation-stub')).LinkStub }))
 
-function Editor({ id }: { id: string }): null {
-  useUnsavedWarning(id, true)
+function RunningWorkout(): null {
+  useLiveWorkoutGuard(true)
   return null
 }
 
@@ -101,24 +101,10 @@ describe('ClientNav', () => {
     expect(routerVisits).toEqual(['/profile', '/?tab=workout'])
   })
 
-  it('asks before typed work is lost and stays when the answer is no', async () => {
-    vi.mocked(window.confirm).mockReturnValue(false)
-    renderWithProviders(
-      <>
-        <Editor id="nutrition" />
-        <ClientNav footer={null} />
-      </>
-    )
-    await userEvent.click(screen.getByRole('link', { name: /Antrenman/ }))
-    expect(window.confirm).toHaveBeenCalledTimes(1)
-    expect(window.location.search).toBe('')
-    expect(routerVisits).toEqual([])
-  })
-
   it('keeps a running workout across sections but asks before the page is left', async () => {
     renderWithProviders(
       <>
-        <Editor id="live-workout" />
+        <RunningWorkout />
         <ClientNav footer={null} />
       </>
     )

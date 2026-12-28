@@ -4,7 +4,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { JSX } from 'react'
-import { useForm } from 'react-hook-form'
+import { useController, useForm } from 'react-hook-form'
 
 import { useSendNotification } from '@repo/api-client'
 import type { Profile } from '@repo/types'
@@ -14,9 +14,14 @@ import { buttonPrimary, field, fieldLabel } from '@/components/ui'
 
 export interface NotificationFormProps {
   clients: readonly Profile[]
-  /** Client that is chosen when the form opens; everybody without one. */
+  /**
+   * Client that is chosen when the form opens; everybody without one. An id that is not in the
+   * list chooses nobody, and the coach has to pick before anything can be sent.
+   */
   initialTarget?: string
 }
+
+const MISSING_TARGET = 'Danışan bulunamadı. Kime gideceğini seç.'
 
 export function NotificationForm({
   clients,
@@ -24,18 +29,30 @@ export function NotificationForm({
 }: NotificationFormProps): JSX.Element {
   const sendNotification = useSendNotification()
   const {
+    control,
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<NotificationInput>({
     resolver: zodResolver(notificationSchema),
     defaultValues: { target: initialTarget, title: '', message: '' },
   })
 
+  // Controlled: when the chosen client leaves the list, the browser would silently move a plain
+  // select to its first entry, and that is everybody.
+  const { field: targetField } = useController({ control, name: 'target' })
   const recipients = clients.filter((client) => client.role !== 'coach')
+  const isKnown = (target: string): boolean =>
+    target === 'all' || recipients.some((client) => client.id === target)
+  const isTargetMissing = !isKnown(targetField.value)
 
   const onSubmit = handleSubmit(async (values) => {
+    if (!isKnown(values.target)) {
+      setError('target', { message: MISSING_TARGET }, { shouldFocus: true })
+      return
+    }
     const clientIds =
       values.target === 'all' ? recipients.map((client) => client.id) : [values.target]
     try {
@@ -61,11 +78,18 @@ export function NotificationForm({
         </label>
         <select
           id="notification-target"
-          {...register('target')}
-          aria-invalid={errors.target ? 'true' : 'false'}
-          aria-describedby={errors.target ? 'notification-target-error' : undefined}
+          {...targetField}
+          aria-invalid={errors.target || isTargetMissing ? 'true' : 'false'}
+          aria-describedby={
+            errors.target || isTargetMissing ? 'notification-target-error' : undefined
+          }
           className={field}
         >
+          {isTargetMissing ? (
+            <option value={targetField.value} disabled>
+              Danışan seç
+            </option>
+          ) : null}
           <option value="all">Bütün danışanlar ({recipients.length})</option>
           {recipients.map((client) => (
             <option key={client.id} value={client.id}>
@@ -73,7 +97,10 @@ export function NotificationForm({
             </option>
           ))}
         </select>
-        <FieldError id="notification-target-error" message={errors.target?.message} />
+        <FieldError
+          id="notification-target-error"
+          message={isTargetMissing ? MISSING_TARGET : errors.target?.message}
+        />
       </div>
       <div>
         <label htmlFor="notification-title" className={fieldLabel}>
