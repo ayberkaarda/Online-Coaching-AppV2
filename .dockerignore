@@ -8,7 +8,9 @@
 **/playwright-report
 **/test-results
 ai_backend
-supabase
+supabase/*
+# Type-checked with the web unit tests during `next build`.
+!supabase/functions
 data/exercises.csv
 **/*.md
 **/.env*
