@@ -166,9 +166,14 @@ export async function POST(request: Request): Promise<NextResponse> {
   // The auth server checks the captcha before the password. No password was tried, so this is
   // not a failed attempt: counting it would let anyone lock an account without solving one.
   // It also says nothing about the account, so the user may know the reason.
-  if (error?.code === 'captcha_failed') {
+  // The message covers a captcha service that did not answer: that is a plain 500 without a code.
+  if (error && (error.code === 'captcha_failed' || /captcha/i.test(error.message))) {
     log.warn(
-      { event: 'auth_captcha_failed', email: maskEmailForLog(normalizedEmail) },
+      {
+        event: 'auth_captcha_failed',
+        email: maskEmailForLog(normalizedEmail),
+        err: error.message,
+      },
       'Giriş: güvenlik doğrulaması reddedildi'
     )
     return errorResponse(400, CAPTCHA_ERROR_CODE, CAPTCHA_ERROR_MESSAGE, requestId)

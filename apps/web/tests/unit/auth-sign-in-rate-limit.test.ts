@@ -480,9 +480,22 @@ describe('POST /api/auth/sign-in, captcha', () => {
     })
   })
 
-  it('does not count a rejected captcha as a wrong password', async () => {
+  // What the auth server answers when it cannot reach the captcha service.
+  const CAPTCHA_DOWN: SignInResult = {
+    data: { session: null, user: null },
+    error: {
+      message: 'captcha verification process failed',
+      status: 500,
+      code: 'unexpected_failure',
+    },
+  }
+
+  it.each([
+    ['rejected', CAPTCHA_FAILED],
+    ['unreachable', CAPTCHA_DOWN],
+  ])('does not count a captcha that is %s as a wrong password', async (_name, result) => {
     const email = 'kurban@example.com'
-    setSignInResult(CAPTCHA_FAILED)
+    setSignInResult(result)
     for (let i = 0; i < LOGIN_FAILURE_LIMIT + 5; i++) {
       const { status, body } = await attempt(email, WRONG_PASSWORD)
       expect(status).toBe(400)

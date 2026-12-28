@@ -409,11 +409,14 @@ describe('/forgot-password — nötr mesaj (kullanıcı sayımı yok)', () => {
     })
   })
 
-  it('says so when the captcha is rejected, because no e-mail was sent', async () => {
+  it.each([
+    { message: 'captcha protection: request disallowed', code: 'captcha_failed' },
+    { message: 'captcha verification process failed', code: 'unexpected_failure' },
+  ])('says so when the captcha fails, because no e-mail was sent ($code)', async (error) => {
     const user = userEvent.setup()
     const resetMock = vi.fn().mockResolvedValue({
       data: null,
-      error: { message: 'captcha protection: request disallowed', code: 'captcha_failed' },
+      error,
     })
     const supabaseClient = asSupabaseClient({ auth: { resetPasswordForEmail: resetMock } })
 
