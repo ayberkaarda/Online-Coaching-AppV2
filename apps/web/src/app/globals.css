@@ -17,9 +17,26 @@
   }
 }
 
+/* Phone baseline. iOS zooms into any field under 16px and never zooms back out, so small
+   fields grow on touch screens; `manipulation` drops the double-tap wait. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+@media (pointer: coarse) {
+  :is(input, textarea, select):is(.text-xs, .text-sm) {
+    font-size: 1rem;
+  }
+}
+
 /* --color-* değişkenleri tek kaynaktan (src/design/tokens.ts) üretilir; bağlama
    tailwind.config.ts içindeki addBase plugin'iyle yapılır. Değerler ham RGB
-   kanallarıdır ("182 61 11"), bu yüzden burada rgb(...) ile sarmalanırlar. */
+   kanallarıdır ("36 56 216"), bu yüzden burada rgb(...) ile sarmalanırlar. */
 
 /* Özel Scrollbar (Kaydırma Çubuğu) Tasarımı — renkler token'dan, tema ile birlikte döner. */
 ::-webkit-scrollbar {
@@ -37,21 +54,19 @@
   background: rgb(var(--color-accent));
 }
 
-/* Glassmorphism (`.glass-panel`) Kor & Kemik kararıyla KALDIRILDI: yükseltilmiş yüzeyler
-   `bg-surface-raised` + `border` + `shadow-raised` (yalnız açık temada) kullanır. */
+/* Raised surfaces are `bg-surface-raised` + `border`. No shadow, no glass effect. */
 
-/* Placeholder metni ikincil metin token'ından gelir (sunken yüzeyde 5.82:1 / 7.54:1). */
+/* Placeholder metni ikincil metin token'ından gelir (sunken yüzeyde 6.16:1 / 8.89:1). */
 input::placeholder,
 textarea::placeholder {
   color: rgb(var(--color-fg-muted));
   opacity: 1;
 }
 
-/* Başlıklar display fontuyla (Bricolage Grotesque) ve sıkı satır aralığıyla gelir. */
+/* Headings share the body family; only leading and tracking tighten. */
 h1,
 h2,
 h3 {
-  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   line-height: 1.15;
   letter-spacing: -0.01em;
 }
@@ -82,20 +97,23 @@ h3 {
   border-radius: 10px;
 }
 
-/* Veri fontu (JetBrains Mono) her zaman tabular figürlerle kullanılır:
-   sayaç her saniye genişlik değiştirirse titrer, kg kolonları hizalanmaz. Tailwind'in
-   `tabular-nums` yardımcısını her çağrı yerinde hatırlamak yerine burada `.font-mono`
-   üzerinden garanti ediyoruz — unutulabilir bir opt-in yerine varsayılan davranış.
-   `tabular-nums` / `proportional-nums` yardımcıları hâlâ kullanılabilir durumda. */
-.font-mono {
+/* The family's default figures are proportional ("1" is 407 units, "0" is 648). Data needs
+   equal widths, or a counter jitters every second and kg columns drift. `font-mono` is the
+   data role; tables, times and number fields get the same treatment without opting in. */
+.font-mono,
+table,
+time,
+input[type='number'],
+input[inputmode='numeric'],
+input[inputmode='decimal'] {
   font-variant-numeric: tabular-nums;
 }
 
 /* Erişilebilirlik güvenlik ağı: kodda bolca `focus:outline-none` kullanılıyor,
    bu global kural klavye kullanıcıları için odak görünürlüğünü garanti eder.
-   Renk `focus-ring` token'ından gelir (Kor): açık temada Kemik üstünde 5.13:1, koyu
-   temada Gece üstünde 8.08:1. Halka 2px + 2px ofset; ofset boşluğu zemin rengiyle
-   doldurulur ki halka dolu bir kor butonun üstünde de ayrışsın. */
+   Renk `focus-ring` token'ından gelir: zeminde açık temada 7.77:1, koyu temada 8.83:1.
+   Halka 2px + 2px ofset; ofset boşluğu zemin rengiyle doldurulur ki halka dolu bir
+   marka mavisi butonun etrafında da ayrışsın. */
 :focus-visible {
   outline: 2px solid rgb(var(--color-focus-ring));
   outline-offset: 2px;
