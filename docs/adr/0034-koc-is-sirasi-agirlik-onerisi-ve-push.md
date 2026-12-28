@@ -25,6 +25,9 @@ okunması, plan bilgisinin kayıtta kaybolmaması ve danışana telefondan haber
    kayıtları sıraya girer, arşivlenmiş sürüm değiştirilemez.
 4. **Push metni içerik taşımaz.** Veritabanından yalnızca alıcı ve olay türü çıkar. Anahtarlar
    girilene kadar kapalıdır.
+5. **Mobil koç kapsamı genişler.** [0028](0028-mobil-koc-acil-erisim.md) mobil koçu acil erişimle
+   sınırlıyordu. Artık iş sırası, form yanıtı, program onayı ve ağırlık önerisi de mobilde
+   yapılabilir. Program düzenleme webde kalır. `aal2` kapısı değişmedi.
 
 ## Sonuçlar
 
