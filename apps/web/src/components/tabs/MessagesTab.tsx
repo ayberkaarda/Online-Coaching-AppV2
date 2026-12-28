@@ -191,6 +191,11 @@ export default function MessagesTab({
       return
     }
 
+    // Taken now: a message that comes in while a photo uploads has not been seen yet.
+    const seenIds = messages
+      .filter((message) => message.receiver_id === currentUserId && message.read_at === null)
+      .map((message) => message.id)
+
     setNewMessage('')
     const file = attachmentFile ?? undefined
     clearAttachment()
@@ -208,7 +213,7 @@ export default function MessagesTab({
       {
         onSuccess: () => {
           recordActivityEvent('message_sent')
-          if (!marksReadOnView) markConversationRead.mutate()
+          if (!marksReadOnView && seenIds.length > 0) markConversationRead.mutate(seenIds)
         },
       }
     )
