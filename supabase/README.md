@@ -113,6 +113,13 @@ supabase link --project-ref <project-ref>
 supabase db push               # yalnızca uygulanmamış migration'ları gönderir
 ```
 
+**Veritabanı parolası olmadan `db push` çalışmaz.** CLI o durumda geçici bir giriş rolü kullanır;
+bazı migration'ların doğrulama adımındaki `reset role` yetkisiz kalır ve `permission denied for
+schema public` hatası verir (migration geri alınır). `SUPABASE_DB_PASSWORD` tanımlayın ya da her
+dosyayı `begin; … commit;` içinde `supabase db query --linked -f <dosya>` ile uygulayıp
+`supabase migration repair --linked --status applied <sürüm>` ile işaretleyin. Önce yedek alın
+(`docs/ops/hosted-backup.md`).
+
 `supabase db push` **seed.sql'i çalıştırmaz** — bu kasıtlıdır (bkz. bölüm 6).
 
 ### Yeni migration ekleme
