@@ -75,7 +75,7 @@ ama karar metni silinmez — tarihsel bağlam korunur.
 | [0014](0014-danisanin-kendi-beslenme-planini-kaydedebilmesi.md)     | Danışanın kendi beslenme planını kaydedebilmesi                              | Kabul edildi                                | 2026-08-17 |
 | [0015](0015-gorsel-kimlik-sistemi.md)                               | Görsel kimlik sistemi ("Demir & Tebeşir": palet, tema, token, tipografi)     | Kabul edildi (uygulama Faz 1.6'da)          | 2026-08-17 |
 | [0016](0016-emoji-yerine-lucide-ikon-seti.md)                       | Fonksiyonel emoji'nin emekli edilmesi, `lucide-react`'e geçiş                | Kabul edildi (uygulama Faz 2'de)            | 2026-08-17 |
-| [0017](0017-imza-oge-halka.md)                                      | İmza öğe: Halka, tek anlam kuralıyla                                         | Kabul edildi (uygulama Faz 2'de)            | 2026-08-17 |
+| [0017](0017-imza-oge-halka.md)                                      | İmza öğe: Halka, tek anlam kuralıyla                                         | Geçersiz (0033)                             | 2026-08-17 |
 | [0018](0018-kimlik-gecisi-iki-katman-ve-ci-ratchet.md)              | Kimlik geçişinin iki katmana bölünmesi ve CI ratchet'i                       | Kabul edildi                                | 2026-08-17 |
 | [0019](0019-laboratuvar-yorumlama-motoru-kapsam-disi.md)            | Laboratuvar yorumlama motorunun kapsam dışı bırakılması                      | Reddedildi                                  | 2026-08-17 |
 | [0020](0020-hosted-senkronizasyon-stratejisi.md)                    | Barındırılan Supabase projesinin temiz baseline ile senkronlanması           | Önerildi                                    | 2026-08-17 |
@@ -89,5 +89,6 @@ ama karar metni silinmez — tarihsel bağlam korunur.
 | [0028](0028-mobil-koc-acil-erisim.md)                               | Mobil koç acil-erişim (B-052'nin tersine çevrilmesi)                         | Kabul edildi                                | 2026-08-21 |
 | [0029](0029-kapsam-dondurma-v1.md)                                  | Kapsam dondurma: Sarmal v1                                                   | Kabul edildi                                | 2026-08-21 |
 | [0030](0030-motion-doktrini.md)                                     | Motion doktrini (web + mobil hareket disiplini)                              | Kabul edildi                                | 2026-08-21 |
-| [0031](0031-kor-ve-kemik-kurumsal-kimlik.md)                        | Kor ve Kemik kurumsal kimliği                                                | Kabul edildi                                | 2026-10-05 |
+| [0031](0031-kor-ve-kemik-kurumsal-kimlik.md)                        | Kor ve Kemik kurumsal kimliği                                                | Geçersiz (0033)                             | 2026-10-05 |
 | [0032](0032-serwist-ve-turbopack.md)                                | `next-pwa` yerine Serwist, webpack yerine Turbopack                          | Kabul edildi                                | 2026-12-28 |
+| [0033](0033-sira-kurumsal-kimligi-ve-tur-3.md)                      | "Sıra" kurumsal kimliği ve tur 3 kapsamı                                     | Kabul edildi                                | 2026-12-28 |
