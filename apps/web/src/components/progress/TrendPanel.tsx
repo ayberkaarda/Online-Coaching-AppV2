@@ -127,6 +127,7 @@ function ProgressTrendChart({ clientId, rangeDays, metric }: ProgressTrendChartP
                     fontSize={13}
                     tickLine={false}
                     axisLine={false}
+                    tickFormatter={formatNumber}
                     domain={['dataMin - 1', 'dataMax + 1']}
                   />
                   <Tooltip contentStyle={chartTooltipStyle} />
