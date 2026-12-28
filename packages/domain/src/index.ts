@@ -14,3 +14,10 @@ export { estimate1RM, tonnage } from './strength'
 export { rirToRpe, rpeToRir, rpeToPercent } from './intensity'
 export { bmrMifflinStJeor, tdee, macroSplit, ageFromBirthDate } from './energy'
 export type { MifflinStJeorInput } from './energy'
+export { suggestProgression, WEIGHT_STEP_KG } from './progression'
+export type {
+  ProgressionReason,
+  ProgressionSet,
+  ProgressionSuggestion,
+  ProgressionTarget,
+} from './progression'
