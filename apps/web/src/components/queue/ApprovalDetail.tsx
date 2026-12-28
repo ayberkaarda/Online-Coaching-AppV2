@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import type { JSX } from 'react'
 
-import { useApproveProgram, usePendingApprovals, useWorkoutPlan } from '@repo/api-client'
+import { usePendingApprovals, useWorkoutPlan } from '@repo/api-client'
 import { DAY_NAMES } from '@repo/types'
 
 import type { QueueItemProps } from '@/components/queue/QueueDetail'
@@ -16,7 +16,6 @@ import { jsonToWorkoutPlan } from '@/lib/workout-plan'
 export function ApprovalDetail({ item, onDone, onPostpone }: QueueItemProps): JSX.Element {
   const approvalsQuery = usePendingApprovals(item.clientId)
   const planQuery = useWorkoutPlan(item.clientId)
-  const approve = useApproveProgram()
   const { answers } = useQueueSession()
 
   const approval = approvalsQuery.data?.find((candidate) => candidate.id === item.refId)
@@ -35,8 +34,7 @@ export function ApprovalDetail({ item, onDone, onPostpone }: QueueItemProps): JS
       kind: item.kind,
       clientId: item.clientId,
       clientName: item.clientName,
-      run: () =>
-        approve.mutateAsync({ approvalId: approval.id, clientId: item.clientId, plan: draft }),
+      work: { type: 'approval', approvalId: approval.id, plan: draft },
     })
     onDone()
   }

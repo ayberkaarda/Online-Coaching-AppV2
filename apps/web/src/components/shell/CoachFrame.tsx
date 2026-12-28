@@ -4,9 +4,10 @@
 // where it is while the page beside it changes. Client pages pass through untouched.
 
 import { Inbox, LogOut, Megaphone, Moon, Sun, User, UserCog, Users } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { usePathname, useRouter } from 'next/navigation'
 import type { JSX, ReactNode } from 'react'
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 
 import { useSession, useSignOut } from '@repo/api-client'
 
@@ -14,7 +15,11 @@ import { AppShell, ShellNav, railControl, type ShellItem } from '@/components/sh
 import { useThemeSwitch } from '@/components/ThemeToggle'
 import { buttonOutline } from '@/components/ui/controls'
 import { useCoachAccess } from '@/lib/coach/access'
-import { flushAnswers, hasWaitingAnswers, resetQueueSession } from '@/lib/coach/queue-session'
+import { hasWaitingAnswers } from '@/lib/coach/queue-session'
+import { confirmSignOut } from '@/lib/coach/sign-out'
+import { useAnswerSender } from '@/lib/coach/use-answer-sender'
+import { hasDrafts } from '@/lib/drafts'
+import { useIdentityReset } from '@/lib/use-identity-reset'
 import { cn } from '@/lib/utils'
 
 const COACH_ITEMS: readonly ShellItem[] = [
@@ -29,10 +34,14 @@ function ShellControls({ className }: { className: string }): JSX.Element {
   const router = useRouter()
   const signOut = useSignOut()
   const theme = useThemeSwitch()
+  const queryClient = useQueryClient()
+  const [isSettling, setIsSettling] = useState(false)
 
   async function handleSignOut(): Promise<void> {
-    // Answers in their undo window still need the session.
-    await flushAnswers()
+    setIsSettling(true)
+    const isLeaving = await confirmSignOut(queryClient)
+    setIsSettling(false)
+    if (!isLeaving) return
     signOut.mutate(undefined, { onSuccess: () => router.push('/login') })
   }
 
@@ -54,7 +63,8 @@ function ShellControls({ className }: { className: string }): JSX.Element {
       <button
         type="button"
         onClick={() => void handleSignOut()}
-        disabled={signOut.isPending}
+        disabled={isSettling || signOut.isPending}
+        aria-busy={isSettling || signOut.isPending}
         className={className}
       >
         <LogOut aria-hidden="true" className="h-6 w-6 shrink-0" />
@@ -68,26 +78,22 @@ export function CoachFrame({ children }: { children: ReactNode }): JSX.Element {
   const pathname = usePathname()
   const access = useCoachAccess()
   const { data: session } = useSession()
-  const userId = session?.user.id
-  const lastUserId = useRef(userId)
+  const switches = useIdentityReset()
+  useAnswerSender(access === 'coach' ? (session?.user.id ?? null) : null)
 
-  useEffect(() => {
-    if (lastUserId.current && lastUserId.current !== userId) resetQueueSession()
-    lastUserId.current = userId
-  }, [userId])
+  const isCoach = access === 'coach' || access === 'locked' || access === 'error'
 
-  // A closing page gets one last chance to send what is still in its undo window.
+  // Asks before the page closes. It must not send anything itself: the coach can still stay,
+  // and after a reload the stored answers leave on their own.
   useEffect(() => {
+    if (!isCoach) return
     function handleBeforeUnload(event: BeforeUnloadEvent): void {
-      if (!hasWaitingAnswers()) return
-      event.preventDefault()
-      void flushAnswers()
+      if (hasWaitingAnswers() || hasDrafts()) event.preventDefault()
     }
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-  }, [])
+  }, [isCoach])
 
-  const isCoach = access === 'coach' || access === 'locked'
   const active = COACH_ITEMS.find((item) => item.href === pathname)
   const nav =
     isCoach && active ? (
@@ -106,7 +112,7 @@ export function CoachFrame({ children }: { children: ReactNode }): JSX.Element {
           <ShellControls className={cn(buttonOutline, 'flex-1')} />
         </div>
       ) : null}
-      {children}
+      <Fragment key={switches}>{children}</Fragment>
     </AppShell>
   )
 }

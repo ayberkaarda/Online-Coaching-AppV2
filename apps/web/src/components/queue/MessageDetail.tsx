@@ -7,19 +7,13 @@ import { CheckCheck } from 'lucide-react'
 import type { JSX } from 'react'
 import { useEffect, useRef } from 'react'
 
-import {
-  useMarkConversationRead,
-  useMessages,
-  useSendMessage,
-  useSession,
-  type CoachQueueItem,
-} from '@repo/api-client'
+import { useMarkConversationRead, useMessages, useSession } from '@repo/api-client'
+import type { Message } from '@repo/types'
 
 import { MessageList } from '@/components/messages/MessageList'
 import { AnswerBox } from '@/components/queue/AnswerBox'
 import type { QueueItemProps } from '@/components/queue/QueueDetail'
 import { QueryState, SkeletonText, buttonOutline } from '@/components/ui'
-import { recordActivityEvent } from '@/lib/activity/emit'
 import { itemId } from '@/lib/coach/queue'
 import { finish, scheduleAnswer } from '@/lib/coach/queue-session'
 import { firstName } from '@/lib/format'
@@ -27,24 +21,24 @@ import { firstName } from '@/lib/format'
 /** Enough to follow the conversation; the client page has all of it. */
 const VISIBLE_MESSAGES = 40
 
-export interface MessageDetailProps extends QueueItemProps {
-  refreshQueue: () => Promise<readonly CoachQueueItem[]>
+const isUnreadFor = (message: Message, userId: string | undefined): boolean =>
+  message.receiver_id === userId && message.read_at === null
+
+/** The end of the conversation, and further back when unread messages start earlier. */
+function visiblePart(messages: readonly Message[], userId: string | undefined): Message[] {
+  const firstUnread = messages.findIndex((message) => isUnreadFor(message, userId))
+  const start = Math.max(0, messages.length - VISIBLE_MESSAGES)
+  return messages.slice(firstUnread === -1 ? start : Math.min(start, firstUnread))
 }
 
-export function MessageDetail({
-  item,
-  onDone,
-  onPostpone,
-  refreshQueue,
-}: MessageDetailProps): JSX.Element {
+export function MessageDetail({ item, onDone, onPostpone }: QueueItemProps): JSX.Element {
   const { data: session } = useSession()
   const userId = session?.user.id
   const messagesQuery = useMessages(userId, item.clientId)
-  const sendMessage = useSendMessage()
   const markRead = useMarkConversationRead(item.clientId)
   const listRef = useRef<HTMLDivElement | null>(null)
 
-  const messages = (messagesQuery.data ?? []).slice(-VISIBLE_MESSAGES)
+  const messages = visiblePart(messagesQuery.data ?? [], userId)
   const lastId = messages.at(-1)?.id
 
   useEffect(() => {
@@ -53,27 +47,18 @@ export function MessageDetail({
   }, [lastId])
 
   function send(text: string): void {
-    if (!userId) return
     scheduleAnswer({
       id: itemId(item),
       key: item.key,
       kind: item.kind,
       clientId: item.clientId,
       clientName: item.clientName,
-      run: async () => {
-        // A message that arrived after the coach moved on has not been seen, so it stays open.
-        const queue = await refreshQueue()
-        const hasNewer = queue.some(
-          (other) => itemId(other) === itemId(item) && other.key !== item.key
-        )
-        await sendMessage.mutateAsync({
-          senderId: userId,
-          receiverId: item.clientId,
-          clientId: item.clientId,
-          message: text,
-        })
-        recordActivityEvent('message_sent')
-        if (!hasNewer) markRead.mutate()
+      work: {
+        type: 'message',
+        messageId: crypto.randomUUID(),
+        text,
+        // Only what is on screen now. A message that comes in later stays open work.
+        seenIds: messages.filter((message) => isUnreadFor(message, userId)).map(({ id }) => id),
       },
     })
     onDone()
