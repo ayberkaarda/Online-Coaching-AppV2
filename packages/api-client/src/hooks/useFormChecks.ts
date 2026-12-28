@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { logger } from '@repo/logger'
 import { queryKeyRoots, queryKeys } from '../query/keys'
-import { wrapSupabaseError } from '../query/supabase-error'
+import { AlreadyHandledError, wrapSupabaseError } from '../query/supabase-error'
 import { FORM_CHECK_BUCKET, SIGNED_URL_STALE_TIME_MS, createSignedUrls } from '../storage'
 import { useSupabaseClient } from '../context'
 import { useNotifier, type Notifier } from '../notify'
@@ -415,6 +415,28 @@ async function publishFormCheckReviewedEvent(
   }
 }
 
+/** The form took no answer. Fine when it already carries this one, reported otherwise. */
+async function findOwnReview(
+  client: SupabaseClient<Database>,
+  formCheckId: string,
+  coachFeedback: string
+): Promise<FormCheck> {
+  const { data, error } = await client
+    .from('form_checks')
+    .select('*')
+    .eq('id', formCheckId)
+    .maybeSingle()
+  if (error) throw wrapSupabaseError(error, { table: 'form_checks', op: 'select' })
+  if (data?.status === 'reviewed' && data.coach_feedback === coachFeedback) return data
+  // Still pending means the update was refused, so another try can work.
+  if (data?.status === 'pending') throw new Error('Form güncellenemedi. Yeniden dene.')
+  throw new AlreadyHandledError(
+    data
+      ? 'Bu form daha önce yanıtlanmış. Yeni yanıtın gönderilmedi.'
+      : 'Bu form artık yok. Yanıtın gönderilmedi.'
+  )
+}
+
 export interface ReviewFormCheckInput {
   formCheckId: string
   clientId: string
@@ -453,9 +475,13 @@ export function useReviewFormCheck() {
         .from('form_checks')
         .update({ status: 'reviewed', coach_feedback: coachFeedback })
         .eq('id', formCheckId)
+        // An answer that is already there is never replaced: not by a second screen and not
+        // by a send that is repeated because its first answer was lost.
+        .eq('status', 'pending')
         .select()
-        .single()
+        .maybeSingle()
       if (error) throw wrapSupabaseError(error, { table: 'form_checks', op: 'update' })
+      if (!data) return findOwnReview(supabase, formCheckId, coachFeedback)
 
       await publishFormCheckReviewedEvent(supabase, notify, {
         formCheckId,
@@ -471,7 +497,14 @@ export function useReviewFormCheck() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.formChecks(clientId) })
       notify.success('Geri bildirim danışana iletildi.')
     },
-    onError: (error: Error) => {
+    onError: (error: Error, { clientId }) => {
+      if (error instanceof AlreadyHandledError) {
+        void queryClient.invalidateQueries({ queryKey: PENDING_FORM_CHECKS_KEY })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.coachQueue() })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.formChecks(clientId) })
+        notify.info(error.message)
+        return
+      }
       notify.error(`Geri bildirim gönderilemedi: ${error.message}`)
     },
   })
