@@ -46,7 +46,7 @@ const write = (mutationFn: () => Promise<unknown>): void => {
 
 describe('signing out', () => {
   it('sends what still waits and leaves without a question', async () => {
-    const send = vi.fn().mockResolvedValue(undefined)
+    const send = vi.fn().mockResolvedValue(true)
     setAnswerSender(send)
     scheduleAnswer(ANSWER)
     expect(await confirmSignOut(queryClient)).toBe(true)

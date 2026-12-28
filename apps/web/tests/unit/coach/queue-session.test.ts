@@ -5,6 +5,7 @@ import { AlreadyHandledError } from '@repo/api-client/query/supabase-error'
 import { readOutbox } from '@/lib/coach/outbox'
 import {
   SEND_DELAY_MS,
+  dropUnreachableAnswers,
   getQueueSession,
   hasWaitingAnswers,
   openQueueSession,
@@ -46,7 +47,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   sessionStorage.clear()
   resetQueueSession()
-  send.mockReset().mockResolvedValue(undefined)
+  send.mockReset().mockResolvedValue(true)
   setAnswerSender(send)
   openQueueSession(COACH)
 })
@@ -120,6 +121,40 @@ describe('queue session', () => {
   })
 })
 
+describe('items that stay open', () => {
+  it('an answer that leaves something unread lets the item come back', async () => {
+    send.mockResolvedValue(false)
+    setDraft('message:c1', 'Selam')
+    scheduleAnswer(message('id-1', 'Selam'))
+    await vi.advanceTimersByTimeAsync(SEND_DELAY_MS)
+    expect(getQueueSession()).toMatchObject({ drafts: {}, answers: [], finished: [] })
+    expect(readOutbox(COACH)).toEqual([])
+  })
+
+  it('drops failed answers without an item, keeps their text and spares the others', async () => {
+    send.mockRejectedValue(new Error('offline'))
+    setDraft('form:1', 'Çok iyi')
+    scheduleAnswer(ANSWER)
+    scheduleAnswer(message('id-1', 'Selam'))
+    await vi.advanceTimersByTimeAsync(SEND_DELAY_MS)
+
+    // The client wrote again: another key, the same item.
+    expect(dropUnreachableAnswers(new Set(['message:c1'])).map(({ id }) => id)).toEqual(['form:1'])
+    expect(getQueueSession().answers.map(({ id }) => id)).toEqual(['message:c1'])
+    expect(getQueueSession().drafts['form:1']).toBe('Çok iyi')
+    expect(readOutbox(COACH).map(({ id }) => id)).toEqual(['message:c1'])
+    expect(await settleAnswers(0)).toHaveLength(1)
+    dropUnreachableAnswers(new Set())
+    expect(await settleAnswers(0)).toEqual([])
+  })
+
+  it('does not touch an answer that is still waiting to leave', () => {
+    scheduleAnswer(ANSWER)
+    expect(dropUnreachableAnswers(new Set())).toEqual([])
+    expect(hasWaitingAnswers()).toBe(true)
+  })
+})
+
 describe('answers that outlive the page', () => {
   it('leave right after a reload in the undo window, once, with the same message id', async () => {
     scheduleAnswer(message('id-1', 'Selam'))
@@ -181,7 +216,7 @@ describe('answers that outlive the page', () => {
 
   it('an answer that arrives after signing out is not sent again later', async () => {
     let arrive: () => void = () => undefined
-    send.mockReturnValueOnce(new Promise<void>((resolve) => (arrive = resolve)))
+    send.mockReturnValueOnce(new Promise<boolean>((resolve) => (arrive = () => resolve(true))))
     scheduleAnswer(ANSWER)
     await vi.advanceTimersByTimeAsync(SEND_DELAY_MS)
     resetQueueSession()
@@ -225,7 +260,7 @@ describe('answers that outlive the page', () => {
 describe('settling before signing out', () => {
   it('waits for an answer that is already on its way', async () => {
     let arrive: () => void = () => undefined
-    send.mockReturnValueOnce(new Promise<void>((resolve) => (arrive = resolve)))
+    send.mockReturnValueOnce(new Promise<boolean>((resolve) => (arrive = () => resolve(true))))
     scheduleAnswer(ANSWER)
     await vi.advanceTimersByTimeAsync(SEND_DELAY_MS)
 
