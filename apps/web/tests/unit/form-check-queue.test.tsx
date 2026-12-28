@@ -39,7 +39,8 @@ vi.mock('sonner', () => ({
 
 // Gerçek magic-byte doğrulaması bu testin kapsamı dışında
 // (tests/unit/upload-validation.test.ts zaten kapsıyor); sabit bir sonuç dönülür.
-vi.mock('@repo/api-client/upload-validation', () => ({
+vi.mock('@repo/api-client/upload-validation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@repo/api-client/upload-validation')>()),
   prepareImageUpload: vi.fn(async (body: File) => ({ body, mime: 'image/png', extension: 'png' })),
 }))
 
