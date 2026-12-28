@@ -15,6 +15,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   completeWorkoutSession,
+  deleteWorkoutSet,
   insertWorkoutSession,
   insertWorkoutSetIdempotent,
   type WorkoutLogInsert,
@@ -204,7 +205,9 @@ describe('insertWorkoutSession', () => {
 
 describe('completeWorkoutSession', () => {
   it('opsiyonel alanlar verilmezse update gövdesine EKLENMEZ (eski değer sessizce ezilmez)', async () => {
-    const eqMock = vi.fn().mockResolvedValue({ error: null })
+    const eqMock = vi.fn(() => ({
+      select: vi.fn().mockResolvedValue({ data: [{ id: SESSION_ID }], error: null }),
+    }))
     const updateMock = vi.fn(() => ({ eq: eqMock }))
     const supabase = asSupabaseClient({ from: () => ({ update: updateMock }) })
 
@@ -215,7 +218,9 @@ describe('completeWorkoutSession', () => {
   })
 
   it('verilen opsiyonel alanlar (perceived_difficulty/notes) update gövdesine EKLENİR', async () => {
-    const eqMock = vi.fn().mockResolvedValue({ error: null })
+    const eqMock = vi.fn(() => ({
+      select: vi.fn().mockResolvedValue({ data: [{ id: SESSION_ID }], error: null }),
+    }))
     const updateMock = vi.fn(() => ({ eq: eqMock }))
     const supabase = asSupabaseClient({ from: () => ({ update: updateMock }) })
 
@@ -231,5 +236,59 @@ describe('completeWorkoutSession', () => {
       perceived_difficulty: 7,
       notes: 'Zor bir gündü.',
     })
+  })
+
+  it('fails when no row was changed: hidden by RLS is not the same as done', async () => {
+    const supabase = asSupabaseClient({
+      from: () => ({
+        update: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }),
+      }),
+    })
+    await expect(
+      completeWorkoutSession(supabase, { id: SESSION_ID, ended_at: '2026-08-22T11:00:00.000Z' })
+    ).rejects.toMatchObject({ code: 'P0002' })
+  })
+})
+
+describe('deleteWorkoutSet', () => {
+  /** Rows the current user can see; `deleted` is what the delete itself matched. */
+  const client = (rows: { deleted: number; session: number; log: number }) =>
+    asSupabaseClient({
+      from: (table: string) => {
+        const answer = (count: number) => {
+          const chain = {
+            eq: () => chain,
+            select: () => chain,
+            then: (ok: (value: unknown) => unknown) =>
+              Promise.resolve({ data: Array(count).fill({ id: 'x' }), error: null }).then(ok),
+          }
+          return chain
+        }
+        return {
+          delete: () => answer(rows.deleted),
+          select: () => answer(table === 'workout_sessions' ? rows.session : rows.log),
+        }
+      },
+    })
+  const input = { client_id: 'c', session_id: SESSION_ID, client_mutation_id: 'm' }
+
+  it('accepts a deleted set and a set that is known to be gone', async () => {
+    await expect(
+      deleteWorkoutSet(client({ deleted: 1, session: 1, log: 0 }), input)
+    ).resolves.toBeUndefined()
+    await expect(
+      deleteWorkoutSet(client({ deleted: 0, session: 1, log: 0 }), input)
+    ).resolves.toBeUndefined()
+  })
+
+  it('fails when the rows are hidden from this user', async () => {
+    // Another client, or a session without its second factor: the workout is invisible.
+    await expect(
+      deleteWorkoutSet(client({ deleted: 0, session: 0, log: 0 }), input)
+    ).rejects.toMatchObject({ code: 'P0002' })
+    // The coach reads the workout but may not delete from it.
+    await expect(
+      deleteWorkoutSet(client({ deleted: 0, session: 1, log: 1 }), input)
+    ).rejects.toMatchObject({ code: 'P0002' })
   })
 })
