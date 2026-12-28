@@ -5,29 +5,21 @@
 
 import type { JSX } from 'react'
 import { useId, useState } from 'react'
+import { toast } from 'sonner'
 
 import {
   useDecideProgression,
   useProgressionSuggestions,
+  type DecideProgressionInput,
   type ExerciseSuggestion,
 } from '@repo/api-client'
-import { queryKeys } from '@repo/api-client/query/keys'
-import { useQueryClient } from '@tanstack/react-query'
 
 import { describePrescription, explainSuggestion } from '@/components/training/labels'
 import { QueryState, SkeletonCard, buttonOutline, buttonPrimary, field } from '@/components/ui'
 import { formatDayMonth, formatDelta, formatKg, formatNumber } from '@/lib/format'
 
 export function ProgressionSuggestions({ clientId }: { clientId: string }): JSX.Element {
-  const queryClient = useQueryClient()
-  const { suggestions, isLoading, error } = useProgressionSuggestions(clientId)
-
-  async function refresh(): Promise<void> {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.workoutPlan(clientId) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.progressionDecisions(clientId) }),
-    ])
-  }
+  const { suggestions, isLoading, error, refresh } = useProgressionSuggestions(clientId)
 
   return (
     <section aria-labelledby="suggestions-title" className="max-w-3xl space-y-3">
@@ -42,7 +34,7 @@ export function ProgressionSuggestions({ clientId }: { clientId: string }): JSX.
         isLoading={isLoading}
         isError={Boolean(error)}
         error={error}
-        onRetry={() => void refresh()}
+        onRetry={() => void refresh().catch(() => undefined)}
         skeleton={<SkeletonCard />}
       >
         {suggestions.length === 0 ? (
@@ -67,6 +59,12 @@ export function ProgressionSuggestions({ clientId }: { clientId: string }): JSX.
   )
 }
 
+/** The same proposal from the same evidence; anything else has to be looked at again. */
+function isUnchanged(shown: ExerciseSuggestion, current: readonly ExerciseSuggestion[]): boolean {
+  const fingerprint = JSON.stringify(shown)
+  return current.some((suggestion) => JSON.stringify(suggestion) === fingerprint)
+}
+
 function SuggestionRow({
   clientId,
   suggestion,
@@ -74,7 +72,8 @@ function SuggestionRow({
 }: {
   clientId: string
   suggestion: ExerciseSuggestion
-  onRefresh: () => Promise<void>
+  /** Reads the plan, the logs, the workouts and the decisions again. */
+  onRefresh: () => Promise<readonly ExerciseSuggestion[]>
 }): JSX.Element {
   const inputId = useId()
   const decide = useDecideProgression(clientId)
@@ -83,6 +82,24 @@ function SuggestionRow({
   const toWeightKg = Number(weight.replace(',', '.'))
   const isValid = weight.trim() !== '' && Number.isFinite(toWeightKg) && toWeightKg > 0
   const { exerciseName } = suggestion
+  const [isChecking, setIsChecking] = useState(false)
+  const isBusy = isChecking || decide.isPending
+
+  async function send(input: Omit<DecideProgressionInput, 'suggestion'>): Promise<void> {
+    setIsChecking(true)
+    try {
+      if (!isUnchanged(suggestion, await onRefresh())) {
+        toast.info(`${exerciseName} için öneri bu arada değişti. Karar kaydedilmedi.`)
+        return
+      }
+    } catch {
+      toast.error('Güncel kayıtlar okunamadı. Karar kaydedilmedi.')
+      return
+    } finally {
+      setIsChecking(false)
+    }
+    decide.mutate({ suggestion, ...input })
+  }
 
   return (
     <li className="gap-x-8 gap-y-4 py-5 @2xl:flex @2xl:items-end @2xl:justify-between">
@@ -125,8 +142,9 @@ function SuggestionRow({
           </div>
           <button
             type="button"
-            disabled={!isValid || decide.isPending}
-            onClick={() => decide.mutate({ suggestion, decision: 'accepted', toWeightKg })}
+            disabled={!isValid || isBusy}
+            aria-busy={isBusy}
+            onClick={() => void send({ decision: 'accepted', toWeightKg })}
             aria-label={`${exerciseName} önerisini kabul et`}
             className={buttonPrimary}
           >
@@ -134,8 +152,8 @@ function SuggestionRow({
           </button>
           <button
             type="button"
-            disabled={decide.isPending}
-            onClick={() => decide.mutate({ suggestion, decision: 'dismissed' })}
+            disabled={isBusy}
+            onClick={() => void send({ decision: 'dismissed' })}
             aria-label={`${exerciseName} önerisini şimdilik geç`}
             className={buttonOutline}
           >
@@ -147,7 +165,12 @@ function SuggestionRow({
             {decide.error.message}{' '}
             <button
               type="button"
-              onClick={() => void onRefresh().then(() => decide.reset())}
+              onClick={() =>
+                void onRefresh().then(
+                  () => decide.reset(),
+                  () => toast.error('Güncel kayıtlar okunamadı.')
+                )
+              }
               className="min-h-11 font-bold underline underline-offset-2"
             >
               Öneriyi yenile
