@@ -280,15 +280,16 @@ Değişkenlerin tamamı açıklamalarıyla [`apps/web/.env.example`](apps/web/.e
 | `ALLOW_HOSTED_TARGET`           | web sunucusu | Barındırılan bir Supabase projesiyle çalışmak için `1` olmalı                            |
 | `AI_BACKEND_URL`                | web sunucusu | Planlama servisinin adresi                                                               |
 | `AI_BACKEND_API_KEY`            | web sunucusu | Üretimde zorunlu; planlama servisindeki `API_KEY` ile aynı değer                         |
+| `EXPO_PUBLIC_WEB_URL`           | mobil        | Yüklenen fotoğrafları denetleyen web uygulamasının adresi. Yoksa form gönderilemez       |
 | `TRUSTED_PROXY_COUNT`           | web sunucusu | İstemci adresi için öndeki kaç vekil sunucuya güvenileceği. Varsayılan `0`               |
 
 ## Testleri çalıştırma
 
 | Katman                                    | Komut                                  | Büyüklük          |
 | ----------------------------------------- | -------------------------------------- | ----------------- |
-| Birim ve bileşen (web, paketler)          | `pnpm run test`                        | 1.225 test        |
+| Birim ve bileşen (web, paketler)          | `pnpm run test`                        | 1.243 test        |
 | Mobil mantık                              | `pnpm --filter mobile run test`        | 52 test           |
-| Satır güvenliği                           | `pnpm run test:rls`                    | 169 senaryo       |
+| Satır güvenliği                           | `pnpm run test:rls`                    | 171 senaryo       |
 | Plan dönüştürme (SQL)                     | `pnpm run test:transform`              | 26 senaryo        |
 | Uçtan uca (masaüstü ve telefon genişliği) | `pnpm run test:e2e`                    | 62 test           |
 | Planlama servisi                          | `cd ai_backend && uv run pytest`       | en az %70 kapsama |
@@ -337,7 +338,7 @@ packages/
   logger/         günlük çekirdeği ve gizlenen alanlar
   config/         ortak TypeScript ve ESLint ayarları
 ai_backend/       FastAPI planlama servisi
-supabase/         47 migration, edge fonksiyonu, demo veri, SQL testleri
+supabase/         49 migration, edge fonksiyonu, demo veri, SQL testleri
 scripts/          marka görselleri, ekran görüntüleri, katalog aktarımı, yedekleme
 docs/             mimari, kararlar, işletim, güvenlik
 ```

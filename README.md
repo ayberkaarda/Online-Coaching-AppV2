@@ -280,15 +280,16 @@ All variables with explanations are in [`apps/web/.env.example`](apps/web/.env.e
 | `ALLOW_HOSTED_TARGET`           | web server | Must be `1` to work against a hosted Supabase project                                              |
 | `AI_BACKEND_URL`                | web server | Address of the planning service                                                                    |
 | `AI_BACKEND_API_KEY`            | web server | Required in production; the same value as `API_KEY` in the planning service                        |
+| `EXPO_PUBLIC_WEB_URL`           | mobile     | Address of the web app, whose server checks uploaded photos. Without it, forms cannot be sent      |
 | `TRUSTED_PROXY_COUNT`           | web server | How many proxies in front may be trusted for the client address. Default `0`                       |
 
 ## Running tests
 
 | Layer                                | Command                                   | Size                 |
 | ------------------------------------ | ----------------------------------------- | -------------------- |
-| Unit and component (web, packages)   | `pnpm run test`                           | 1,225 tests          |
+| Unit and component (web, packages)   | `pnpm run test`                           | 1,243 tests          |
 | Mobile logic                         | `pnpm --filter mobile run test`           | 52 tests             |
-| Row level security                   | `pnpm run test:rls`                       | 169 scenarios        |
+| Row level security                   | `pnpm run test:rls`                       | 171 scenarios        |
 | Plan transformation (SQL)            | `pnpm run test:transform`                 | 26 scenarios         |
 | End to end (desktop and phone width) | `pnpm run test:e2e`                       | 62 tests             |
 | Planning service                     | `cd ai_backend && uv run pytest`          | at least 70% covered |
@@ -337,7 +338,7 @@ packages/
   logger/         logger core and the list of redacted fields
   config/         shared TypeScript and ESLint settings
 ai_backend/       FastAPI planning service
-supabase/         47 migrations, edge function, demo data, SQL tests
+supabase/         49 migrations, edge function, demo data, SQL tests
 scripts/          brand images, screenshots, catalog import, backup
 docs/             architecture, decisions, operations, security (in Turkish)
 ```
