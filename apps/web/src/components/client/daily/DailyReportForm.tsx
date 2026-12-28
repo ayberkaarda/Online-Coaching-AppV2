@@ -26,6 +26,12 @@ const FIELDS = [
 const withPoint = (value: unknown): unknown =>
   typeof value === 'string' ? value.trim().replace(',', '.') : value
 
+/** The report shows "2.000 mg", so that spelling has to come back as two thousand. */
+const wholeNumber = (value: unknown): unknown =>
+  typeof value === 'string' && /^\s*\d{1,3}(\.\d{3})+\s*$/.test(value)
+    ? value.trim().replaceAll('.', '')
+    : withPoint(value)
+
 export function DailyReportForm({ clientId }: { clientId: string }): JSX.Element {
   const createDailyLog = useCreateDailyLog()
   const { data: reports } = useDailyLogs(clientId)
@@ -87,7 +93,9 @@ export function DailyReportForm({ clientId }: { clientId: string }): JSX.Element
             inputMode={inputMode}
             autoComplete="off"
             error={errors[name]?.message}
-            {...register(name, { setValueAs: withPoint })}
+            {...register(name, {
+              setValueAs: name === 'sodium_mg' ? wholeNumber : withPoint,
+            })}
           />
         ))}
       </div>

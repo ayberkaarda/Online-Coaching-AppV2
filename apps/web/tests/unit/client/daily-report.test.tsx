@@ -74,6 +74,16 @@ describe('daily report', () => {
     )
   })
 
+  it('reads "2.000" mg as two thousand, the way the report prints it', async () => {
+    setup([report({ sodium_mg: 1500 })])
+    const sodium = screen.getByLabelText('Sodyum (mg)')
+    await userEvent.clear(sodium)
+    await userEvent.type(sodium, '2.000')
+    await userEvent.click(screen.getByRole('button', { name: 'Raporu güncelle' }))
+    await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1))
+    expect(mutate.mock.calls[0]?.[0]).toMatchObject({ sodium_mg: 2000, water_lt: 3 })
+  })
+
   it('refuses an impossible amount and says why', async () => {
     setup([])
     await userEvent.type(screen.getByLabelText('Su (litre)'), '25')
