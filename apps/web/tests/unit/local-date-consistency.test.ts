@@ -285,8 +285,6 @@ describe('Yazma yolu 1/4 — NutritionTab -> nutrition_logs.log_date', () => {
       createElement(NutritionTab, {
         targetId: 'client-1',
         currentUserId: 'client-1',
-        userRole: 'client',
-        selectedClientIds: [],
         onDownloadImage: vi.fn(),
       })
     )

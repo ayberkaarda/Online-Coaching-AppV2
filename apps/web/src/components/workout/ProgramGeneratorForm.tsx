@@ -4,7 +4,6 @@
 // separate step of the screen around it.
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Bot, Sparkles } from 'lucide-react'
 import type { JSX } from 'react'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -13,6 +12,7 @@ import { useGenerateWorkout, useProfile, useProgressEntries } from '@repo/api-cl
 import { DAY_NAMES, type WorkoutPlan } from '@repo/types'
 import { aiWorkoutSchema } from '@repo/types/schemas'
 
+import { buttonPrimary, field, fieldLabel } from '@/components/ui'
 import { recordActivityEvent } from '@/lib/activity/emit'
 import { calculateAge } from '@/lib/body-metrics'
 import { emptyWorkoutPlan } from '@/lib/workout-plan'
@@ -114,16 +114,13 @@ export function ProgramGeneratorForm({
     <form
       onSubmit={onGenerateSmartWorkout}
       noValidate
-      className="mb-6 flex flex-col items-start gap-4 rounded-panel border border-border bg-surface p-5 md:flex-row"
+      className="space-y-4 rounded-panel border border-border bg-surface p-5"
     >
-      <Bot aria-hidden="true" className="mt-2 h-10 w-10 shrink-0 text-accent" />
-      <div className="w-full flex-1 space-y-3">
-        <p className="mb-1 block text-xs font-bold tracking-[0.06em] text-accent uppercase">
-          OTOMATİK PROGRAM ÜRETİCİ
-        </p>
+      <h3 className="text-base font-bold text-fg">Kurallardan program oluştur</h3>
+      <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <div>
-            <label htmlFor="ai-workout-split" className="sr-only">
+            <label htmlFor="ai-workout-split" className={fieldLabel}>
               Antrenman şablonu
             </label>
             <select
@@ -131,7 +128,7 @@ export function ProgramGeneratorForm({
               {...register('split_type')}
               defaultValue=""
               aria-invalid={errors.split_type ? 'true' : 'false'}
-              className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm font-semibold text-fg outline-hidden focus:border-accent"
+              className={field}
             >
               <option value="">Şablon Seçin...</option>
               <option value="ppl_torso_limbs">PPL + Torso + Limbs (5 Günlük)</option>
@@ -139,49 +136,47 @@ export function ProgramGeneratorForm({
               <option value="upper_lower">Upper / Lower (4 Günlük)</option>
             </select>
             {errors.split_type ? (
-              <p role="alert" className="mt-1 text-[10px] font-bold text-danger">
+              <p role="alert" className="mt-1 text-sm font-bold text-danger">
                 {errors.split_type.message}
               </p>
             ) : null}
           </div>
           <div>
-            <label htmlFor="ai-workout-age" className="sr-only">
+            <label htmlFor="ai-workout-age" className={fieldLabel}>
               Yaş
             </label>
             <input
               id="ai-workout-age"
               type="number"
-              placeholder="Yaş"
               {...register('age')}
               aria-invalid={errors.age ? 'true' : 'false'}
-              className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg outline-hidden focus:border-accent"
+              className={field}
             />
             {errors.age ? (
-              <p role="alert" className="mt-1 text-[10px] font-bold text-danger">
+              <p role="alert" className="mt-1 text-sm font-bold text-danger">
                 {errors.age.message}
               </p>
             ) : null}
           </div>
           <div>
-            <label htmlFor="ai-workout-weight" className="sr-only">
+            <label htmlFor="ai-workout-weight" className={fieldLabel}>
               Kilo (kg)
             </label>
             <input
               id="ai-workout-weight"
               type="number"
-              placeholder="Kilo (kg)"
               {...register('weight')}
               aria-invalid={errors.weight ? 'true' : 'false'}
-              className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg outline-hidden focus:border-accent"
+              className={field}
             />
             {errors.weight ? (
-              <p role="alert" className="mt-1 text-[10px] font-bold text-danger">
+              <p role="alert" className="mt-1 text-sm font-bold text-danger">
                 {errors.weight.message}
               </p>
             ) : null}
           </div>
           <div>
-            <label htmlFor="ai-workout-goal" className="sr-only">
+            <label htmlFor="ai-workout-goal" className={fieldLabel}>
               Hedef
             </label>
             <select
@@ -189,7 +184,7 @@ export function ProgramGeneratorForm({
               {...register('goal')}
               defaultValue=""
               aria-invalid={errors.goal ? 'true' : 'false'}
-              className="w-full rounded-control border border-warning/40 bg-warning/10 p-3 text-xs font-bold text-warning outline-hidden focus:border-warning"
+              className={field}
             >
               <option value="">Hedef Seçin...</option>
               <option value="maintain">Koruma</option>
@@ -197,24 +192,21 @@ export function ProgramGeneratorForm({
               <option value="bulk">Bulk (Kas Kütlesi)</option>
             </select>
             {errors.goal ? (
-              <p role="alert" className="mt-1 text-[10px] font-bold text-danger">
+              <p role="alert" className="mt-1 text-sm font-bold text-danger">
                 {errors.goal.message}
               </p>
             ) : null}
           </div>
         </div>
         <div>
-          <label
-            htmlFor="ai-workout-prompt"
-            className="mb-1 block text-xs font-semibold text-fg-muted"
-          >
-            ÜRETİCİYE TALİMAT VER (PROMPT)
+          <label htmlFor="ai-workout-prompt" className={fieldLabel}>
+            Üretmeden önce belirtmek istediklerin
           </label>
           <textarea
             id="ai-workout-prompt"
             {...register('user_prompt')}
             placeholder="Örn: Çarşamba dinlenme. Sadece dumbell kullanacağım..."
-            className="min-h-[60px] w-full rounded-control border border-border-control bg-canvas p-3 text-xs text-fg outline-hidden focus:border-accent"
+            className={`${field} min-h-[60px]`}
           />
         </div>
       </div>
@@ -222,16 +214,9 @@ export function ProgramGeneratorForm({
         type="submit"
         disabled={generateWorkout.isPending}
         aria-busy={generateWorkout.isPending}
-        className="flex h-full w-full items-center justify-center gap-1.5 rounded-control bg-brand px-8 py-4 text-sm font-bold text-brand-fg disabled:opacity-50 md:w-auto"
+        className={buttonPrimary}
       >
-        {generateWorkout.isPending ? (
-          'Analiz Ediliyor...'
-        ) : (
-          <>
-            Oluştur
-            <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0" />
-          </>
-        )}
+        {generateWorkout.isPending ? 'Hazırlanıyor' : 'Oluştur'}
       </button>
     </form>
   )

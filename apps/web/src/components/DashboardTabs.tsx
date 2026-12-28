@@ -15,10 +15,10 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { JSX, KeyboardEvent } from 'react'
-import { toast } from 'sonner'
 
 import { useNotifications, useProfile } from '@repo/api-client'
 import { recordTabView } from '@/lib/activity/emit'
+import { useImageExport } from '@/lib/use-image-export'
 import type { UserRole } from '@repo/types'
 
 import AnnouncementsTab from './tabs/AnnouncementsTab'
@@ -58,7 +58,7 @@ export function DashboardTabs({ currentUserId, userRole }: DashboardTabsProps): 
     recordTabView(activeTab)
   }, [activeTab])
 
-  const exportRef = useRef<HTMLDivElement | null>(null)
+  const { ref: exportRef, download: onDownloadImage } = useImageExport<HTMLDivElement>(activeTab)
   const tabRefs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({})
 
   const targetId = currentUserId
@@ -68,21 +68,6 @@ export function DashboardTabs({ currentUserId, userRole }: DashboardTabsProps): 
 
   const { data: announcementData } = useNotifications(targetId, { sinceDays: 30 })
   const announcements = announcementData ?? []
-
-  const handleDownloadImage = async (): Promise<void> => {
-    if (!exportRef.current) return
-    try {
-      // Dinamik import: 1.4MB'lık paket ilk yüklemede bundle'a girmesin.
-      const { default: html2canvas } = await import('html2canvas')
-      const canvas = await html2canvas(exportRef.current, { backgroundColor: null, scale: 2 })
-      const link = document.createElement('a')
-      link.href = canvas.toDataURL('image/png')
-      link.download = `kocluk_${activeTab}.png`
-      link.click()
-    } catch {
-      toast.error('Görsel oluşturulamadı. Lütfen tekrar deneyin.')
-    }
-  }
 
   const focusTab = (tab: TabKey): void => {
     setActiveTab(tab)
@@ -109,7 +94,6 @@ export function DashboardTabs({ currentUserId, userRole }: DashboardTabsProps): 
   }
 
   const tabProps = { targetId, currentUserId, userRole, selectedClientIds: [] }
-  const onDownloadImage = (): void => void handleDownloadImage()
 
   return (
     <div className="mt-4 w-full">
@@ -222,7 +206,11 @@ export function DashboardTabs({ currentUserId, userRole }: DashboardTabsProps): 
         {activeTab === 'formCheck' && <FormCheckTab {...tabProps} />}
         {activeTab === 'daily' && <DailyLogTab {...tabProps} />}
         {activeTab === 'nutrition' && (
-          <NutritionTab {...tabProps} onDownloadImage={onDownloadImage} />
+          <NutritionTab
+            targetId={targetId}
+            currentUserId={currentUserId}
+            onDownloadImage={onDownloadImage}
+          />
         )}
         {activeTab === 'workout' && (
           <WorkoutTab

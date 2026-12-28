@@ -14,7 +14,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { computeMacroBudget, MacroDashboard } from '@/components/tabs/NutritionTab'
+import { computeMacroBudget, MacroDashboard } from '@/components/nutrition/MacroDashboard'
 import type { NutritionTargets, NutritionTotals } from '@repo/api-client'
 
 const EMPTY_TARGETS: NutritionTargets = {

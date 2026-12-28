@@ -212,7 +212,7 @@ describe('WorkoutTab — Akıllı Antrenör (AI) gönderim', () => {
     await user.type(screen.getByLabelText('Kilo (kg)'), '82')
     await user.selectOptions(screen.getByLabelText('Hedef'), 'cut')
     await user.type(
-      screen.getByLabelText('ÜRETİCİYE TALİMAT VER (PROMPT)'),
+      screen.getByLabelText('Üretmeden önce belirtmek istediklerin'),
       'Sadece dumbell kullanacağım'
     )
 
