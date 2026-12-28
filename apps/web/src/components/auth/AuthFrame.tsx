@@ -7,11 +7,11 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 function QueueMark(): JSX.Element {
   return (
     <div aria-hidden="true" className="flex flex-col items-end gap-4">
-      <span className="h-8 w-1/3 bg-brand-fg/30" />
-      <span className="h-8 w-1/2 bg-brand-fg/30" />
-      <span className="h-16 w-3/4 bg-brand-fg" />
-      <span className="h-8 w-2/5 bg-brand-fg/30" />
-      <span className="h-8 w-1/4 bg-brand-fg/30" />
+      <span className="h-8 w-1/3 bg-current/30" />
+      <span className="h-8 w-1/2 bg-current/30" />
+      <span className="h-16 w-3/4 bg-current" />
+      <span className="h-8 w-2/5 bg-current/30" />
+      <span className="h-8 w-1/4 bg-current/30" />
     </div>
   )
 }
@@ -28,15 +28,15 @@ export function AuthFrame({
 }): JSX.Element {
   return (
     <div className="grid min-h-dvh bg-canvas lg:grid-cols-2">
-      <div className="hidden flex-col justify-between overflow-hidden bg-brand py-12 pl-12 text-brand-fg lg:flex">
-        <SarmalLogo fontSize={31} className="text-brand-fg" />
+      <div className="hidden flex-col justify-between overflow-hidden bg-brand py-12 pl-12 text-brand-fg lg:flex dark:bg-surface-sunken dark:text-accent">
+        <SarmalLogo fontSize={31} className="text-current" />
         <QueueMark />
         <p className="text-31 leading-tight font-extrabold">Sıradaki hazır.</p>
       </div>
 
       <div className="flex flex-col px-4 pt-4 pb-10 sm:px-8">
         <div className="flex min-h-11 items-center justify-between lg:justify-end">
-          <SarmalLogo fontSize={25} className="lg:hidden" />
+          <SarmalLogo fontSize={25} className="text-accent lg:hidden" />
           <ThemeToggle />
         </div>
         <main

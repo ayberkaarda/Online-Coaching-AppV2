@@ -58,6 +58,7 @@ import { AuthFrame } from '@/components/auth/AuthFrame'
 import { Notice, TextField } from '@/components/ui'
 import { buttonPrimary } from '@/components/ui/controls'
 import { logger } from '@/lib/logger'
+import { useHydrated } from '@/lib/use-hydrated'
 import { cn } from '@/lib/utils'
 
 /**
@@ -164,6 +165,7 @@ function copyForFlowType(flowType: InviteFlowType): {
 
 export default function ResetPasswordPage(): JSX.Element {
   const router = useRouter()
+  const hydrated = useHydrated()
   const supabase = useSupabaseClient()
   const updatePassword = useUpdatePassword()
   // Lazy initializer: yalnızca İLK render'da bir kez çalışır (React garantisi).
@@ -225,11 +227,12 @@ export default function ResetPasswordPage(): JSX.Element {
     })
   })
 
-  if (status === 'checking') {
+  // The server cannot see what follows the `#`, so the first render says nothing about the link.
+  if (!hydrated || status === 'checking') {
     return (
-      <AuthFrame title={copy.title}>
+      <AuthFrame title="Bir saniye">
         <p className="text-base text-fg-muted" role="status">
-          Bağlantı doğrulanıyor
+          Bağlantın doğrulanıyor
         </p>
       </AuthFrame>
     )

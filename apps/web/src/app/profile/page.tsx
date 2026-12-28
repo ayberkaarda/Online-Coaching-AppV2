@@ -14,6 +14,7 @@ import { LockedAccount } from '@/components/account/LockedAccount'
 import { ActivityConsent } from '@/components/activity/ActivityConsent'
 import { SecuritySection } from '@/components/security/SecuritySection'
 import { Skeleton } from '@/components/ui'
+import { useCoachAccess } from '@/lib/coach/access'
 import { useHydrated } from '@/lib/use-hydrated'
 
 function Page({ children }: { children: ReactNode }): JSX.Element {
@@ -30,12 +31,17 @@ export default function ProfilePage(): JSX.Element {
   const { data: session, isLoading: isSessionLoading } = useSession()
   const userId = session?.user.id
   const profileQuery = useProfile(userId)
+  const access = useCoachAccess()
 
   useEffect(() => {
     if (!isSessionLoading && !session) router.replace('/login')
   }, [isSessionLoading, session, router])
 
-  if (!hydrated || isSessionLoading || !session || profileQuery.isLoading) {
+  const profile = profileQuery.data
+  // A coach before the second step cannot read the profile. The retries of that query would only
+  // keep the way out hidden.
+  const isLocked = access === 'locked' && !profile
+  if (!hydrated || isSessionLoading || !session || (profileQuery.isLoading && !isLocked)) {
     return (
       <Page>
         <div role="status" className="flex items-center gap-5 pb-7">
@@ -51,7 +57,6 @@ export default function ProfilePage(): JSX.Element {
     )
   }
 
-  const profile = profileQuery.data
   if (!profile) {
     return (
       <Page>

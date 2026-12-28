@@ -78,7 +78,10 @@ import {
 
 export interface ActivityConsentProps {
   userId?: string
-  /** Where the full record can be read; left out on that page itself. */
+  /**
+   * Where the full record can be read. Set on the account page, where the long text is folded;
+   * left out on the record page itself.
+   */
   recordHref?: string
 }
 
@@ -214,24 +217,22 @@ function GrantPanel({
   heading,
   description,
   actionLabel,
+  isCollapsed,
 }: {
   userId: string | undefined
   heading: string
   description: string
   actionLabel: string
+  isCollapsed: boolean
 }): JSX.Element {
   // KVKK: onay kutusu ÖNCEDEN İŞARETSİZ. Bu satır kasıtlı olarak `false`
   // sabit değerdir — hiçbir koşul bunu `true` yapmamalı.
   const [isChecked, setIsChecked] = useState(false)
   const grant = useGrantConsentMutation(userId)
 
-  return (
-    <div className="space-y-5">
-      <div className="text-base">
-        <p className="font-bold text-fg">{heading}</p>
-        <p className="text-fg-muted">{description}</p>
-      </div>
-
+  // The text, the box and the button stay together: nobody can agree without the text open.
+  const form = (
+    <>
       <ConsentNotice />
 
       <label className="flex min-h-11 cursor-pointer items-start gap-3 text-base text-fg">
@@ -257,6 +258,26 @@ function GrantPanel({
       >
         {grant.isPending ? 'Kaydediliyor' : actionLabel}
       </button>
+    </>
+  )
+
+  return (
+    <div className="space-y-5">
+      <div className="text-base">
+        <p className="font-bold text-fg">{heading}</p>
+        <p className="text-fg-muted">{description}</p>
+      </div>
+
+      {isCollapsed ? (
+        <details>
+          <summary className="min-h-11 cursor-pointer content-center font-bold text-accent">
+            Aydınlatma metnini oku ve karar ver
+          </summary>
+          <div className="mt-2 space-y-5">{form}</div>
+        </details>
+      ) : (
+        form
+      )}
     </div>
   )
 }
@@ -366,6 +387,7 @@ export function ActivityConsent({ userId, recordHref }: ActivityConsentProps): J
             heading="Aktivite kaydınız şu anda kapalı."
             description="Yeniden açmak isterseniz aşağıdaki aydınlatma metnini okuyup onaylayın."
             actionLabel="Rızamı tekrar ver ve aç"
+            isCollapsed={recordHref !== undefined}
           />
         )
       case 'undecided':
@@ -375,6 +397,7 @@ export function ActivityConsent({ userId, recordHref }: ActivityConsentProps): J
             heading="Aktivite kaydı için henüz bir karar vermediniz."
             description="Açmak isterseniz aşağıdaki aydınlatma metnini okuyup onaylayın; istemezseniz hiçbir şey yapmanıza gerek yok, hiçbir özellik kısıtlanmaz."
             actionLabel="Rızamı ver ve aktivite kaydını aç"
+            isCollapsed={recordHref !== undefined}
           />
         )
       default:

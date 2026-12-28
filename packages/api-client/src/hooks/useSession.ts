@@ -119,8 +119,9 @@ export function useSignIn() {
       void queryClient.invalidateQueries({ queryKey: queryKeyRoots.profile })
       notify.success('Giriş başarılı.')
     },
+    // The form shows `signIn.error` next to the fields; a toast would say it twice.
     onError: (error: Error) => {
-      reportFailure(notify, 'Giriş yapılamadı', error)
+      logger.warn({ err: error.message }, 'Giriş yapılamadı')
     },
   })
 }

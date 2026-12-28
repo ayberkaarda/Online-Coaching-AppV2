@@ -160,6 +160,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/components/security/SecuritySection', () => ({
   SecuritySection: () => null,
 }))
+vi.mock('@/lib/coach/access', () => ({ useCoachAccess: () => 'client' }))
 vi.mock('@/components/activity/ActivityConsent', () => ({
   ActivityConsent: () => null,
 }))

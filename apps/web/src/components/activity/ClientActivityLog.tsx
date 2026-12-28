@@ -66,8 +66,22 @@ function Row({
   )
 }
 
+/** The stored keys belong to both apps and both roles. An unknown one is shown as it is. */
+const TAB_LABELS: Record<string, string> = {
+  today: 'Bugün',
+  overview: 'Özet',
+  workout: 'Antrenman',
+  nutrition: 'Beslenme',
+  stats: 'İlerleme',
+  formCheck: 'Form check',
+  daily: 'Günlük',
+  announcements: 'Bildirimler',
+  messages: 'Sohbet',
+}
+
 function eventDetail(event: ActivityEvent): string {
-  return event.tab ? `${stamp(event.occurred_at)}, ${event.tab}` : stamp(event.occurred_at)
+  const when = stamp(event.occurred_at)
+  return event.tab ? `${when}, ${TAB_LABELS[event.tab] ?? event.tab}` : when
 }
 
 function RowList({
@@ -81,12 +95,11 @@ function RowList({
   return <ul className="divide-y divide-border">{children}</ul>
 }
 
-function Explanation({ title, text }: { title: string; text: string }): JSX.Element {
+function NoRecord({ children }: { children: string }): JSX.Element {
   return (
-    <div className="border-t border-border py-7 text-base">
-      <h2 className="font-bold text-fg">{title}</h2>
-      <p className="max-w-prose text-fg-muted">{text}</p>
-    </div>
+    <AccountSection headingId="client-activity-none-heading" title="Kayıtlar">
+      <p className="text-base text-fg-muted">{children}</p>
+    </AccountSection>
   )
 }
 
@@ -108,17 +121,17 @@ export function ClientActivityLog({ userId }: ClientActivityLogProps): JSX.Eleme
   switch (consentState) {
     case 'undecided':
       return (
-        <Explanation
-          title="Aktivite kaydı için henüz bir karar vermediniz."
-          text="Karar verene kadar davranış verisi (sekme görüntüleme, oturum açma/kapama gibi) toplanmaz."
-        />
+        <NoRecord>
+          Kayıt yok. Karar verene kadar davranış verisi (sekme görüntüleme, oturum açma ve kapama
+          gibi) toplanmaz.
+        </NoRecord>
       )
     case 'revoked':
       return (
-        <Explanation
-          title="Aktivite kaydınızı kapattınız."
-          text="Kapatma anında geçmiş kayıtlarınız da kalıcı olarak silindi (KVKK m.7), gösterilecek bir kayıt yok."
-        />
+        <NoRecord>
+          Kayıt yok. Aktivite kaydını kapattığında geçmiş kayıtların da kalıcı olarak silindi (KVKK
+          m.7).
+        </NoRecord>
       )
     case 'granted':
       break
