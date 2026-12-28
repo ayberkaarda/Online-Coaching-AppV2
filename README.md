@@ -286,9 +286,9 @@ All variables with explanations are in [`apps/web/.env.example`](apps/web/.env.e
 
 | Layer                                | Command                                   | Size                 |
 | ------------------------------------ | ----------------------------------------- | -------------------- |
-| Unit and component (web, packages)   | `pnpm run test`                           | 1,198 tests          |
+| Unit and component (web, packages)   | `pnpm run test`                           | 1,207 tests          |
 | Mobile logic                         | `pnpm --filter mobile run test`           | 52 tests             |
-| Row level security                   | `pnpm run test:rls`                       | 163 scenarios        |
+| Row level security                   | `pnpm run test:rls`                       | 165 scenarios        |
 | Plan transformation (SQL)            | `pnpm run test:transform`                 | 26 scenarios         |
 | End to end (desktop and phone width) | `pnpm run test:e2e`                       | 62 tests             |
 | Planning service                     | `cd ai_backend && uv run pytest`          | at least 70% covered |
@@ -337,7 +337,7 @@ packages/
   logger/         logger core and the list of redacted fields
   config/         shared TypeScript and ESLint settings
 ai_backend/       FastAPI planning service
-supabase/         43 migrations, edge function, demo data, SQL tests
+supabase/         44 migrations, edge function, demo data, SQL tests
 scripts/          brand images, screenshots, catalog import, backup
 docs/             architecture, decisions, operations, security (in Turkish)
 ```
