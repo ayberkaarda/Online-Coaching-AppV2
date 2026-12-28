@@ -143,7 +143,6 @@ function renderTab(props: {
   targetId: string | undefined
   currentUserId: string | undefined
   userRole: 'coach' | 'client' | null
-  selectedClientIds: string[]
 }) {
   return render(<MessagesTab {...props} />)
 }
@@ -164,24 +163,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('MessagesTab — koç danışan seçimi', () => {
-  it('koç sıfır veya birden fazla danışan seçtiğinde sohbet yerine uyarı gösterir, hook hiç sorgulanmaz', () => {
-    mockMessagesHooks()
-
-    renderTab({
-      targetId: CLIENT_ID,
-      currentUserId: COACH_ID,
-      userRole: 'coach',
-      selectedClientIds: [CLIENT_ID, 'client-3'],
-    })
-
-    expect(
-      screen.getByText('Sohbet etmek için sadece 1 danışan seçili bırakın.')
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('log')).not.toBeInTheDocument()
-  })
-})
-
 describe('MessagesTab — boş durum', () => {
   it('hiç mesaj yokken "Henüz mesaj yok" metnini gösterir', () => {
     mockMessagesHooks({ messages: { data: [] } })
@@ -190,7 +171,6 @@ describe('MessagesTab — boş durum', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByText('Henüz mesaj yok. İlk mesajı gönder!')).toBeInTheDocument()
@@ -218,7 +198,6 @@ describe('MessagesTab — mesaj listesi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByText('Selam!')).toBeInTheDocument()
@@ -238,7 +217,6 @@ describe('MessagesTab — mesaj listesi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByText('Form check incelendi.')).toBeInTheDocument()
@@ -269,7 +247,6 @@ describe('MessagesTab — mesaj listesi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     const image = await screen.findByAltText('Karşı taraf tarafından gönderilen fotoğraf')
@@ -305,7 +282,6 @@ describe('MessagesTab — mesaj listesi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     // `<img>` INLINE adresi korur (kırılmaması gereken yol)...
@@ -326,7 +302,6 @@ describe('MessagesTab — yükleniyor / hata durumları', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     // Sayfada çevrimiçi göstergesinin de `role="status"` bir sarmalayıcısı var; iskeleti
@@ -343,7 +318,6 @@ describe('MessagesTab — yükleniyor / hata durumları', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     const alert = screen.getByRole('alert')
@@ -363,7 +337,6 @@ describe('MessagesTab — mesaj gönderme', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByRole('button', { name: 'Gönder' })).toBeDisabled()
@@ -377,7 +350,6 @@ describe('MessagesTab — mesaj gönderme', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     const input = screen.getByLabelText('Mesajınız')
@@ -408,7 +380,6 @@ describe('MessagesTab — mesaj gönderme', () => {
       targetId: CLIENT_ID,
       currentUserId: CLIENT_ID,
       userRole: 'client',
-      selectedClientIds: [],
     })
 
     expect(screen.queryByText(/Henüz mesaj yok/)).not.toBeInTheDocument()
@@ -427,7 +398,6 @@ describe('MessagesTab — mesaj gönderme', () => {
       targetId: undefined,
       currentUserId: CLIENT_ID,
       userRole: 'client',
-      selectedClientIds: [],
     })
 
     const input = screen.getByLabelText('Mesajınız')
@@ -451,7 +421,6 @@ describe('MessagesTab — fotoğraf eki seçimi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     const fileInput = screen.getByLabelText('Fotoğraf ekle', { selector: 'input' })
@@ -473,7 +442,6 @@ describe('MessagesTab — fotoğraf eki seçimi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     const fileInput = screen.getByLabelText('Fotoğraf ekle', { selector: 'input' })
@@ -501,7 +469,6 @@ describe('MessagesTab — çevrimiçi göstergesi ve okunmamış rozet', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByText('Çevrimiçi')).toBeInTheDocument()
@@ -514,7 +481,6 @@ describe('MessagesTab — çevrimiçi göstergesi ve okunmamış rozet', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByText('Çevrimdışı')).toBeInTheDocument()
@@ -527,7 +493,6 @@ describe('MessagesTab — çevrimiçi göstergesi ve okunmamış rozet', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByRole('status', { name: '3 okunmamış mesaj' })).toHaveTextContent('3')
@@ -540,7 +505,6 @@ describe('MessagesTab — çevrimiçi göstergesi ve okunmamış rozet', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.queryByText(/okunmamış mesaj/)).not.toBeInTheDocument()
