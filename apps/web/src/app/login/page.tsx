@@ -10,6 +10,7 @@ import { describeError, useSignIn } from '@repo/api-client'
 import { loginSchema, type LoginInput } from '@repo/types/schemas'
 
 import { AuthFrame } from '@/components/auth/AuthFrame'
+import { useCaptcha } from '@/components/auth/use-captcha'
 import { Notice, TextField } from '@/components/ui'
 import { buttonPrimary, buttonQuiet } from '@/components/ui/controls'
 import { cn } from '@/lib/utils'
@@ -17,6 +18,7 @@ import { cn } from '@/lib/utils'
 export default function LoginPage(): JSX.Element {
   const router = useRouter()
   const signIn = useSignIn()
+  const captcha = useCaptcha()
 
   const {
     register,
@@ -25,12 +27,17 @@ export default function LoginPage(): JSX.Element {
   } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) })
 
   const onSubmit = handleSubmit((values) => {
-    signIn.mutate(values, {
-      onSuccess: () => {
-        router.push('/')
-        router.refresh()
-      },
-    })
+    if (!captcha.ready) return
+    signIn.mutate(
+      { ...values, captchaToken: captcha.token },
+      {
+        onSuccess: () => {
+          router.push('/')
+          router.refresh()
+        },
+        onError: captcha.renew,
+      }
+    )
   })
 
   return (
@@ -53,9 +60,10 @@ export default function LoginPage(): JSX.Element {
           error={errors.password?.message}
           {...register('password')}
         />
+        {captcha.widget}
         <button
           type="submit"
-          disabled={signIn.isPending}
+          disabled={signIn.isPending || !captcha.ready}
           aria-busy={signIn.isPending}
           className={cn(buttonPrimary, 'w-full')}
         >

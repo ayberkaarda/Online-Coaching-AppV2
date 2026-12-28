@@ -71,6 +71,9 @@ const signInBodySchema = z.object({
     // `ıbrahim@x.com` olurdu → farklı kova → limit atlatılırdı).
     .email({ message: 'Geçerli bir e-posta adresi girin.' }),
   password: z.string({ error: 'Şifre zorunludur.' }).min(1, { message: 'Şifre zorunludur.' }),
+  // Passed on as it is; only the auth server knows whether a captcha is required. Turnstile
+  // tokens have at most 2048 characters.
+  captchaToken: z.string().min(1).max(2048).optional(),
 })
 
 /**
@@ -86,6 +89,9 @@ const signInBodySchema = z.object({
  */
 const GENERIC_AUTH_ERROR_CODE = 'INVALID_CREDENTIALS'
 const GENERIC_AUTH_ERROR_MESSAGE = 'E-posta veya şifre hatalı!'
+
+const CAPTCHA_ERROR_CODE = 'CAPTCHA_FAILED'
+const CAPTCHA_ERROR_MESSAGE = 'Güvenlik doğrulaması tamamlanamadı. Yeniden dene.'
 
 export async function POST(request: Request): Promise<NextResponse> {
   const requestId = crypto.randomUUID()
@@ -112,7 +118,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   // `email` şema tarafından zaten `trim()` edilmiştir.
-  const { email, password } = parsed.data
+  const { email, password, captchaToken } = parsed.data
   // Supabase'e HAM (yalnızca trim edilmiş) e-posta gider; normalize edilmiş biçim SADECE
   // hız sınırı anahtarı olarak kullanılır (bkz. `normalizeEmail` doc-comment'i).
   const normalizedEmail = normalizeEmail(email)
@@ -151,7 +157,27 @@ export async function POST(request: Request): Promise<NextResponse> {
   // A-05 (B-006): istemci COOKIE'ye bağlıdır; başarılı girişte oturum cookie'leri
   // `applyCookies` ile yanıta yazılır (aşağıda, 6. adım).
   const { supabase, applyCookies } = createCookieBoundServerClient(request)
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+    ...(captchaToken ? { options: { captchaToken } } : {}),
+  })
+
+  // The auth server checks the captcha before the password. No password was tried, so this is
+  // not a failed attempt: counting it would let anyone lock an account without solving one.
+  // It also says nothing about the account, so the user may know the reason.
+  // The message covers a captcha service that did not answer: that is a plain 500 without a code.
+  if (error && (error.code === 'captcha_failed' || /captcha/i.test(error.message))) {
+    log.warn(
+      {
+        event: 'auth_captcha_failed',
+        email: maskEmailForLog(normalizedEmail),
+        err: error.message,
+      },
+      'Giriş: güvenlik doğrulaması reddedildi'
+    )
+    return errorResponse(400, CAPTCHA_ERROR_CODE, CAPTCHA_ERROR_MESSAGE, requestId)
+  }
 
   // 5) Başarısız: sayaçları artır, JENERİK hata dön
   if (error || !data.session) {

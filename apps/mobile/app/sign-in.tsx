@@ -1,8 +1,10 @@
-import { useSupabaseClient } from '@repo/api-client/context'
+import { useApiBaseUrl, useSupabaseClient } from '@repo/api-client/context'
+import { isCaptchaError } from '@repo/api-client/error-text'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
 
+import { CaptchaSheet } from '../components/CaptchaSheet'
 import { Body, Button, Heading, Input, SarmalMark, Screen } from '../components/ui'
 
 // Sign-in screen (B-052, identity: ADR-0033).
@@ -19,20 +21,30 @@ import { Body, Button, Heading, Input, SarmalMark, Screen } from '../components/
 // veri/oturum mantığı AYNI kaldı.
 export default function SignInScreen() {
   const supabase = useSupabaseClient()
+  const webUrl = useApiBaseUrl()
   const queryClient = useQueryClient()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [captchaOpen, setCaptchaOpen] = useState(false)
 
-  async function handleSignIn() {
+  async function handleSignIn(captchaToken?: string) {
     setError(null)
     setSubmitting(true)
     try {
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
+        ...(captchaToken ? { options: { captchaToken } } : {}),
       })
+      // The auth server checks the captcha before the password. The first refusal opens it; one
+      // that comes after a token must not, or the sheet would open again and again.
+      if (isCaptchaError(signInError)) {
+        if (webUrl && !captchaToken) setCaptchaOpen(true)
+        else setError('Güvenlik doğrulaması tamamlanamadı. Biraz sonra yeniden dene.')
+        return
+      }
       if (signInError) {
         // GoTrue "Invalid login credentials" döner; kullanıcıya nötr Türkçe mesaj.
         setError('E-posta veya şifre hatalı.')
@@ -102,6 +114,18 @@ export default function SignInScreen() {
           disabled={!canSubmit}
         />
       </View>
+
+      {webUrl ? (
+        <CaptchaSheet
+          visible={captchaOpen}
+          webUrl={webUrl}
+          onToken={(token) => {
+            setCaptchaOpen(false)
+            void handleSignIn(token)
+          }}
+          onClose={() => setCaptchaOpen(false)}
+        />
+      ) : null}
     </Screen>
   )
 }

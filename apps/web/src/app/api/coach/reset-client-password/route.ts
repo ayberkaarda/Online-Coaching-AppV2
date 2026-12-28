@@ -19,7 +19,7 @@ import 'server-only'
 //       SMTP'siyle gönderir. Bu, "bağlantı hiçbir zaman uygulama sunucusundan geçmiyor"
 //       iddiasını TİP SİSTEMİYLE kanıtlanabilir kılar; yalnızca disipline değil derleyiciye
 //       de dayanır.
-// SEÇİM: (b). Aşağıdaki `anonClient.auth.resetPasswordForEmail(...)` çağrısının dönüş
+// SEÇİM: (b). Aşağıdaki `admin.auth.resetPasswordForEmail(...)` çağrısının dönüş
 // değeri asla loglanmaz/yanıta konmaz (zaten yapısal olarak koyacak bir şeyi yoktur).
 //
 // ─────────────────────────────────────────────────────────────────────────────
@@ -265,13 +265,13 @@ export async function POST(request: Request): Promise<NextResponse> {
     return errorResponse(500, 'COACH_ACTION_AUDIT_FAILED', AUDIT_WRITE_FAILED_MESSAGE, requestId)
   }
 
-  // 7) SUPABASE'E GÖNDER — anon-key'li, kimliksiz bir istemci yeterlidir (`resetPasswordForEmail`
-  // PUBLIC bir GoTrue uç noktasıdır). `redirectTo` Supabase panelindeki "Redirect URLs"
+  // 7) SUPABASE'E GÖNDER. The endpoint is public, but once the captcha is on, the auth server
+  // asks every caller for a token except the service role. The coach is already verified above,
+  // so the request goes out with that key. The answer still carries no link. `redirectTo` Supabase panelindeki "Redirect URLs"
   // allowlist'inde OLMAK ZORUNDADIR (yerelde `http://localhost:3000/reset-password`) — bkz.
   // bu dilimin agent raporu.
   const redirectTo = `${clientEnv.NEXT_PUBLIC_APP_URL}/reset-password`
-  const anonClient = createServerSupabaseClient()
-  const { error: resetError } = await anonClient.auth.resetPasswordForEmail(targetProfile.email, {
+  const { error: resetError } = await admin.auth.resetPasswordForEmail(targetProfile.email, {
     redirectTo,
   })
 

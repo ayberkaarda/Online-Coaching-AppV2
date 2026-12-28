@@ -84,6 +84,8 @@ export function useSession(): UseQueryResult<Session | null, Error> {
 export interface SignInInput {
   email: string
   password: string
+  /** Answer of the sign-in captcha, when the app has one. */
+  captchaToken?: string | undefined
 }
 
 /**
@@ -117,14 +119,14 @@ export function useSignIn() {
     // olayını tetikler; dolayısıyla mevcut istemci oturum yönetimi (TanStack Query
     // invalidation, realtime abonelikleri, `useSession` tüketicileri) HİÇ DEĞİŞMEDEN
     // çalışmaya devam eder. Hook'un dışa dönük imzası ve dönüş şekli de aynı kaldı.
-    mutationFn: async ({ email, password }: SignInInput): Promise<Session> => {
+    mutationFn: async ({ email, password, captchaToken }: SignInInput): Promise<Session> => {
       // `apiFetch` başarısız yanıtı `ApiError`a çevirir; `ApiError.message` sunucunun
       // Türkçe mesajıdır (401 için jenerik "E-posta veya şifre hatalı!", 429 için ne
       // yapılacağını söyleyen kilit mesajı). `ApiError extends Error` olduğundan
       // `onError`/`signIn.error` tüketicileri değişmez.
       await apiFetch<SignInResponse>('/api/auth/sign-in', {
         method: 'POST',
-        json: { email, password },
+        json: { email, password, captchaToken },
       })
 
       const { data, error } = await supabase.auth.getSession()
@@ -238,6 +240,8 @@ export interface RequestPasswordResetInput {
    * ayarlı varsayılan Site URL'i kullanır.
    */
   redirectTo?: string
+  /** Answer of the sign-in captcha, when the app has one. */
+  captchaToken?: string | undefined
 }
 
 /**
@@ -255,12 +259,17 @@ export interface RequestPasswordResetInput {
 export function useRequestPasswordReset() {
   const supabase = useSupabaseClient()
   return useMutation({
-    mutationFn: async ({ email, redirectTo }: RequestPasswordResetInput): Promise<void> => {
+    mutationFn: async ({
+      email,
+      redirectTo,
+      captchaToken,
+    }: RequestPasswordResetInput): Promise<void> => {
       const resolvedRedirectTo =
         redirectTo ??
         (typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined)
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         ...(resolvedRedirectTo ? { redirectTo: resolvedRedirectTo } : {}),
+        ...(captchaToken ? { captchaToken } : {}),
       })
       if (error) throw wrapSupabaseError(error)
     },

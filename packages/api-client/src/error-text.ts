@@ -41,6 +41,7 @@ const BY_CODE: Record<string, string> = {
   session_expired: SIGNED_OUT,
   refresh_token_not_found: SIGNED_OUT,
   invalid_credentials: 'E-posta veya şifre hatalı.',
+  captcha_failed: 'Güvenlik doğrulaması tamamlanamadı. Yeniden dene.',
   same_password: 'Yeni şifre eskisiyle aynı olamaz.',
   weak_password: 'Bu şifre yeterince güçlü değil. Daha uzun ya da daha karışık bir şifre seç.',
   mfa_verification_failed: 'Kod yanlış ya da süresi dolmuş. Uygulamadaki yeni kodu gir.',
@@ -49,11 +50,14 @@ const BY_CODE: Record<string, string> = {
   over_email_send_rate_limit: TOO_MANY,
 }
 
+const CAPTCHA_MESSAGE = /captcha/i
+
 /** For errors that carry no code, or that lost it on the way. Texts of the libraries we use. */
 const BY_MESSAGE: readonly (readonly [RegExp, string])[] = [
   [/failed to fetch|network ?(request|error)|load failed|fetch failed|timed? ?out/i, OFFLINE],
   [/jwt|session missing|session not found|refresh token/i, SIGNED_OUT],
   [/row-level security|permission denied|insufficient/i, BY_CODE['42501'] as string],
+  [CAPTCHA_MESSAGE, BY_CODE.captcha_failed as string],
   [/invalid login credentials/i, BY_CODE.invalid_credentials as string],
   [/should be different from the old/i, BY_CODE.same_password as string],
   [/password should|weak password/i, BY_CODE.weak_password as string],
@@ -67,6 +71,15 @@ const BY_MESSAGE: readonly (readonly [RegExp, string])[] = [
 function codeOf(error: Error): string | undefined {
   const { code } = error as Error & { code?: unknown }
   return typeof code === 'string' ? code : undefined
+}
+
+/**
+ * The auth server wants a captcha token, did not accept the one it got, or could not check it.
+ * The last case has no code of its own: a 500 with "captcha verification process failed".
+ */
+export function isCaptchaError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  return codeOf(error) === 'captcha_failed' || CAPTCHA_MESSAGE.test(error.message)
 }
 
 /** One or two plain sentences about what went wrong. Never the raw message of a library. */

@@ -21,15 +21,16 @@ Frontend Vercel'e, AI backend Railway veya Fly.io'ya, veritabanı Supabase'e da�
 2. **Build komutu:** Varsayılan `next build` (`pnpm run build`) yeterlidir, override gerekmez.
 3. **Ortam değişkenlerini girin:** Vercel Dashboard → _Settings → Environment Variables_. **Production** ve **Preview** ortamlarını ayrı ayrı doldurun:
 
-   | Değişken                        | Production                              | Preview                                                                            |
-   | ------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------- |
-   | `NEXT_PUBLIC_SUPABASE_URL`      | Prod Supabase projesi                   | Prod veya ayrı bir staging Supabase projesi                                        |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Prod anon key                           | Preview projesine karşılık gelen anon key                                          |
-   | `SUPABASE_SERVICE_ROLE_KEY`     | Prod service role key                   | Preview/staging service role key                                                   |
-   | `AI_BACKEND_URL`                | Prod FastAPI URL'i (ör. Railway/Fly.io) | Staging FastAPI URL'i                                                              |
-   | `AI_BACKEND_API_KEY`            | Prod `API_KEY` ile eşleşmeli            | Staging `API_KEY` ile eşleşmeli                                                    |
-   | `NEXT_PUBLIC_APP_URL`           | `https://<prod-domain>`                 | Vercel'in ürettiği preview URL'i (bilinmiyorsa prod domain ile aynı bırakılabilir) |
-   | `ALLOW_HOSTED_TARGET`           | **`1` — ZORUNLU** (aşağıya bakın)       | **`1` — ZORUNLU**                                                                  |
+   | Değişken                         | Production                                                        | Preview                                                                            |
+   | -------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+   | `NEXT_PUBLIC_SUPABASE_URL`       | Prod Supabase projesi                                             | Prod veya ayrı bir staging Supabase projesi                                        |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | Prod anon key                                                     | Preview projesine karşılık gelen anon key                                          |
+   | `SUPABASE_SERVICE_ROLE_KEY`      | Prod service role key                                             | Preview/staging service role key                                                   |
+   | `AI_BACKEND_URL`                 | Prod FastAPI URL'i (ör. Railway/Fly.io)                           | Staging FastAPI URL'i                                                              |
+   | `AI_BACKEND_API_KEY`             | Prod `API_KEY` ile eşleşmeli                                      | Staging `API_KEY` ile eşleşmeli                                                    |
+   | `NEXT_PUBLIC_APP_URL`            | `https://<prod-domain>`                                           | Vercel'in ürettiği preview URL'i (bilinmiyorsa prod domain ile aynı bırakılabilir) |
+   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | İsteğe bağlı, girişte CAPTCHA; önce `docs/ops/sign-in-captcha.md` | Kullandığı Supabase projesinde CAPTCHA açıksa ZORUNLU, değilse boş                 |
+   | `ALLOW_HOSTED_TARGET`            | **`1` — ZORUNLU** (aşağıya bakın)                                 | **`1` — ZORUNLU**                                                                  |
 
    > **`ALLOW_HOSTED_TARGET=1` UNUTULURSA UYGULAMA AÇILMAZ — bu KASITLIDIR.** `src/env.server.ts` içindeki fail-closed guard, `NEXT_PUBLIC_SUPABASE_URL` bir `*.supabase.co` / `*.supabase.com` adresiyse ve bu bayrak `1` değilse `getServerEnv()` çağrısında hata fırlatır. `getServerEnv()` middleware'den (`src/proxy.ts`) çağrıldığı için **ilk istekten** itibaren her istek 500 döner ve Vercel Runtime Logs'ta ne yapılacağını söyleyen Türkçe hata görünür. Guard'ın amacı, yerelde çalıştığını sanan bir `pnpm run build && pnpm run start`ın (veya bir bakım script'inin) barındırılan projeye `SUPABASE_SERVICE_ROLE_KEY` ile — yani **RLS'i baypas ederek** — kaza eseri yazmasını engellemektir. Guard **`NODE_ENV`'e KOŞULLANMAZ**: tehlikeli yol tam da `next start` (NODE_ENV=production) üzerinden geçtiği için `NODE_ENV !== 'production'` koşullu bir guard, korumaya çalıştığı senaryonun içinde kendini kapatırdı. Bu yüzden gerçek production da bayrağı açıkça beyan etmek zorundadır. Bkz. `tests/unit/env-hosted-guard.test.ts`.
 

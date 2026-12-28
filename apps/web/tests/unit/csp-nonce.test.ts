@@ -178,6 +178,21 @@ describe('proxy — nonce tabanlı CSP (A-14 / B-007)', () => {
     expect(csp).not.toContain('*')
   })
 
+  it('allows the captcha service only when a site key is set', () => {
+    const read = () =>
+      proxy(buildRequest('/login')).headers.get('content-security-policy') as string
+
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '')
+    expect(read()).not.toContain('cloudflare')
+    expect(parseCsp(read())['frame-src']).toBeUndefined()
+
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'site-key')
+    const directives = parseCsp(read())
+    expect(directives['script-src']).toContain('https://challenges.cloudflare.com')
+    expect(directives['frame-src']).toEqual(['https://challenges.cloudflare.com'])
+    expect(directives['connect-src']).not.toContain('https://challenges.cloudflare.com')
+  })
+
   it('/api/* isteği hız sınırı başlıklarını almaya devam eder ve CSP dalına DÜŞMEZ', () => {
     const response = proxy(buildRequest('/api/health'))
 

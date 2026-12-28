@@ -50,7 +50,7 @@ import { createCookieBoundServerClient } from '@/lib/supabase/server'
 
 interface SignInResult {
   data: { session: Record<string, unknown> | null; user: Record<string, unknown> | null }
-  error: { message: string; status?: number } | null
+  error: { message: string; status?: number; code?: string } | null
 }
 
 const VALID_PASSWORD = 'Passw0rd!23'
@@ -428,6 +428,95 @@ describe('POST /api/auth/sign-in — kaba kuvvet koruması (A-01)', () => {
     // Farklı IP'den meşru kullanıcı etkilenmez.
     setSignInResult(SUCCESS)
     expect((await attempt('mesru@example.com', VALID_PASSWORD, innocent)).status).toBe(200)
+  })
+})
+
+describe('POST /api/auth/sign-in, captcha', () => {
+  const CAPTCHA_FAILED: SignInResult = {
+    data: { session: null, user: null },
+    error: {
+      message: 'captcha protection: request disallowed',
+      status: 400,
+      code: 'captcha_failed',
+    },
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('window', undefined)
+    resetRateLimit()
+    resetServerEnvCache()
+    signInWithPassword.mockReset()
+    vi.mocked(createCookieBoundServerClient).mockReturnValue({
+      supabase: { auth: { signInWithPassword } },
+      applyCookies,
+    } as unknown as ReturnType<typeof createCookieBoundServerClient>)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    resetRateLimit()
+    resetServerEnvCache()
+  })
+
+  it('hands the token to the auth server', async () => {
+    setSignInResult(SUCCESS)
+    const response = await POST(
+      buildRequest({ email: 'a@example.com', password: VALID_PASSWORD, captchaToken: 'solved' })
+    )
+    expect(response.status).toBe(200)
+    expect(signInWithPassword).toHaveBeenCalledWith({
+      email: 'a@example.com',
+      password: VALID_PASSWORD,
+      options: { captchaToken: 'solved' },
+    })
+  })
+
+  it('sends no captcha option when there is no token', async () => {
+    setSignInResult(SUCCESS)
+    await attempt('a@example.com', VALID_PASSWORD)
+    expect(signInWithPassword).toHaveBeenCalledWith({
+      email: 'a@example.com',
+      password: VALID_PASSWORD,
+    })
+  })
+
+  // What the auth server answers when it cannot reach the captcha service.
+  const CAPTCHA_DOWN: SignInResult = {
+    data: { session: null, user: null },
+    error: {
+      message: 'captcha verification process failed',
+      status: 500,
+      code: 'unexpected_failure',
+    },
+  }
+
+  it.each([
+    ['rejected', CAPTCHA_FAILED],
+    ['unreachable', CAPTCHA_DOWN],
+  ])('does not count a captcha that is %s as a wrong password', async (_name, result) => {
+    const email = 'kurban@example.com'
+    setSignInResult(result)
+    for (let i = 0; i < LOGIN_FAILURE_LIMIT + 5; i++) {
+      const { status, body } = await attempt(email, WRONG_PASSWORD)
+      expect(status).toBe(400)
+      expect((body as ErrorBody).error.code).toBe('CAPTCHA_FAILED')
+    }
+
+    // The owner of the account can still sign in.
+    setSignInResult(SUCCESS)
+    expect((await attempt(email, VALID_PASSWORD)).status).toBe(200)
+  })
+
+  it('refuses a token that no captcha would produce', async () => {
+    const response = await POST(
+      buildRequest({
+        email: 'a@example.com',
+        password: VALID_PASSWORD,
+        captchaToken: 'x'.repeat(2049),
+      })
+    )
+    expect(response.status).toBe(422)
+    expect(signInWithPassword).not.toHaveBeenCalled()
   })
 })
 

@@ -48,6 +48,9 @@ export function supabaseCspOrigins(
   }
 }
 
+/** Script and frame of the sign-in captcha. Allowed only when the captcha is configured. */
+const CAPTCHA_ORIGIN = 'https://challenges.cloudflare.com'
+
 export type CspOptions = {
   /** Bu istek için üretilmiş taze nonce. */
   nonce: string
@@ -55,6 +58,8 @@ export type CspOptions = {
   isDev?: boolean
   /** Test edilebilirlik için enjekte edilebilir; varsayılan `NEXT_PUBLIC_SUPABASE_URL`. */
   supabaseUrl?: string
+  /** Whether pages may load the sign-in captcha; by default, whether its site key is set. */
+  captcha?: boolean
 }
 
 /**
@@ -79,6 +84,7 @@ export function buildContentSecurityPolicy(options: CspOptions): string {
     nonce,
     isDev = process.env.NODE_ENV === 'development',
     supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL,
+    captcha = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()),
   } = options
 
   const supabaseOrigins = supabaseCspOrigins(supabaseUrl)
@@ -87,7 +93,12 @@ export function buildContentSecurityPolicy(options: CspOptions): string {
   // "İlk eleman http'tir" varsayımına dayanmamak için niyet açıkça belirtiliyor.
   const supabaseHttpOrigin = supabaseOrigins.find((origin) => origin.startsWith('http')) ?? ''
 
-  const scriptSrc = ["'self'", `'nonce-${nonce}'`, ...(isDev ? ["'unsafe-eval'"] : [])]
+  const scriptSrc = [
+    "'self'",
+    `'nonce-${nonce}'`,
+    ...(isDev ? ["'unsafe-eval'"] : []),
+    ...(captcha ? [CAPTCHA_ORIGIN] : []),
+  ]
   // Üçüncü taraf görsel origin'i YOKTUR (avatarlar yerelde çizilir). Boş origin'lerin
   // çift boşluk üretmemesi için direktifler `filter(Boolean)` ile temiz birleştirilir.
   const imgSrc = ["'self'", 'data:', 'blob:', supabaseHttpOrigin].filter(Boolean)
@@ -100,6 +111,7 @@ export function buildContentSecurityPolicy(options: CspOptions): string {
     `img-src ${imgSrc.join(' ')};`,
     "font-src 'self' data:;",
     `connect-src ${connectSrc.join(' ')};`,
+    ...(captcha ? [`frame-src ${CAPTCHA_ORIGIN};`] : []),
     "frame-ancestors 'none';",
     "base-uri 'self';",
     "form-action 'self';",

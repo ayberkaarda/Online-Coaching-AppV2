@@ -272,23 +272,24 @@ Everything in containers: `docker compose up --build`, see [docs/DEPLOYMENT.md](
 
 All variables with explanations are in [`apps/web/.env.example`](apps/web/.env.example), [`apps/mobile/.env.example`](apps/mobile/.env.example) and [`ai_backend/.env.example`](ai_backend/.env.example). The ones that matter most:
 
-| Variable                        | Where      | Meaning                                                                                            |
-| ------------------------------- | ---------- | -------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`      | web        | Supabase address, built into the browser bundle                                                    |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web        | Public key; row level security protects the data                                                   |
-| `SUPABASE_SERVICE_ROLE_KEY`     | web server | Bypasses row level security. Never give it a `NEXT_PUBLIC_` prefix. Routes answer `503` without it |
-| `ALLOW_HOSTED_TARGET`           | web server | Must be `1` to work against a hosted Supabase project                                              |
-| `AI_BACKEND_URL`                | web server | Address of the planning service                                                                    |
-| `AI_BACKEND_API_KEY`            | web server | Required in production; the same value as `API_KEY` in the planning service                        |
-| `EXPO_PUBLIC_WEB_URL`           | mobile     | Address of the web app, whose server checks uploaded photos. Without it, forms cannot be sent      |
-| `TRUSTED_PROXY_COUNT`           | web server | How many proxies in front may be trusted for the client address. Default `0`                       |
+| Variable                         | Where      | Meaning                                                                                            |
+| -------------------------------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`       | web        | Supabase address, built into the browser bundle                                                    |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | web        | Public key; row level security protects the data                                                   |
+| `SUPABASE_SERVICE_ROLE_KEY`      | web server | Bypasses row level security. Never give it a `NEXT_PUBLIC_` prefix. Routes answer `503` without it |
+| `ALLOW_HOSTED_TARGET`            | web server | Must be `1` to work against a hosted Supabase project                                              |
+| `AI_BACKEND_URL`                 | web server | Address of the planning service                                                                    |
+| `AI_BACKEND_API_KEY`             | web server | Required in production; the same value as `API_KEY` in the planning service                        |
+| `EXPO_PUBLIC_WEB_URL`            | mobile     | Address of the web app, whose server checks uploaded photos. Without it, forms cannot be sent      |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | web        | Turns on the sign-in captcha, see [the steps](docs/ops/sign-in-captcha.md). Empty: off             |
+| `TRUSTED_PROXY_COUNT`            | web server | How many proxies in front may be trusted for the client address. Default `0`                       |
 
 ## Running tests
 
 | Layer                                | Command                                   | Size                 |
 | ------------------------------------ | ----------------------------------------- | -------------------- |
-| Unit and component (web, packages)   | `pnpm run test`                           | 1,243 tests          |
-| Mobile logic                         | `pnpm --filter mobile run test`           | 52 tests             |
+| Unit and component (web, packages)   | `pnpm run test`                           | 1,266 tests          |
+| Mobile logic                         | `pnpm --filter mobile run test`           | 57 tests             |
 | Row level security                   | `pnpm run test:rls`                       | 171 scenarios        |
 | Plan transformation (SQL)            | `pnpm run test:transform`                 | 26 scenarios         |
 | End to end (desktop and phone width) | `pnpm run test:e2e`                       | 62 tests             |
