@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.workout import Goal
+
+#: The same limits as ``recommendationSchema`` in ``packages/types``. Without them the averages can
+#: overflow to infinity.
+Grams = Annotated[float, Field(ge=0, le=5000, allow_inf_nan=False)]
+WeightKg = Annotated[float, Field(ge=0, le=1000, allow_inf_nan=False)]
 
 
 class MacroSample(BaseModel):
@@ -14,9 +19,9 @@ class MacroSample(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    protein: float = 0
-    carb: float = 0
-    fat: float = 0
+    protein: Grams = 0
+    carb: Grams = 0
+    fat: Grams = 0
 
 
 class RecommendationRequest(BaseModel):
@@ -26,7 +31,7 @@ class RecommendationRequest(BaseModel):
 
     client_id: str | None = None
     goal: Goal
-    recent_weights: list[float] = Field(default_factory=list, max_length=365)
+    recent_weights: list[WeightKg] = Field(default_factory=list, max_length=365)
     recent_macros: list[MacroSample] = Field(default_factory=list, max_length=365)
     adherence_days: int = Field(0, ge=0, le=365)
 
