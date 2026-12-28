@@ -9,15 +9,25 @@ import { useServerDraft } from '@/lib/drafts'
 import { emptyWorkoutPlan } from '@/lib/workout-plan'
 
 export interface PlanDraft {
-  query: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }
+  query: {
+    isLoading: boolean
+    isFetching: boolean
+    isError: boolean
+    error: unknown
+    refetch: () => unknown
+  }
   plan: WorkoutPlan
   /** The client's plan is known. Before that an empty table means nothing and must not be saved. */
   isReady: boolean
   /** The draft differs from what the client has now. */
   isDirty: boolean
-  /** Id of the program that was opened in the editor, see `replace`. */
+  /** The user changed a day, on top of the saved plan or of an opened program. */
+  isEdited: boolean
+  /** Id of the program that was opened in the editor. */
   source: string | null
-  replace: (plan: WorkoutPlan, source?: string | null) => void
+  replace: (plan: WorkoutPlan) => void
+  /** Shows a program that waits for approval, without counting it as an edit. */
+  open: (plan: WorkoutPlan, approvalId: string) => void
   setDay: (day: DayName, text: string) => void
   addExercise: (day: DayName, exerciseName: string) => void
   discard: () => void
@@ -48,6 +58,7 @@ export function usePlanDraft(
   return {
     query: {
       isLoading: query.isLoading,
+      isFetching: query.isFetching,
       // A plan that is on screen stays there when a later refresh fails.
       isError: query.isError && !query.data,
       error: query.error,
@@ -56,8 +67,10 @@ export function usePlanDraft(
     plan: draft.value ?? emptyWorkoutPlan(),
     isReady: draft.value !== undefined,
     isDirty: draft.isDirty,
+    isEdited: draft.isEdited,
     source: draft.source,
     replace: draft.replace,
+    open: draft.open,
     setDay: (day, text) => change(() => ({ [day]: text })),
     addExercise: (day, exerciseName) =>
       change((plan) => {

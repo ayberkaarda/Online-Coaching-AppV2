@@ -59,7 +59,7 @@ beforeEach(() => {
   )
 })
 
-const open = (): unknown =>
+const open = (): ReturnType<typeof renderWithProviders> =>
   renderWithProviders(
     <CoachTrainingTab
       clientId="c1"
@@ -119,5 +119,16 @@ describe('approving on the client page', () => {
     expect(screen.getByText(/Onayın birazdan gidiyor/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Taslağı görüntüle' })).toBeNull()
     resetQueueSession()
+  })
+
+  it('shows the saved week again once the program was handled elsewhere', async () => {
+    const view = open()
+    await showDraft()
+    expect(await fieldWith('Squat - 4x8')).toBeInTheDocument()
+    view.unmount()
+    stub(usePendingApprovals, loaded([]))
+    open()
+    expect(await fieldWith('Eski - 3x10')).toBeInTheDocument()
+    expect(screen.queryByText(/Kaydedilmemiş/)).toBeNull()
   })
 })
