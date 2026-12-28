@@ -1,7 +1,14 @@
 // New form check: front photo and weight are required, back photo and a note are optional.
 // Everything stays on the screen when sending fails, so a retry is one tap.
 
-import { summarizeMetric, useProgressTrend, useSubmitFormCheck } from '@repo/api-client'
+import {
+  abandonFormSubmission,
+  createFormSubmission,
+  summarizeMetric,
+  useProgressTrend,
+  useSubmitFormCheck,
+} from '@repo/api-client'
+import { useSupabaseClient } from '@repo/api-client/context'
 import { formCheckSchema } from '@repo/types/schemas'
 import { useEffect, useState } from 'react'
 import { Linking, Platform, View } from 'react-native'
@@ -34,6 +41,9 @@ export function NewForm({ clientId, onSent }: NewFormProps) {
   const theme = useTheme()
   const trend = useProgressTrend(clientId, 90)
   const submit = useSubmitFormCheck()
+  const supabase = useSupabaseClient()
+  // One per form on the screen, so every retry sends the same form.
+  const [submission] = useState(createFormSubmission)
   const [photos, setPhotos] = useState<Record<Pose, FormPhoto | null>>({ front: null, back: null })
   const [picking, setPicking] = useState<Pose | null>(null)
   const [weight, setWeight] = useState('')
@@ -56,6 +66,12 @@ export function NewForm({ clientId, onSent }: NewFormProps) {
       })
       .catch(() => undefined)
   }, [])
+
+  // Leaving without sending: photos of a failed attempt do not stay on the server.
+  useEffect(() => {
+    submission.abandoned = false
+    return () => void abandonFormSubmission(supabase, submission).catch(() => undefined)
+  }, [submission, supabase])
 
   async function pick(source: PhotoSource) {
     const pose = picking
@@ -89,6 +105,7 @@ export function NewForm({ clientId, onSent }: NewFormProps) {
     if (!parsed.success || !photos.front) return
     submit.mutate(
       {
+        submission,
         clientId,
         currentWeight: parsed.data.weight,
         frontFile: photos.front.image,

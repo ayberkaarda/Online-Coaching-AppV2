@@ -18,7 +18,7 @@ import { FORM_CHECK_BUCKET, SIGNED_URL_STALE_TIME_MS, createSignedUrls } from '.
 import { useSupabaseClient } from '../context'
 import { useNotifier, type Notifier } from '../notify'
 import { prepareImageUpload, type ImageBytes } from '../upload-validation'
-import type { Database, FormCheck } from '@repo/types'
+import type { Database, FormCheck, Tables } from '@repo/types'
 
 /**
  * Form check satırı + poz fotoğrafları için üretilmiş imzalı adresler.
@@ -80,7 +80,32 @@ export function useFormChecks(clientId?: string) {
   })
 }
 
+/**
+ * One form the client is sending. Kept by the caller across retries: the ids are made once, so
+ * a retry writes the same row and the same photos instead of a second copy of both.
+ */
+export interface FormSubmission {
+  readonly id: string
+  readonly photoIds: { readonly front: string; readonly back: string }
+  /** Paths that may exist in storage. Bookkeeping of this module. */
+  readonly uploaded: Set<string>
+  state: 'open' | 'sending' | 'sent'
+  abandoned: boolean
+}
+
+export function createFormSubmission(): FormSubmission {
+  return {
+    id: crypto.randomUUID(),
+    photoIds: { front: crypto.randomUUID(), back: crypto.randomUUID() },
+    uploaded: new Set(),
+    state: 'open',
+    abandoned: false,
+  }
+}
+
 export interface SubmitFormCheckInput {
+  /** Pass the same one again to retry. Without it every call is a form of its own. */
+  submission?: FormSubmission
   clientId: string
   currentWeight: number
   frontFile: File | ImageBytes
@@ -97,18 +122,101 @@ export interface SubmitFormCheckInput {
 async function uploadPose(
   client: SupabaseClient<Database>,
   clientId: string,
+  submission: FormSubmission,
+  pose: 'front' | 'back',
   file: File | ImageBytes
 ): Promise<string> {
   // Uzantı dosya adından DEĞİL, magic-byte ile tespit edilen gerçek içerikten türetilir (A-21).
   const { body, mime, extension } = await prepareImageUpload(file)
-  const path = `poses/${clientId}-${crypto.randomUUID()}.${extension}`
+  const path = `poses/${clientId}-${submission.photoIds[pose]}.${extension}`
+  // Before the request: when its answer is lost, the file may be there all the same.
+  submission.uploaded.add(path)
 
   const { error } = await client.storage
     .from(FORM_CHECK_BUCKET)
-    .upload(path, body, { contentType: mime })
+    // `upsert`: a retry replaces its own photo, also when another one was picked meanwhile.
+    .upload(path, body, { contentType: mime, upsert: true })
   if (error) throw new Error(error.message)
 
   return path
+}
+
+/** Photos of private people must not stay behind. Best effort: a failure is only logged. */
+async function removePoses(
+  client: SupabaseClient<Database>,
+  submission: FormSubmission,
+  keep: readonly (string | null)[] = []
+): Promise<void> {
+  const paths = [...submission.uploaded].filter((path) => !keep.includes(path))
+  if (paths.length === 0) return
+  try {
+    const { error } = await client.storage.from(FORM_CHECK_BUCKET).remove(paths)
+    if (error) throw error
+    for (const path of paths) submission.uploaded.delete(path)
+  } catch (error) {
+    logger.warn({ err: String(error) }, 'Form check photos could not be removed')
+  }
+}
+
+/**
+ * Gives up a form that was not sent and removes the photos it uploaded. While a request is on
+ * its way nothing is touched; `useSubmitFormCheck` then cleans up if that request fails. The
+ * database is asked first, because a form can have arrived although its answer was lost.
+ */
+export async function abandonFormSubmission(
+  client: SupabaseClient<Database>,
+  submission: FormSubmission
+): Promise<void> {
+  submission.abandoned = true
+  if (submission.state !== 'open' || submission.uploaded.size === 0) return
+  const { data, error } = await client
+    .from('form_checks')
+    .select('id')
+    .eq('id', submission.id)
+    .maybeSingle()
+  // Reopened, sent again or unknown: leave the photos alone.
+  if (error || data || !submission.abandoned || submission.state !== 'open') return
+  await removePoses(client, submission)
+}
+
+type FormCheckRow = Pick<
+  Tables<'form_checks'>,
+  'client_id' | 'current_weight' | 'front_pose_path' | 'back_pose_path' | 'notes'
+>
+
+/** Writes the row once. A second attempt finds the first one and brings it up to date. */
+async function writeFormCheck(
+  client: SupabaseClient<Database>,
+  id: string,
+  row: FormCheckRow
+): Promise<FormCheck> {
+  // İNCELEME ALANLARI BİLEREK GÖNDERİLMEZ (status / coach_feedback /
+  // reviewed_at / reviewed_by): `status` kolon varsayılanıyla 'pending'
+  // olur, geri kalanı NULL kalır. Danışan bu alanları zaten yazamaz —
+  // `form_checks_guard_review` trigger'ı 42501 ile reddeder.
+  const { data, error } = await client
+    .from('form_checks')
+    .insert({ id, ...row })
+    .select()
+    .single()
+  if (!error) return data
+  const failure = wrapSupabaseError(error, { table: 'form_checks', op: 'insert' })
+  // 23505: the primary key is taken, so an earlier attempt arrived and only its answer was lost.
+  if (error.code !== '23505') throw failure
+
+  // The client may have corrected something between the two attempts.
+  const { data: updated, error: updateError } = await client
+    .from('form_checks')
+    .update(row)
+    .eq('id', id)
+    .eq('client_id', row.client_id)
+    .select()
+    .maybeSingle()
+  if (updateError) {
+    throw wrapSupabaseError(updateError, { table: 'form_checks', op: 'update' })
+  }
+  if (!updated) throw failure
+  return updated
 }
 
 export function useSubmitFormCheck() {
@@ -118,31 +226,37 @@ export function useSubmitFormCheck() {
 
   return useMutation({
     mutationFn: async ({
+      submission = createFormSubmission(),
       clientId,
       currentWeight,
       frontFile,
       backFile,
       notes,
     }: SubmitFormCheckInput): Promise<FormCheck> => {
-      const frontPath = await uploadPose(supabase, clientId, frontFile)
-      const backPath = backFile ? await uploadPose(supabase, clientId, backFile) : null
-
-      // İNCELEME ALANLARI BİLEREK GÖNDERİLMEZ (status / coach_feedback /
-      // reviewed_at / reviewed_by): `status` kolon varsayılanıyla 'pending'
-      // olur, geri kalanı NULL kalır. Danışan bu alanları zaten yazamaz —
-      // `form_checks_guard_review` trigger'ı 42501 ile reddeder.
-      const { data, error } = await supabase
-        .from('form_checks')
-        .insert({
+      submission.state = 'sending'
+      let data: FormCheck
+      let frontPath: string
+      let backPath: string | null
+      try {
+        frontPath = await uploadPose(supabase, clientId, submission, 'front', frontFile)
+        backPath = backFile
+          ? await uploadPose(supabase, clientId, submission, 'back', backFile)
+          : null
+        data = await writeFormCheck(supabase, submission.id, {
           client_id: clientId,
           current_weight: currentWeight,
           front_pose_path: frontPath,
           back_pose_path: backPath,
           notes: notes ?? null,
         })
-        .select()
-        .single()
-      if (error) throw wrapSupabaseError(error, { table: 'form_checks', op: 'insert' })
+      } catch (error) {
+        submission.state = 'open'
+        if (submission.abandoned) await abandonFormSubmission(supabase, submission)
+        throw error
+      }
+      submission.state = 'sent'
+      // A photo that was uploaded in an earlier attempt and then taken out of the form.
+      await removePoses(supabase, submission, [frontPath, backPath])
 
       // Seri (streak) güncellemesi kritik değildir: hata akışı bozmaz, sadece loglanır.
       const { error: rpcError } = await supabase.rpc('increment_streak', { user_id: clientId })
