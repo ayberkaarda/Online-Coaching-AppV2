@@ -65,13 +65,18 @@ create policy account_active_gate on public.progression_decisions
 
 -- Records the decision; on acceptance also updates the active plan and notifies the
 -- client, all in one transaction. The notification text lives here, not in the client.
+--
+-- p_plan_exercise_ids: the plan rows the suggestion was computed for. The same exercise
+-- can have a heavy and a light day, so the name alone is not enough. If any of the rows
+-- is no longer in the active plan the whole decision is rejected.
 create or replace function public.decide_progression(
   p_client_id      uuid,
   p_exercise_name  text,
   p_decision       text,
   p_from_weight_kg numeric,
   p_to_weight_kg   numeric,
-  p_evidence_at    timestamptz
+  p_evidence_at    timestamptz,
+  p_plan_exercise_ids uuid[]
 )
 returns void
 language plpgsql
@@ -81,6 +86,7 @@ as $$
 declare
   v_name text := btrim(p_exercise_name);
   v_rows integer;
+  v_days text;
 begin
   if not public.is_coach() then
     raise exception 'decide_progression: ağırlık önerisine yalnızca koç karar verebilir.' using errcode = '42501';
@@ -101,11 +107,27 @@ begin
    where wp.id = wpe.plan_id
      and wp.client_id = p_client_id
      and wp.is_active
+     and wpe.id = any (p_plan_exercise_ids)
      and lower(btrim(wpe.name)) = lower(v_name);
   get diagnostics v_rows = row_count;
 
-  if v_rows = 0 then
-    raise exception 'decide_progression: % aktif planda yok.', v_name using errcode = 'P0002';
+  if v_rows = 0 or v_rows <> (select count(distinct x) from unnest(p_plan_exercise_ids) x) then
+    raise exception 'Plan bu arada değişti, % için öneriyi yenileyin.', v_name using errcode = 'P0002';
+  end if;
+
+  -- Name the days only when the exercise also has rows that keep their target.
+  if exists (
+    select 1 from public.workout_plan_exercises wpe
+      join public.workout_plans wp on wp.id = wpe.plan_id
+     where wp.client_id = p_client_id and wp.is_active
+       and lower(btrim(wpe.name)) = lower(v_name)
+       and wpe.id <> all (p_plan_exercise_ids)
+  ) then
+    select ' (' || string_agg(d.day, ', ' order by
+             array_position(array['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'], d.day)) || ')'
+      into v_days
+      from (select distinct wpe.day from public.workout_plan_exercises wpe
+             where wpe.id = any (p_plan_exercise_ids)) d;
   end if;
 
   insert into public.notifications (client_id, title, message)
@@ -113,14 +135,14 @@ begin
     p_client_id,
     'Yeni hedef ağırlık',
     -- trim_scale drops trailing zeros; Turkish uses a decimal comma.
-    v_name || ' için yeni hedefin ' || replace(trim_scale(p_to_weight_kg)::text, '.', ',') || ' kg.'
+    v_name || coalesce(v_days, '') || ' için yeni hedefin ' || replace(trim_scale(p_to_weight_kg)::text, '.', ',') || ' kg.'
   );
 end;
 $$;
 
-revoke all     on function public.decide_progression(uuid, text, text, numeric, numeric, timestamptz) from public, anon;
-grant  execute on function public.decide_progression(uuid, text, text, numeric, numeric, timestamptz) to authenticated;
+revoke all     on function public.decide_progression(uuid, text, text, numeric, numeric, timestamptz, uuid[]) from public, anon;
+grant  execute on function public.decide_progression(uuid, text, text, numeric, numeric, timestamptz, uuid[]) to authenticated;
 
 -- DOWN:
---   drop function if exists public.decide_progression(uuid, text, text, numeric, numeric, timestamptz);
+--   drop function if exists public.decide_progression(uuid, text, text, numeric, numeric, timestamptz, uuid[]);
 --   drop table if exists public.progression_decisions;
