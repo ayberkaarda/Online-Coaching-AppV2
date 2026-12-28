@@ -9,7 +9,8 @@
 // online tespiti YOK. Flusher (engine.ts + SyncEngine.tsx) online olduğunda
 // kuyruğu iter. İki kod yolu (online/offline) BİLEREK yoktur.
 //
-// LWW yoktur: tek cihaz, append-only, silme yok. FIFO + `client_mutation_id`
+// LWW yoktur: tek cihaz, güncelleme yok. Tek silme `delete_set`tir (son seti geri al) ve her
+// zaman kendi `create_set`'inden SONRA kuyruğa girer. FIFO + `client_mutation_id`
 // idempotency (C1 fonksiyonları zaten idempotent: session upsert onConflict id /
 // log insert + 23505 no-op) çakışmayı gereksiz kılar.
 //
@@ -22,8 +23,8 @@
 
 import { getSyncDb } from './db'
 
-/** Kuyruğa yazılabilen mutasyon türleri — C1'in üç saf fonksiyonuna eşlenir. */
-export type SyncOp = 'create_session' | 'create_set' | 'complete_session'
+/** Kuyruğa yazılabilen mutasyon türleri — C1'in saf fonksiyonlarına eşlenir. */
+export type SyncOp = 'create_session' | 'create_set' | 'delete_set' | 'complete_session'
 
 /** `sync_queue` satırının aynen okunmuş hâli (SELECT *). */
 export interface QueueItem {

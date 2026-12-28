@@ -26,6 +26,9 @@ function makeSpyHandlers() {
     create_set: async (_s, payload) => {
       calls.push({ op: 'create_set', payload })
     },
+    delete_set: async (_s, payload) => {
+      calls.push({ op: 'delete_set', payload })
+    },
     complete_session: async (_s, payload) => {
       calls.push({ op: 'complete_session', payload })
     },
@@ -39,11 +42,13 @@ test('dispatchItem her opu dogru handlera yonlendirir ve payloadu JSON.parse ede
   await dispatchItem(fakeSupabase, { op: 'create_set', payload: '{"reps":10}' }, handlers)
   await dispatchItem(fakeSupabase, { op: 'create_session', payload: '{"id":"s1"}' }, handlers)
   await dispatchItem(fakeSupabase, { op: 'complete_session', payload: '{"id":"s1"}' }, handlers)
+  await dispatchItem(fakeSupabase, { op: 'delete_set', payload: '{"id":"m1"}' }, handlers)
 
   assert.deepEqual(calls, [
     { op: 'create_set', payload: { reps: 10 } },
     { op: 'create_session', payload: { id: 's1' } },
     { op: 'complete_session', payload: { id: 's1' } },
+    { op: 'delete_set', payload: { id: 'm1' } },
   ])
 })
 

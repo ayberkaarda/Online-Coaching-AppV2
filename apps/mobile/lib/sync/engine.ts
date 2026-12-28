@@ -40,6 +40,38 @@ export async function dispatchItem(
   await handler(supabase, JSON.parse(item.payload))
 }
 
+/**
+ * The plan row of a set is gone: the coach removed that exercise while the phone was offline.
+ * Both the foreign key and the ownership trigger answer 23503 and name the column. A missing
+ * session is also 23503, but does not name it and must keep failing.
+ */
+function isMissingPlanRow(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  const { code, message } = error as { code?: unknown; message?: unknown }
+  return code === '23503' && typeof message === 'string' && message.includes('plan_exercise_id')
+}
+
+/**
+ * Sends one item. A set whose plan row no longer exists is sent again without the link: the
+ * exercise name is stored on the set itself, so nothing the client did is lost, and the items
+ * behind it are not blocked for good. If that second attempt fails, the item stays pending.
+ */
+async function sendItem(
+  supabase: SupabaseClient<Database>,
+  item: QueueItem,
+  handlers: OpHandlers
+): Promise<void> {
+  try {
+    await dispatchItem(supabase, item, handlers)
+  } catch (error) {
+    if (item.op !== 'create_set' || !isMissingPlanRow(error)) throw error
+    const row = JSON.parse(item.payload) as Record<string, unknown>
+    if (row.plan_exercise_id === null || row.plan_exercise_id === undefined) throw error
+    const payload = JSON.stringify({ ...row, plan_exercise_id: null })
+    await dispatchItem(supabase, { op: item.op, payload }, handlers)
+  }
+}
+
 /** `flushQueue`'nun enjekte bağımlılıkları — kuyruk deposu + handler eşlemesi. */
 export interface FlushDeps {
   pendingItems: () => QueueItem[]
@@ -69,7 +101,7 @@ export async function flushQueue(
   let synced = 0
   for (const item of items) {
     try {
-      await dispatchItem(supabase, item, deps.handlers)
+      await sendItem(supabase, item, deps.handlers)
       deps.markSynced(item.id)
       synced += 1
     } catch {
