@@ -7,6 +7,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 
 import { queryKeyRoots } from '@repo/api-client/query/keys'
 
@@ -16,7 +17,7 @@ import { clearDrafts } from '@/lib/drafts'
 const SESSION_ROOT = queryKeyRoots.session[0]
 
 /**
- * Clears the query cache, the queue session and the drafts when the signed-in account changes
+ * Clears the query cache, the queue session, the drafts and the open messages when the signed-in account changes
  * or signs out. Runs before anything is drawn with the new session.
  *
  * Returns a number that grows when one account directly replaces another. Use it as a key:
@@ -46,6 +47,8 @@ export function useIdentityReset(): number {
       queryClient.getMutationCache().clear()
       resetQueueSession()
       clearDrafts()
+      // Some stay until they are closed and carry a client's name and the coach's words.
+      if (previous !== null) toast.dismiss()
       if (previous !== null && next !== null) setSwitches((count) => count + 1)
     })
   }, [queryClient])
