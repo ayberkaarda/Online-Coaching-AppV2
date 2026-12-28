@@ -5,10 +5,13 @@
 
 import { CheckCheck } from 'lucide-react'
 import type { JSX } from 'react'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 
 import { useMarkConversationRead, useMessages, useSession } from '@repo/api-client'
+import { queryKeys } from '@repo/api-client/query/keys'
 import type { Message } from '@repo/types'
+import { useQueryClient } from '@tanstack/react-query'
 
 import { MessageList } from '@/components/messages/MessageList'
 import { AnswerBox } from '@/components/queue/AnswerBox'
@@ -36,10 +39,27 @@ export function MessageDetail({ item, onDone, onPostpone }: QueueItemProps): JSX
   const userId = session?.user.id
   const messagesQuery = useMessages(userId, item.clientId)
   const markRead = useMarkConversationRead(item.clientId)
+  const queryClient = useQueryClient()
   const listRef = useRef<HTMLDivElement | null>(null)
 
   const messages = visiblePart(messagesQuery.data ?? [], userId)
   const lastId = messages.at(-1)?.id
+
+  // The cached conversation can be older than the queue. Nothing can be answered before it was
+  // read again, and once more when a newer message moves this item.
+  const { refetch } = messagesQuery
+  const [readFor, setReadFor] = useState<string | null>(null)
+  const isCurrent = readFor === item.key
+  const readAgain = useCallback((): void => {
+    if (!userId) return
+    void refetch().then(({ isSuccess }) => {
+      if (isSuccess) setReadFor(item.key)
+    })
+  }, [userId, refetch, item.key])
+
+  useEffect(readAgain, [readAgain])
+
+  const unreadIds = messages.filter((message) => isUnreadFor(message, userId)).map(({ id }) => id)
 
   useEffect(() => {
     const list = listRef.current
@@ -58,7 +78,7 @@ export function MessageDetail({ item, onDone, onPostpone }: QueueItemProps): JSX
         messageId: crypto.randomUUID(),
         text,
         // Only what is on screen now. A message that comes in later stays open work.
-        seenIds: messages.filter((message) => isUnreadFor(message, userId)).map(({ id }) => id),
+        seenIds: unreadIds,
       },
     })
     onDone()
@@ -66,9 +86,16 @@ export function MessageDetail({ item, onDone, onPostpone }: QueueItemProps): JSX
 
   async function handleMarkRead(): Promise<void> {
     try {
-      await markRead.mutateAsync()
+      await markRead.mutateAsync(unreadIds)
     } catch {
       return // The hook has already said why.
+    }
+    // The newest unread message was not on screen, so it is still unread.
+    if (item.refId && !messages.some(({ id }) => id === item.refId)) {
+      toast.info('Bu arada yeni bir mesaj geldi. Konuşma yenileniyor.')
+      void queryClient.invalidateQueries({ queryKey: queryKeys.coachQueue() })
+      readAgain()
+      return
     }
     finish({ id: itemId(item), key: item.key, kind: item.kind, clientName: item.clientName })
     onDone()
@@ -87,7 +114,7 @@ export function MessageDetail({ item, onDone, onPostpone }: QueueItemProps): JSX
           isLoading={messagesQuery.isLoading}
           isError={messagesQuery.isError}
           error={messagesQuery.error}
-          onRetry={() => void messagesQuery.refetch()}
+          onRetry={readAgain}
           skeleton={<SkeletonText lines={6} className="pt-4" />}
         >
           <MessageList messages={messages} currentUserId={userId} />
@@ -98,11 +125,12 @@ export function MessageDetail({ item, onDone, onPostpone }: QueueItemProps): JSX
         label={`${firstName(item.clientName)} için yanıtın`}
         onSend={send}
         onPostpone={onPostpone}
+        canSend={isCurrent}
       >
         <button
           type="button"
           onClick={() => void handleMarkRead()}
-          disabled={markRead.isPending}
+          disabled={markRead.isPending || !isCurrent}
           className={buttonOutline}
         >
           <CheckCheck aria-hidden="true" className="h-5 w-5" />

@@ -26,8 +26,11 @@ export type { AnswerWork, OutgoingAnswer, PendingAnswer }
 /** A sent review or approval cannot be taken back, so it waits here first. */
 export const SEND_DELAY_MS = 8_000
 
-/** Does the work of one answer. Rejects when it did not arrive. */
-export type AnswerSender = (answer: OutgoingAnswer) => Promise<unknown>
+/**
+ * Does the work of one answer. Rejects when it did not arrive. False means that it arrived but
+ * the item is still open, because it holds something the coach has not seen.
+ */
+export type AnswerSender = (answer: OutgoingAnswer) => Promise<boolean>
 
 export interface FinishedItem {
   id: string
@@ -105,12 +108,35 @@ export function finish(item: FinishedItem): void {
   })
 }
 
+/** The answer is out, the item stays in the queue. */
+function dropAnswer(id: string): void {
+  const drafts = { ...state.drafts }
+  delete drafts[id]
+  setState({ drafts, answers: withoutAnswer(id) })
+}
+
+/**
+ * Takes out failed answers whose item is no longer in the queue: nothing on screen could retry
+ * them. `openIds` comes from a fresh queue and holds item ids, not keys, so a client who writes
+ * again keeps the failed answer open. The typed text stays as the draft. Returns what was
+ * taken out, for the caller to tell the coach.
+ */
+export function dropUnreachableAnswers(openIds: ReadonlySet<string>): readonly PendingAnswer[] {
+  const gone = state.answers.filter(
+    (answer) => answer.status === 'failed' && !openIds.has(answer.id)
+  )
+  if (gone.length > 0)
+    setState({ answers: state.answers.filter((answer) => !gone.includes(answer)) })
+  return gone
+}
+
 async function deliver(answer: PendingAnswer, deliverer: AnswerSender): Promise<void> {
   const { id, key, kind, clientName } = answer
   const startedBy = owner
   let isDone = true
+  let isClosed = true
   try {
-    await deliverer(answer)
+    isClosed = await deliverer(answer)
   } catch (error) {
     // Handled elsewhere: there is nothing left to send, and the hook has said so.
     isDone = error instanceof AlreadyHandledError
@@ -125,7 +151,8 @@ async function deliver(answer: PendingAnswer, deliverer: AnswerSender): Promise<
     }
     return
   }
-  if (isDone) finish({ id, key, kind, clientName })
+  if (isDone && isClosed) finish({ id, key, kind, clientName })
+  else if (isDone) dropAnswer(id)
   // The mutation has already told the coach why. The draft stays, the item comes back.
   else setStatus(id, 'failed')
 }

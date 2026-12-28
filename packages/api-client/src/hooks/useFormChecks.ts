@@ -48,6 +48,9 @@ export interface FormCheckWithUrls extends FormCheck {
  * queryKeyRoots.formChecks})` bu kaydı da temizler. Faz 2 birleşiminde bu anahtar
  * `queryKeys.pendingFormChecks()` olarak merkezi fabrikaya taşınmalıdır.
  */
+/** Title of the notification a client gets for a reviewed form. */
+const REVIEW_NOTICE_TITLE = 'Form Check İncelendi'
+
 const PENDING_FORM_CHECKS_KEY = [...queryKeyRoots.formChecks, 'pending'] as const
 
 export function useFormChecks(clientId?: string) {
@@ -381,7 +384,8 @@ async function publishFormCheckReviewedEvent(
     formCheckId: string
     clientId: string
     feedback: string
-  }
+  },
+  missing: ReviewNotices = { message: true, notification: true }
 ): Promise<void> {
   const trimmed = feedback.trim()
   const text =
@@ -389,11 +393,13 @@ async function publishFormCheckReviewedEvent(
       ? `Koçunuz form check'inize geri bildirim yazdı: "${trimmed}"`
       : 'Koçunuz form check’inizi inceledi.'
 
-  const { error: messageError } = await client.rpc('post_system_message', {
-    p_client_id: clientId,
-    p_event_type: 'form_check_reviewed',
-    p_ref_id: formCheckId,
-  })
+  const { error: messageError } = missing.message
+    ? await client.rpc('post_system_message', {
+        p_client_id: clientId,
+        p_event_type: 'form_check_reviewed',
+        p_ref_id: formCheckId,
+      })
+    : { error: null }
   if (messageError) {
     // BEKLENMEYEN: RPC koç için açık, referans (formCheckId) az önce bu akışın
     // kendisi tarafından 'reviewed' yapıldı. Bir hata alınırsa gerçek bir arızadır
@@ -406,13 +412,92 @@ async function publishFormCheckReviewedEvent(
     notifier.error('Danışana sistem mesajı gönderilemedi (geri bildirim yine de kaydedildi).')
   }
 
+  if (!missing.notification) return
   const { error: notificationError } = await client.from('notifications').insert({
     client_id: clientId,
-    title: 'Form Check İncelendi',
+    title: REVIEW_NOTICE_TITLE,
     message: text,
   })
   if (notificationError) {
     logger.warn({ err: notificationError.message, clientId }, 'Form check bildirimi yazılamadı')
+  }
+}
+
+/** What the client still has to be told about a review. */
+interface ReviewNotices {
+  message: boolean
+  notification: boolean
+}
+
+/** Time for a first try that is still running to write its notices. */
+const NOTICE_GRACE_MS = 2_000
+
+/**
+ * Which notices of a stored review never went out. They carry the text of the answer and are
+ * newer than the review. When in doubt a notice counts as sent: missing one is better than
+ * telling the client twice.
+ */
+async function findMissingNotices(
+  client: SupabaseClient<Database>,
+  review: FormCheck
+): Promise<ReviewNotices> {
+  if (!review.reviewed_at) return { message: false, notification: false }
+  const [messages, notifications] = await Promise.all([
+    client
+      .from('messages')
+      .select('message')
+      .eq('client_id', review.client_id)
+      .eq('kind', 'system')
+      .gte('created_at', review.reviewed_at),
+    client
+      .from('notifications')
+      .select('message')
+      .eq('client_id', review.client_id)
+      .eq('title', REVIEW_NOTICE_TITLE)
+      .gte('created_at', review.reviewed_at),
+  ])
+  if (messages.error) throw wrapSupabaseError(messages.error, { table: 'messages', op: 'select' })
+  if (notifications.error) {
+    throw wrapSupabaseError(notifications.error, { table: 'notifications', op: 'select' })
+  }
+  const feedback = review.coach_feedback?.trim() ?? ''
+  const isMissing = (rows: readonly { message: string | null }[]): boolean =>
+    !rows.some((row) => row.message?.includes(feedback))
+  return { message: isMissing(messages.data), notification: isMissing(notifications.data) }
+}
+
+/**
+ * The page can go away after the review was stored and before the client was told. A repeated
+ * send makes up for exactly what is missing. It looks twice, because the first try can still be
+ * on its way.
+ */
+async function completeReviewNotices(
+  client: SupabaseClient<Database>,
+  notifier: Notifier,
+  review: FormCheck
+): Promise<void> {
+  try {
+    let missing = await findMissingNotices(client, review)
+    if (!missing.message && !missing.notification) return
+    await new Promise((resolve) => setTimeout(resolve, NOTICE_GRACE_MS))
+    missing = await findMissingNotices(client, review)
+    if (!missing.message && !missing.notification) return
+    await publishFormCheckReviewedEvent(
+      client,
+      notifier,
+      {
+        formCheckId: review.id,
+        clientId: review.client_id,
+        feedback: review.coach_feedback ?? '',
+      },
+      missing
+    )
+  } catch (error) {
+    logger.error(
+      { err: error instanceof Error ? error.message : String(error), formCheckId: review.id },
+      'Could not check whether the client was told about a review'
+    )
+    notifier.error('Yanıtın kaydedildi ama danışana bildirim gidip gitmediği kontrol edilemedi.')
   }
 }
 
@@ -482,7 +567,11 @@ export function useReviewFormCheck() {
         .select()
         .maybeSingle()
       if (error) throw wrapSupabaseError(error, { table: 'form_checks', op: 'update' })
-      if (!data) return findOwnReview(supabase, formCheckId, coachFeedback)
+      if (!data) {
+        const review = await findOwnReview(supabase, formCheckId, coachFeedback)
+        await completeReviewNotices(supabase, notify, review)
+        return review
+      }
 
       await publishFormCheckReviewedEvent(supabase, notify, {
         formCheckId,

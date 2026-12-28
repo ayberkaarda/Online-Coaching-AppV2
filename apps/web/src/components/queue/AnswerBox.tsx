@@ -19,6 +19,8 @@ export interface AnswerBoxProps {
   /** Called with the trimmed text; never with an empty one. */
   onSend: (text: string) => void
   onPostpone: (() => void) | null
+  /** False while it is not known yet what the answer refers to. Typing is always possible. */
+  canSend?: boolean
   children?: ReactNode
 }
 
@@ -28,6 +30,7 @@ export function AnswerBox({
   placeholder,
   onSend,
   onPostpone,
+  canSend = true,
   children,
 }: AnswerBoxProps): JSX.Element {
   const fieldId = useId()
@@ -37,7 +40,7 @@ export function AnswerBox({
 
   function submit(): void {
     const answer = text.trim()
-    if (answer) onSend(answer)
+    if (answer && canSend) onSend(answer)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
@@ -96,7 +99,12 @@ export function AnswerBox({
         </div>
       ) : null}
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={text.trim() === ''} className={buttonPrimary}>
+        <button
+          type="submit"
+          disabled={text.trim() === '' || !canSend}
+          aria-busy={!canSend}
+          className={buttonPrimary}
+        >
           {hasFailed ? 'Yeniden dene' : 'Gönder, sıradakine geç'}
         </button>
         {children}

@@ -11,7 +11,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { CoachTargetEditor } from '@/components/nutrition/CoachTargetEditor'
 import { useDietDraft } from '@/components/nutrition/use-diet-draft'
 import { usePlanDraft } from '@/components/workout/use-plan-draft'
-import { clearDrafts, hasDrafts } from '@/lib/drafts'
+import { clearDrafts, hasDrafts, releaseSource } from '@/lib/drafts'
 import { emptyNutritionPlan } from '@/lib/nutrition-plan'
 import { emptyWorkoutPlan } from '@/lib/workout-plan'
 
@@ -150,6 +150,50 @@ describe('week plan', () => {
     expect(run).toHaveBeenCalledWith({ ...SAVED, Salı: 'Row - 3x10' })
     expect(result.current.isDirty).toBe(true)
   })
+})
+
+describe('a program opened for approval', () => {
+  const SUBMITTED = { ...emptyWorkoutPlan(), Pazartesi: 'Squat - 5x5', Salı: 'Row - 3x10' }
+  const open = () => {
+    const { Wrapper, queryClient } = createHookWrapper(setup())
+    cachePlan(queryClient, 'c1', SAVED)
+    const view = renderHook(() => usePlanDraft('c1', { keep: true }), { wrapper: Wrapper })
+    act(() => view.result.current.open(SUBMITTED, 'a1'))
+    return { ...view, queryClient }
+  }
+
+  it('is no unsaved work by itself and leaves nothing behind once it was handled', async () => {
+    const { result, queryClient } = open()
+    expect(result.current).toMatchObject({ plan: SUBMITTED, source: 'a1', isEdited: false })
+    expect(hasDrafts()).toBe(false)
+
+    act(() => releaseSource('a1'))
+    // Approved elsewhere, and a weight went up since.
+    act(() => void cachePlan(queryClient, 'c1', { ...SUBMITTED, Pazartesi: 'Squat - 5x5 @ 60' }))
+    await waitFor(() => expect(result.current.plan.Pazartesi).toBe('Squat - 5x5 @ 60'))
+    expect(result.current).toMatchObject({ source: null, isDirty: false })
+  })
+
+  it('keeps only the days the coach changed', () => {
+    const { result } = open()
+    act(() => result.current.setDay('Cuma', 'Deadlift - 3x5'))
+    expect(hasDrafts()).toBe(true)
+    act(() => releaseSource('a1'))
+    expect(result.current.plan).toEqual({ ...SAVED, Cuma: 'Deadlift - 3x5' })
+    expect(result.current.isDirty).toBe(true)
+  })
+})
+
+it('an edit without a real difference is not unsaved work', () => {
+  const { Wrapper, queryClient } = createHookWrapper(setup())
+  cachePlan(queryClient, 'c1', SAVED)
+  const { result } = renderHook(() => usePlanDraft('c1', { keep: true }), { wrapper: Wrapper })
+  act(() => result.current.setDay('Pazartesi', 'Squat - 4x8\n'))
+  expect(result.current.plan.Pazartesi).toBe('Squat - 4x8\n')
+  expect(hasDrafts()).toBe(false)
+  act(() => result.current.replace({ ...SAVED, Salı: 'Row - 3x10' }))
+  act(() => void cachePlan(queryClient, 'c1', { ...SAVED, Salı: 'Row - 3x10' }))
+  return waitFor(() => expect(hasDrafts()).toBe(false))
 })
 
 describe('meals', () => {

@@ -62,12 +62,14 @@ it('takes the unread messages that are on screen when the coach presses send', a
   ]
   vi.mocked(useSession).mockReturnValue({ data: { user: { id: 'coach' } } } as never)
   vi.mocked(useMarkConversationRead).mockReturnValue({ mutate: vi.fn() } as never)
+  let answer: (result: { isSuccess: boolean }) => void = () => undefined
+  const refetch = vi.fn(() => new Promise((resolve) => (answer = resolve)))
   vi.mocked(useMessages).mockReturnValue({
     data: messages,
     isLoading: false,
     isError: false,
     error: null,
-    refetch: vi.fn(),
+    refetch,
   } as never)
   const item = {
     key: 'message:last',
@@ -85,7 +87,13 @@ it('takes the unread messages that are on screen when the coach presses send', a
 
   expect(screen.getByText('metin first')).toBeInTheDocument()
   expect(screen.queryByText('metin old')).toBeNull()
-  await userEvent.click(screen.getByRole('button', { name: /gönder/i }))
+  // The cached conversation is on screen, but it can be older than the queue.
+  const button = screen.getByRole('button', { name: /gönder/i })
+  expect(refetch).toHaveBeenCalledTimes(1)
+  expect(button).toBeDisabled()
+  answer({ isSuccess: true })
+  await waitFor(() => expect(button).toBeEnabled())
+  await userEvent.click(button)
   expect(getQueueSession().answers[0]?.work).toMatchObject({
     type: 'message',
     text: 'Tamam',

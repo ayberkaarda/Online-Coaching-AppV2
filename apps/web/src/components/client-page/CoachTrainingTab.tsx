@@ -5,7 +5,7 @@
 
 import { Download } from 'lucide-react'
 import type { JSX } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   useApproveProgram,
@@ -26,6 +26,7 @@ import { ExerciseLibrary } from '@/components/workout/ExerciseLibrary'
 import { ProgramGeneratorForm } from '@/components/workout/ProgramGeneratorForm'
 import { WeekPlanTable } from '@/components/workout/WeekPlanTable'
 import { usePlanDraft, type PlanDraft } from '@/components/workout/use-plan-draft'
+import { releaseSource } from '@/lib/drafts'
 import { capitalize, formatWhen } from '@/lib/format'
 import { useQueueSession } from '@/lib/coach/queue-session'
 import { getTodayName } from '@/lib/utils'
@@ -58,6 +59,20 @@ export function CoachTrainingTab({
   const approvals = usePendingApprovals(clientId)
 
   const open: Section = SECTIONS.find((item) => item === section) ?? 'program'
+
+  // The opened program was approved or rejected, here or anywhere else. From now on the table
+  // shows the client's plan again, with only the days on top that the coach changed.
+  const { source } = draft
+  const isHandled =
+    source !== null &&
+    approvals.data !== undefined &&
+    !approvals.data.some((approval) => approval.id === source)
+  useEffect(() => {
+    if (isHandled) releaseSource(source)
+  }, [isHandled, source])
+
+  // An outdated plan or program under the edits would be written back with them.
+  const isSettled = !draft.query.isFetching && !approvals.isFetching && !isHandled
 
   async function save(): Promise<void> {
     const clientIds = [clientId, ...alsoFor]
@@ -128,7 +143,7 @@ export function CoachTrainingTab({
               />
               <SaveBar
                 label="Antrenman tablosunu güncelle"
-                isReady={draft.isReady}
+                isReady={draft.isReady && isSettled}
                 isDirty={draft.isDirty}
                 isSaving={savePlan.isPending}
                 onSave={() => void save()}
@@ -185,10 +200,10 @@ function ApprovalBanner({
   function showDraft(): void {
     if (!isInTable) {
       const isFine =
-        !draft.isDirty ||
+        !draft.isEdited ||
         window.confirm('Tablodaki kaydedilmemiş değişikliklerin yerine bu taslak gelecek. Olur mu?')
       if (!isFine || !approval) return
-      draft.replace(jsonToWorkoutPlan(approval.workout_data), approvalId)
+      draft.open(jsonToWorkoutPlan(approval.workout_data), approvalId)
     }
     onOpenTable()
   }
