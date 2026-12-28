@@ -38,7 +38,7 @@ import {
 import { todayIsoDate } from '@repo/api-client/date'
 import { recordActivityEvent } from '@/lib/activity/emit'
 import { DAYS, downloadCSV, formatDateTR } from '@/lib/utils'
-import { aiDietSchema, type AiDietInput } from '@repo/types/schemas'
+import { aiDietSchema } from '@repo/types/schemas'
 import {
   DAY_NAMES,
   type DayName,
@@ -802,7 +802,7 @@ export default function NutritionTab({
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<AiDietInput>({
+  } = useForm({
     resolver: zodResolver(aiDietSchema),
     defaultValues: {
       age: 20,

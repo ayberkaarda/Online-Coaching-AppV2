@@ -48,7 +48,7 @@ export const DELETE_CONFIRMATION_PHRASE = 'HESABIMI SİL'
  */
 export const deleteAccountBodySchema = z.object({
   confirmation: z
-    .string({ required_error: 'Onay metni zorunludur.' })
+    .string({ error: 'Onay metni zorunludur.' })
     // `.trim()` doğrulamadan ÖNCE: kopyala-yapıştırın getirdiği baştaki/sondaki boşluk
     // meşru bir onayı reddetmemeli. Ortadaki boşluklara DOKUNULMAZ (cümlede tek boşluk var).
     .trim()

@@ -68,10 +68,10 @@ const AUDIT_UNAVAILABLE_MESSAGE =
 // ---------------------------------------------------------------------------
 const bodySchema = z
   .object({
-    client_id: z.string({ required_error: 'Danışan kimliği zorunludur.' }).uuid({
+    client_id: z.string({ error: 'Danışan kimliği zorunludur.' }).guid({
       message: 'Geçersiz danışan kimliği.',
     }),
-    active: z.boolean({ required_error: 'Durum bilgisi zorunludur.' }),
+    active: z.boolean({ error: 'Durum bilgisi zorunludur.' }),
   })
   .strict()
 

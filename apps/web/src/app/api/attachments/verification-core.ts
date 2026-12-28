@@ -77,7 +77,7 @@ export function parseAttachmentPath(path: string): ParsedAttachmentPath | null {
  */
 export const verifyAttachmentBodySchema = z.object({
   path: z
-    .string({ required_error: 'Ek yolu zorunludur.' })
+    .string({ error: 'Ek yolu zorunludur.' })
     .trim()
     .min(1, 'Ek yolu boş olamaz.')
     .max(512, 'Ek yolu çok uzun.'),

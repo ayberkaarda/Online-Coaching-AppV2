@@ -170,8 +170,8 @@ describe('proxy — nonce tabanlı CSP (A-14 / B-007)', () => {
     expect(directives['connect-src']).toContain('http://127.0.0.1:54321')
     expect(directives['connect-src']).toContain('ws://127.0.0.1:54321')
     expect(directives['img-src']).toContain('http://127.0.0.1:54321')
-    // Avatar fallback'i bilerek kalır.
-    expect(directives['img-src']).toContain('https://ui-avatars.com')
+    // Danışan adları üçüncü taraf avatar servisine gönderilmez.
+    expect(csp).not.toContain('ui-avatars.com')
 
     // A-15 kilidi: wildcard bir daha ASLA geri gelmemeli.
     expect(csp).not.toContain('*.supabase.co')

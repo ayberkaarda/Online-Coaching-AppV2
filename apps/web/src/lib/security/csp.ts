@@ -88,11 +88,9 @@ export function buildContentSecurityPolicy(options: CspOptions): string {
   const supabaseHttpOrigin = supabaseOrigins.find((origin) => origin.startsWith('http')) ?? ''
 
   const scriptSrc = ["'self'", `'nonce-${nonce}'`, ...(isDev ? ["'unsafe-eval'"] : [])]
-  // `ui-avatars.com` uygulamanın avatar fallback'i için bilerek KALIYOR. Boş origin'lerin
+  // Üçüncü taraf görsel origin'i YOKTUR (avatarlar yerelde çizilir). Boş origin'lerin
   // çift boşluk üretmemesi için direktifler `filter(Boolean)` ile temiz birleştirilir.
-  const imgSrc = ["'self'", 'data:', 'blob:', 'https://ui-avatars.com', supabaseHttpOrigin].filter(
-    Boolean
-  )
+  const imgSrc = ["'self'", 'data:', 'blob:', supabaseHttpOrigin].filter(Boolean)
   const connectSrc = ["'self'", ...supabaseOrigins].filter(Boolean)
 
   return [

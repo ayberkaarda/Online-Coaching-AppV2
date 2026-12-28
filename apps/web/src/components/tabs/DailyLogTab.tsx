@@ -14,7 +14,7 @@ import { useCreateDailyLog, useDailyLogs } from '@repo/api-client'
 import { todayIsoDate } from '@repo/api-client/date'
 import { recordActivityEvent } from '@/lib/activity/emit'
 import { downloadCSV, formatDateTR, getMacroPercentage } from '@/lib/utils'
-import { dailyLogSchema, type DailyLogInput } from '@repo/types/schemas'
+import { dailyLogSchema } from '@repo/types/schemas'
 import type { UserRole } from '@repo/types'
 
 export interface DailyLogTabProps {
@@ -40,7 +40,7 @@ export default function DailyLogTab({
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<DailyLogInput>({ resolver: zodResolver(dailyLogSchema) })
+  } = useForm({ resolver: zodResolver(dailyLogSchema) })
 
   const onSubmit = handleSubmit(async (values) => {
     if (!currentUserId) {

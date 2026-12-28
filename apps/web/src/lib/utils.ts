@@ -19,6 +19,14 @@ const WEEKDAY_BY_INDEX: readonly DayName[] = [
   'Cumartesi',
 ]
 
+/** Up to two initials, upper-cased with Turkish rules (`i` -> `İ`). Rendered locally: names never leave the app. */
+export function getInitials(fullName: string | null | undefined): string {
+  const words = (fullName ?? '').trim().split(/\s+/).filter(Boolean)
+  const picked = words.length > 1 ? [words[0], words[words.length - 1]] : words
+  const initials = picked.map((word) => Array.from(word ?? '')[0] ?? '').join('')
+  return initials.toLocaleUpperCase('tr-TR') || '?'
+}
+
 /** Hücre değerini CSV için metne çevirir; iç içe nesne/dizi değerler JSON olarak serileştirilir. */
 function toCsvCell(value: unknown): string {
   if (value === null || value === undefined) return ''

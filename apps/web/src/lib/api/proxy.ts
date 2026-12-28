@@ -34,7 +34,7 @@ export { errorResponse }
  */
 export async function handleAiProxy<TOut>(
   request: Request,
-  schema: z.ZodType<TOut, z.ZodTypeDef, unknown>,
+  schema: z.ZodType<TOut>,
   upstreamPath: string
 ): Promise<NextResponse> {
   const requestId = crypto.randomUUID()

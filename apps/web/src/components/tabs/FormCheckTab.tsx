@@ -19,7 +19,7 @@ import { useFormChecks, useSubmitFormCheck } from '@repo/api-client'
 import { ALLOWED_IMAGE_MIME, validateImageFile } from '@repo/api-client/upload-validation'
 import { recordActivityEvent } from '@/lib/activity/emit'
 import { formatDateTR, formatDateTimeTR } from '@/lib/utils'
-import { formCheckSchema, type FormCheckInput } from '@repo/types/schemas'
+import { formCheckSchema } from '@repo/types/schemas'
 import type { UserRole } from '@repo/types'
 
 export interface FormCheckTabProps {
@@ -63,7 +63,7 @@ export default function FormCheckTab({
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<FormCheckInput>({ resolver: zodResolver(formCheckSchema) })
+  } = useForm({ resolver: zodResolver(formCheckSchema) })
 
   // Kıyaslama varsayılanları veriden türetilir: en eski = "öncesi", en yeni = "sonrası"; 2'den az kayıtta boş.
   const defaultBeforeId =

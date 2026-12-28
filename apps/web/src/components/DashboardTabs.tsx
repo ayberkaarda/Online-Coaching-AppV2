@@ -22,6 +22,7 @@ import { toast } from 'sonner'
 
 import { useNotifications, useProfile } from '@repo/api-client'
 import { recordTabView } from '@/lib/activity/emit'
+import { getInitials } from '@/lib/utils'
 import type { Profile, UserRole } from '@repo/types'
 
 import AnnouncementsTab from './tabs/AnnouncementsTab'
@@ -292,18 +293,16 @@ export function DashboardTabs({
                               className="group relative flex w-16 cursor-pointer flex-col items-center gap-2"
                             >
                               <div className="relative">
-                                <img
-                                  src={`https://ui-avatars.com/api/?name=${encodeURIComponent(
-                                    fullName
-                                  )}&background=random&color=fff&bold=true`}
-                                  alt=""
-                                  loading="lazy"
-                                  className={`h-14 w-14 rounded-full object-cover transition-all duration-base ${
+                                <span
+                                  aria-hidden="true"
+                                  className={`flex h-14 w-14 items-center justify-center rounded-full bg-surface-sunken text-lg font-bold text-fg transition-all duration-base ${
                                     isSelected
                                       ? 'scale-110 ring-4 ring-accent'
-                                      : 'opacity-60 grayscale hover:grayscale-0 group-hover:opacity-100'
+                                      : 'opacity-60 group-hover:opacity-100'
                                   }`}
-                                />
+                                >
+                                  {getInitials(fullName)}
+                                </span>
                                 {client.current_streak > 0 && (
                                   <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-accent text-[9px] font-bold text-accent-fg">
                                     {client.current_streak}

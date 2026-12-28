@@ -83,10 +83,7 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   images: {
-    remotePatterns: [
-      { protocol: 'https', hostname: '**.supabase.co' },
-      { protocol: 'https', hostname: 'ui-avatars.com' },
-    ],
+    remotePatterns: [{ protocol: 'https', hostname: '**.supabase.co' }],
   },
   typescript: {
     ignoreBuildErrors: false,

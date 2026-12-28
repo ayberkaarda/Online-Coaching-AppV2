@@ -33,82 +33,88 @@ vi.mock('sonner', () => ({
 // ile DEĞİL, `<SupabaseClientProvider>` üzerinden enjekte ediliyor. Mock durumu yine de tek
 // bir nesnede toplanıyor; `vi.hoisted` teknik olarak artık şart değil ama dosyanın kurulum
 // bloğunu tek yerde tutuyor.
-const { channelMock, removeChannelMock, fromMock, channelRegistry } = vi.hoisted(() => {
-  interface HandlerEntry {
-    filter?: string
-    cb: (payload: { new: unknown }) => void
-  }
-  interface ChannelEntry {
-    handlers: Map<string, HandlerEntry>
-  }
-
-  const registry = new Map<string, ChannelEntry>()
-
-  const channel = vi.fn((name: string) => {
-    const entry: ChannelEntry = { handlers: new Map() }
-    registry.set(name, entry)
-    const chan = {
-      on: vi.fn(
-        (
-          _type: string,
-          config: { event: string; filter?: string },
-          cb: (payload: { new: unknown }) => void
-        ) => {
-          entry.handlers.set(config.event, { filter: config.filter, cb })
-          return chan
-        }
-      ),
-      subscribe: vi.fn(() => chan),
+const { channelMock, removeChannelMock, fromMock, messageRows, channelRegistry } = vi.hoisted(
+  () => {
+    interface HandlerEntry {
+      filter?: string
+      cb: (payload: { new: unknown }) => void
     }
-    return chan
-  })
-
-  // Basit thenable sorgu inşacısı: `.select().eq()...` zinciri her adımda kendini
-  // döner, sonunda `await` edildiğinde (veya `.maybeSingle()` çağrıldığında)
-  // yapılandırılmış sonucu verir. Gerçek supabase-js query builder'ı da thenable'dır.
-  function makeQueryBuilder(result: { data: unknown; error: unknown }) {
-    const builder: Record<string, unknown> = {}
-    const chain = () => builder
-    builder.select = vi.fn(chain)
-    builder.eq = vi.fn(chain)
-    builder.or = vi.fn(chain)
-    builder.order = vi.fn(chain)
-    builder.limit = vi.fn(chain)
-    builder.maybeSingle = vi.fn(() => Promise.resolve(result))
-    builder.then = (resolve: (value: typeof result) => void, reject: (reason: unknown) => void) =>
-      Promise.resolve(result).then(resolve, reject)
-    return builder
-  }
-
-  // `vi.hoisted` içinde tanımlanmalı: dosya seviyesindeki `COACH_ID` (aşağıda)
-  // henüz TANIMLANMAMIŞ olurdu — hoisting `vi.mock`/`vi.hoisted` fabrikalarını
-  // TÜM importlardan önce çalıştırır.
-  const COACH_ID_HOISTED = '11111111-1111-1111-1111-111111111111'
-
-  const from = vi.fn((table: string) => {
-    if (table === 'profiles') {
-      return makeQueryBuilder({ data: { id: COACH_ID_HOISTED }, error: null })
+    interface ChannelEntry {
+      handlers: Map<string, HandlerEntry>
     }
-    if (table === 'messages') {
-      return makeQueryBuilder({ data: [], error: null })
-    }
-    throw new Error(`beklenmeyen tablo: ${table}`)
-  })
 
-  return {
-    channelMock: channel,
-    removeChannelMock: vi.fn(),
-    fromMock: from,
-    channelRegistry: registry,
+    const registry = new Map<string, ChannelEntry>()
+
+    const channel = vi.fn((name: string) => {
+      const entry: ChannelEntry = { handlers: new Map() }
+      registry.set(name, entry)
+      const chan = {
+        on: vi.fn(
+          (
+            _type: string,
+            config: { event: string; filter?: string },
+            cb: (payload: { new: unknown }) => void
+          ) => {
+            entry.handlers.set(config.event, { filter: config.filter, cb })
+            return chan
+          }
+        ),
+        subscribe: vi.fn(() => chan),
+      }
+      return chan
+    })
+
+    // Basit thenable sorgu inşacısı: `.select().eq()...` zinciri her adımda kendini
+    // döner, sonunda `await` edildiğinde (veya `.maybeSingle()` çağrıldığında)
+    // yapılandırılmış sonucu verir. Gerçek supabase-js query builder'ı da thenable'dır.
+    function makeQueryBuilder(result: { data: unknown; error: unknown }) {
+      const builder: Record<string, unknown> = {}
+      const chain = () => builder
+      builder.select = vi.fn(chain)
+      builder.eq = vi.fn(chain)
+      builder.or = vi.fn(chain)
+      builder.order = vi.fn(chain)
+      builder.limit = vi.fn(chain)
+      builder.maybeSingle = vi.fn(() => Promise.resolve(result))
+      builder.then = (resolve: (value: typeof result) => void, reject: (reason: unknown) => void) =>
+        Promise.resolve(result).then(resolve, reject)
+      return builder
+    }
+
+    // `vi.hoisted` içinde tanımlanmalı: dosya seviyesindeki `COACH_ID` (aşağıda)
+    // henüz TANIMLANMAMIŞ olurdu — hoisting `vi.mock`/`vi.hoisted` fabrikalarını
+    // TÜM importlardan önce çalıştırır.
+    const COACH_ID_HOISTED = '11111111-1111-1111-1111-111111111111'
+
+    /** Rows as the server returns them; a test may replace the array. */
+    const messageRows: { newestFirst: unknown[] } = { newestFirst: [] }
+
+    const from = vi.fn((table: string) => {
+      if (table === 'profiles') {
+        return makeQueryBuilder({ data: { id: COACH_ID_HOISTED }, error: null })
+      }
+      if (table === 'messages') {
+        return makeQueryBuilder({ data: messageRows.newestFirst, error: null })
+      }
+      throw new Error(`beklenmeyen tablo: ${table}`)
+    })
+
+    return {
+      channelMock: channel,
+      removeChannelMock: vi.fn(),
+      fromMock: from,
+      messageRows,
+      channelRegistry: registry,
+    }
   }
-})
+)
 
 import { QueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@repo/api-client/query/keys'
 import type { Message } from '@repo/types'
 
-import { useMessages } from '@repo/api-client/hooks/useMessages'
+import { MESSAGE_WINDOW_SIZE, useMessages } from '@repo/api-client/hooks/useMessages'
 
 import { asSupabaseClient } from './test-utils'
 
@@ -147,6 +153,7 @@ describe('useMessages realtime aboneliği — konuşma bazında izolasyon', () =
     channelMock.mockClear()
     removeChannelMock.mockClear()
     fromMock.mockClear()
+    messageRows.newestFirst = []
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
     })
@@ -307,5 +314,22 @@ describe('useMessages realtime aboneliği — konuşma bazında izolasyon', () =
       expect(updated?.read_at).toBe(readAt)
       expect(untouched?.read_at).toBeNull()
     })
+  })
+
+  it('en YENİ mesaj penceresini ister ve listeyi eskiden yeniye sıralar', async () => {
+    const older = makeMessageRow({ message: 'eski', created_at: '2026-01-01T10:00:00Z' })
+    const newer = makeMessageRow({ message: 'yeni', created_at: '2026-01-02T10:00:00Z' })
+    messageRows.newestFirst = [newer, older]
+
+    const { result } = renderHook(() => useMessages(CLIENT_A, COACH_ID), { wrapper })
+    await waitFor(() =>
+      expect(result.current.data?.map((m) => m.message)).toEqual(['eski', 'yeni'])
+    )
+
+    const call = fromMock.mock.calls.findIndex(([table]) => table === 'messages')
+    const builder = fromMock.mock.results[call]?.value as Record<string, unknown>
+    // Artan sırada istenseydi sunucunun satır tavanı en yeni mesajları keserdi.
+    expect(builder.order).toHaveBeenCalledWith('created_at', { ascending: false })
+    expect(builder.limit).toHaveBeenCalledWith(MESSAGE_WINDOW_SIZE)
   })
 })
