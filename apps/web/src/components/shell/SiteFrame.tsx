@@ -53,7 +53,9 @@ export function SiteFrame({ children }: { children: ReactNode }): JSX.Element {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [])
 
-  const active = COACH_ITEMS.find((item) => item.href === pathname)
+  // The own activity record belongs to the account.
+  const section = pathname === '/verilerim' ? '/profile' : pathname
+  const active = COACH_ITEMS.find((item) => item.href === section)
   const footer = <ShellControls className={cn(railControl, 'hover:bg-brand-fg/15')} />
   const nav =
     isCoach && active ? (

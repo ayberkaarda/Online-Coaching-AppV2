@@ -279,7 +279,7 @@ describe('ProfilePage — Künye bölümü', () => {
 
     expect(screen.getByLabelText('Doğum tarihi')).toHaveValue(birthDate)
     expect(screen.getByLabelText('Boy (cm)')).toHaveValue(178.5)
-    expect(screen.getByText('Kayıtlı doğum tarihinize göre yaşınız: 30')).toBeInTheDocument()
+    expect(screen.getByText('Kayıtlı doğum tarihine göre yaşın 30')).toBeInTheDocument()
   })
 
   it('künye BOŞKEN yaş satırı hiç gösterilmez', () => {
@@ -288,7 +288,7 @@ describe('ProfilePage — Künye bölümü', () => {
     render(<ProfilePage />)
 
     expect(screen.getByLabelText('Doğum tarihi')).toHaveValue('')
-    expect(screen.queryByText(/Kayıtlı doğum tarihinize göre/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Kayıtlı doğum tarihine göre/)).not.toBeInTheDocument()
   })
 
   it('KİLO alanı künyede YOKTUR — tek kaynak progress_entries (B-036)', () => {
@@ -314,7 +314,7 @@ describe('ProfilePage — Künye bölümü', () => {
     render(<ProfilePage />)
 
     await user.type(screen.getByLabelText('Boy (cm)'), '1.75')
-    await user.click(screen.getByRole('button', { name: 'Künyeyi Kaydet' }))
+    await user.click(screen.getByRole('button', { name: 'Künyeyi kaydet' }))
 
     expect(updateBodyMetrics.mutate).not.toHaveBeenCalled()
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -330,7 +330,7 @@ describe('ProfilePage — Künye bölümü', () => {
 
     const future = `${new Date().getFullYear() + 1}-01-01`
     await user.type(screen.getByLabelText('Doğum tarihi'), future)
-    await user.click(screen.getByRole('button', { name: 'Künyeyi Kaydet' }))
+    await user.click(screen.getByRole('button', { name: 'Künyeyi kaydet' }))
 
     expect(updateBodyMetrics.mutate).not.toHaveBeenCalled()
     expect(await screen.findByRole('alert')).toHaveTextContent('Doğum tarihi gelecekte olamaz.')
@@ -344,7 +344,7 @@ describe('ProfilePage — Künye bölümü', () => {
 
     await user.type(screen.getByLabelText('Doğum tarihi'), '1995-03-14')
     await user.type(screen.getByLabelText('Boy (cm)'), '178.5')
-    await user.click(screen.getByRole('button', { name: 'Künyeyi Kaydet' }))
+    await user.click(screen.getByRole('button', { name: 'Künyeyi kaydet' }))
 
     expect(updateBodyMetrics.mutate).toHaveBeenCalledTimes(1)
     expect(updateBodyMetrics.mutate.mock.calls[0]?.[0]).toEqual({
@@ -366,7 +366,7 @@ describe('ProfilePage — Künye bölümü', () => {
 
     await user.clear(screen.getByLabelText('Doğum tarihi'))
     await user.clear(screen.getByLabelText('Boy (cm)'))
-    await user.click(screen.getByRole('button', { name: 'Künyeyi Kaydet' }))
+    await user.click(screen.getByRole('button', { name: 'Künyeyi kaydet' }))
 
     expect(updateBodyMetrics.mutate.mock.calls[0]?.[0]).toEqual({
       userId: USER_ID,

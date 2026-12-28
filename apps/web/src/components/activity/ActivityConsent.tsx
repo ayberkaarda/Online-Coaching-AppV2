@@ -47,7 +47,7 @@
 // etme" dengesi böyle kuruldu.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ShieldCheck, ShieldOff, ShieldQuestion } from 'lucide-react'
+import Link from 'next/link'
 import type { JSX } from 'react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -66,10 +66,20 @@ import {
   grantActivityConsent,
   revokeActivityConsent,
 } from '@/lib/activity'
-import { SkeletonCard } from '@/components/ui'
+import { AccountSection } from '@/components/account/AccountSection'
+import { Skeleton } from '@/components/ui'
+import {
+  buttonDanger,
+  buttonDangerFilled,
+  buttonOutline,
+  buttonPrimary,
+  buttonQuiet,
+} from '@/components/ui/controls'
 
 export interface ActivityConsentProps {
   userId?: string
+  /** Where the full record can be read; left out on that page itself. */
+  recordHref?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -81,7 +91,7 @@ export interface ActivityConsentProps {
 
 function ConsentNotice(): JSX.Element {
   return (
-    <div className="space-y-3 text-sm leading-relaxed text-fg-muted">
+    <div className="space-y-3 text-base text-fg-muted">
       <div>
         <p className="font-bold text-fg">Ne toplanıyor</p>
         <p>
@@ -217,23 +227,20 @@ function GrantPanel({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start gap-3">
-        <ShieldQuestion aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-        <div>
-          <p className="text-sm font-bold text-fg">{heading}</p>
-          <p className="text-sm text-fg-muted">{description}</p>
-        </div>
+      <div className="text-base">
+        <p className="font-bold text-fg">{heading}</p>
+        <p className="text-fg-muted">{description}</p>
       </div>
 
       <ConsentNotice />
 
-      <label className="flex items-start gap-3 rounded-card border border-border bg-canvas p-4 text-sm font-medium text-fg">
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-base text-fg">
         <input
           type="checkbox"
           checked={isChecked}
           onChange={(event) => setIsChecked(event.target.checked)}
           aria-describedby="activity-consent-checkbox-hint"
-          className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+          className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
         />
         <span id="activity-consent-checkbox-hint">
           Yukarıdaki aydınlatma metnini okudum ve aktivite kaydının toplanmasına açık rıza
@@ -246,10 +253,9 @@ function GrantPanel({
         onClick={() => grant.mutate()}
         disabled={!isChecked || grant.isPending}
         aria-busy={grant.isPending}
-        className="inline-flex items-center gap-2 rounded-control bg-brand px-5 py-3 text-sm font-bold text-brand-fg transition-transform active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+        className={buttonPrimary}
       >
-        <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
-        {grant.isPending ? 'Kaydediliyor...' : actionLabel}
+        {grant.isPending ? 'Kaydediliyor' : actionLabel}
       </button>
     </div>
   )
@@ -257,7 +263,7 @@ function GrantPanel({
 
 // ---------------------------------------------------------------------------
 // Rıza GERİ ÇEK paneli — `granted`. Hesap silmedeki çift onay deseninden
-// (bkz. `profile/page.tsx` `DeleteAccountSection`) BİLEREK DAHA HAFİF: orada
+// (bkz. `components/account/DeleteAccount.tsx`) BİLEREK DAHA HAFİF: orada
 // yazarak doğrulama var çünkü silinen şey TÜM HESAPTIR ve geri dönüşü yoktur.
 // Burada tek bir "niyet" tıklaması + açık bir "veriler silinecek" uyarısı
 // yeterlidir — kapatma anında silinen veri yalnızca 180 günlük aktivite
@@ -266,56 +272,58 @@ function GrantPanel({
 // doğrulama" o boyuttaki bir kayıp için orantısız bir sürtünme olurdu.
 // ---------------------------------------------------------------------------
 
-function RevokePanel({ userId }: { userId: string | undefined }): JSX.Element {
+function RevokePanel({
+  userId,
+  recordHref,
+}: {
+  userId: string | undefined
+  recordHref: string | undefined
+}): JSX.Element {
   const [isArmed, setIsArmed] = useState(false)
   const revoke = useRevokeConsentMutation(userId)
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-3">
-        <ShieldCheck aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-success" />
-        <div>
-          <p className="text-sm font-bold text-fg">Aktivite kaydınız açık.</p>
-          <p className="text-sm text-fg-muted">
-            Onayladığınız aydınlatma metni sürüm {ACTIVITY_CONSENT_VERSION}. Dilediğiniz an
-            kapatabilirsiniz.
-          </p>
-        </div>
+      <div className="text-base">
+        <p className="font-bold text-fg">Aktivite kaydınız açık.</p>
+        <p className="text-fg-muted">
+          Onayladığınız aydınlatma metni sürüm {ACTIVITY_CONSENT_VERSION}. Dilediğiniz an
+          kapatabilirsiniz.
+        </p>
       </div>
 
       {!isArmed ? (
-        <button
-          type="button"
-          onClick={() => setIsArmed(true)}
-          className="inline-flex items-center gap-2 rounded-control border border-danger/40 px-4 py-2.5 text-sm font-bold text-danger transition-colors hover:bg-danger/10"
-        >
-          <ShieldOff aria-hidden="true" className="h-4 w-4 shrink-0" />
-          Aktivite Kaydını Kapat
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => setIsArmed(true)} className={buttonDanger}>
+            Aktivite kaydını kapat
+          </button>
+          {recordHref ? (
+            <Link href={recordHref} className={buttonQuiet}>
+              Kayıtlarını gör
+            </Link>
+          ) : null}
+        </div>
       ) : (
-        <div className="space-y-3 rounded-card border border-danger/30 bg-danger/5 p-4">
-          <div role="alert" className="flex items-start gap-2 text-sm font-bold text-danger">
-            <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              Kapatırsanız kayıt hemen durur ve mevcut tüm aktivite verileriniz ANINDA kalıcı olarak
-              silinir. Bu işlem geri alınamaz.
-            </span>
-          </div>
+        <div className="space-y-4">
+          <p role="alert" className="text-base font-bold text-danger">
+            Kapatırsanız kayıt hemen durur ve mevcut tüm aktivite verileriniz ANINDA kalıcı olarak
+            silinir. Bu işlem geri alınamaz.
+          </p>
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => revoke.mutate(undefined, { onSettled: () => setIsArmed(false) })}
               disabled={revoke.isPending}
               aria-busy={revoke.isPending}
-              className="rounded-control bg-danger px-4 py-2.5 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className={buttonDangerFilled}
             >
-              {revoke.isPending ? 'Kapatılıyor...' : 'Evet, Kapat ve Verilerimi Sil'}
+              {revoke.isPending ? 'Kapatılıyor' : 'Evet, kapat ve verilerimi sil'}
             </button>
             <button
               type="button"
               onClick={() => setIsArmed(false)}
               disabled={revoke.isPending}
-              className="rounded-control border border-border px-4 py-2.5 text-sm font-bold text-fg-muted transition-colors hover:bg-canvas disabled:opacity-40"
+              className={buttonOutline}
             >
               Vazgeç
             </button>
@@ -331,15 +339,15 @@ function RevokePanel({ userId }: { userId: string | undefined }): JSX.Element {
 // bileşeni render eder (bkz. dosya başındaki "nereye kondu" kararı).
 // ---------------------------------------------------------------------------
 
-export function ActivityConsent({ userId }: ActivityConsentProps): JSX.Element {
+export function ActivityConsent({ userId, recordHref }: ActivityConsentProps): JSX.Element {
   const consentQuery = useActivityConsentState(userId)
 
   function renderBody(): JSX.Element {
-    if (!userId || consentQuery.isLoading) return <SkeletonCard />
+    if (!userId || consentQuery.isLoading) return <Skeleton className="h-40" />
 
     if (consentQuery.isError) {
       return (
-        <p role="alert" className="text-sm font-medium text-danger">
+        <p role="alert" className="text-base text-danger">
           Rıza durumu okunamadı. Lütfen sayfayı yenileyin.
         </p>
       )
@@ -350,14 +358,14 @@ export function ActivityConsent({ userId }: ActivityConsentProps): JSX.Element {
     // hâli karşılar.
     switch (consentQuery.data) {
       case 'granted':
-        return <RevokePanel userId={userId} />
+        return <RevokePanel userId={userId} recordHref={recordHref} />
       case 'revoked':
         return (
           <GrantPanel
             userId={userId}
             heading="Aktivite kaydınız şu anda kapalı."
             description="Yeniden açmak isterseniz aşağıdaki aydınlatma metnini okuyup onaylayın."
-            actionLabel="Rızamı Tekrar Ver ve Aç"
+            actionLabel="Rızamı tekrar ver ve aç"
           />
         )
       case 'undecided':
@@ -366,28 +374,17 @@ export function ActivityConsent({ userId }: ActivityConsentProps): JSX.Element {
             userId={userId}
             heading="Aktivite kaydı için henüz bir karar vermediniz."
             description="Açmak isterseniz aşağıdaki aydınlatma metnini okuyup onaylayın; istemezseniz hiçbir şey yapmanıza gerek yok, hiçbir özellik kısıtlanmaz."
-            actionLabel="Rızamı Ver ve Aktivite Kaydını Aç"
+            actionLabel="Rızamı ver ve aktivite kaydını aç"
           />
         )
       default:
-        return <SkeletonCard />
+        return <Skeleton className="h-40" />
     }
   }
 
   return (
-    <section
-      aria-labelledby="activity-consent-heading"
-      className="rounded-panel border border-border bg-surface p-6"
-    >
-      <h2
-        id="activity-consent-heading"
-        className="mb-4 flex items-center gap-2 text-lg font-bold text-fg"
-      >
-        <ShieldQuestion aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />
-        Aktivite Kaydı
-      </h2>
-
+    <AccountSection headingId="activity-consent-heading" title="Aktivite kaydı">
       {renderBody()}
-    </section>
+    </AccountSection>
   )
 }

@@ -18,7 +18,12 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
 import { useRequestPasswordReset } from '@repo/api-client'
+
+import { AuthFrame } from '@/components/auth/AuthFrame'
+import { Notice, TextField } from '@/components/ui'
+import { buttonPrimary, buttonQuiet } from '@/components/ui/controls'
 import { clientEnv } from '@/env'
+import { cn } from '@/lib/utils'
 
 // `packages/types/src/schemas.ts` BİLEREK DEĞİŞTİRİLMEDİ (bu dilimin dosya kapsamı dışında);
 // e-posta biçimi doğrulaması burada yerel olarak, `loginSchema`'daki alanla AYNI kurallarla
@@ -33,8 +38,8 @@ const forgotPasswordSchema = z.object({
 type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 
 const NEUTRAL_MESSAGE =
-  'Bu adres kayıtlıysa, şifre sıfırlama bağlantısı içeren bir e-posta gönderdik. ' +
-  'Gelen kutunuzu (ve spam klasörünü) kontrol edin.'
+  'Bu adres kayıtlıysa şifre sıfırlama bağlantısı içeren bir e-posta gönderdik. ' +
+  'Gelen kutunu ve spam klasörünü kontrol et.'
 
 export default function ForgotPasswordPage(): JSX.Element {
   const [submitted, setSubmitted] = useState(false)
@@ -62,81 +67,43 @@ export default function ForgotPasswordPage(): JSX.Element {
     )
   })
 
+  if (submitted) {
+    return (
+      <AuthFrame title="E-postana bak">
+        <Notice tone="success">{NEUTRAL_MESSAGE}</Notice>
+        <Link href="/login" className={cn(buttonPrimary, 'mt-5 w-full')}>
+          Girişe dön
+        </Link>
+      </AuthFrame>
+    )
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
-      <div className="w-full max-w-md rounded-card border border-border bg-surface p-8">
-        <div className="mb-8 text-center">
-          <h1 className="mb-2 text-3xl font-bold text-fg">Şifremi Unuttum</h1>
-          <p className="text-sm font-medium text-fg-muted">Sıfırlama Bağlantısı İsteyin</p>
-        </div>
-
-        {submitted ? (
-          <div className="space-y-6">
-            <div
-              role="status"
-              className="rounded-control border border-success/30 bg-success/10 p-4 text-center text-sm font-bold text-success"
-            >
-              {NEUTRAL_MESSAGE}
-            </div>
-            <Link
-              href="/login"
-              className="block w-full rounded-control bg-brand py-4 text-center text-sm font-bold text-brand-fg transition-opacity hover:opacity-90"
-            >
-              GİRİŞE DÖN
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={onSubmit} className="space-y-5" noValidate>
-            <p className="text-sm leading-relaxed font-medium text-fg-muted">
-              Hesabınıza kayıtlı e-posta adresini girin; kayıtlıysa bir sıfırlama bağlantısı
-              gönderelim.
-            </p>
-
-            <div>
-              <label
-                htmlFor="forgot-password-email"
-                className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
-              >
-                E-POSTA ADRESİ
-              </label>
-              <input
-                id="forgot-password-email"
-                type="email"
-                autoComplete="email"
-                aria-invalid={errors.email ? 'true' : 'false'}
-                aria-describedby={errors.email ? 'forgot-password-email-error' : undefined}
-                className="w-full rounded-control border border-border-control bg-surface-sunken p-4 text-sm transition-colors focus:border-accent focus:outline-hidden"
-                placeholder="ornek@email.com"
-                {...register('email')}
-              />
-              {errors.email && (
-                <p
-                  id="forgot-password-email-error"
-                  role="alert"
-                  className="mt-1 text-xs font-bold text-danger"
-                >
-                  {errors.email.message}
-                </p>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={isPending}
-              className="w-full rounded-control bg-brand py-4 text-sm font-bold text-brand-fg transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
-              {isPending ? 'GÖNDERİLİYOR...' : 'SIFIRLAMA BAĞLANTISI GÖNDER'}
-            </button>
-
-            <Link
-              href="/login"
-              className="block text-center text-xs font-bold tracking-[0.06em] text-fg-muted uppercase hover:text-accent"
-            >
-              Girişe dön
-            </Link>
-          </form>
-        )}
-      </div>
-    </div>
+    <AuthFrame
+      title="Şifreni sıfırla"
+      intro="Hesabında kayıtlı e-posta adresini yaz, sana bir sıfırlama bağlantısı gönderelim."
+    >
+      <form onSubmit={onSubmit} className="space-y-5" noValidate>
+        <TextField
+          id="forgot-password-email"
+          label="E-posta"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <button
+          type="submit"
+          disabled={isPending}
+          aria-busy={isPending}
+          className={cn(buttonPrimary, 'w-full')}
+        >
+          {isPending ? 'Gönderiliyor' : 'Bağlantı gönder'}
+        </button>
+      </form>
+      <Link href="/login" className={cn(buttonQuiet, 'mt-3 w-full')}>
+        Girişe dön
+      </Link>
+    </AuthFrame>
   )
 }
