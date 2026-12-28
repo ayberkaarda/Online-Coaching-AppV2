@@ -140,13 +140,44 @@ describe('week plan', () => {
     expect(hasDrafts()).toBe(false)
   })
 
-  it('a failed save keeps the edits', async () => {
-    const { Wrapper, queryClient } = createHookWrapper(setup())
+  /** Presses save and lets the server say what the plan is now. */
+  async function saveWhile(serverPlan: Record<string, string>, run: () => Promise<unknown>) {
+    const server = setup()
+    const { Wrapper, queryClient } = createHookWrapper(server)
     cachePlan(queryClient, 'c1', SAVED)
     const { result } = renderHook(() => usePlanDraft('c1'), { wrapper: Wrapper })
+    await settle()
     act(() => result.current.setDay('Salı', 'Row - 3x10'))
+    const saving = result.current.save(run)
+    await settle()
+    const rows = Object.entries(serverPlan).map(([day, raw_line]) => ({
+      day,
+      raw_line,
+      position: 0,
+    }))
+    server.answers.at(-1)?.({ data: { id: 'p', workout_plan_exercises: rows }, error: null })
+    const isSaved = await act(() => saving)
+    return { result, isSaved }
+  }
+
+  it('does not write over a plan that somebody else saved in the meantime', async () => {
+    const run = vi.fn()
+    const { result, isSaved } = await saveWhile({ Pazartesi: 'Squat - 3x5' }, run)
+    expect(isSaved).toBe(false)
+    expect(run).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(result.current.plan).toEqual({
+        ...SAVED,
+        Pazartesi: 'Squat - 3x5',
+        Salı: 'Row - 3x10',
+      })
+    )
+  })
+
+  it('a failed save keeps the edits', async () => {
     const run = vi.fn().mockRejectedValue(new Error('offline'))
-    expect(await result.current.save(run)).toBe(false)
+    const { result, isSaved } = await saveWhile({ Pazartesi: 'Squat - 4x8' }, run)
+    expect(isSaved).toBe(false)
     expect(run).toHaveBeenCalledWith({ ...SAVED, Salı: 'Row - 3x10' })
     expect(result.current.isDirty).toBe(true)
   })
