@@ -1,23 +1,11 @@
 // Helpers around the seven-day nutrition plan text that both roles edit.
 
-import { DAY_NAMES, type DayName, type FoodItem, type NutritionPlan } from '@repo/types'
+import { DAY_NAMES, type FoodItem, type NutritionPlan } from '@repo/types'
 
 export function emptyNutritionPlan(): NutritionPlan {
   const plan = {} as NutritionPlan
   for (const day of DAY_NAMES) plan[day] = { items: '', total: 0 }
   return plan
-}
-
-/** A copy of the plan with one day replaced. */
-export function withNutritionDay(
-  plan: NutritionPlan,
-  day: DayName,
-  items: string,
-  total: number
-): NutritionPlan {
-  const next: NutritionPlan = { ...plan }
-  next[day] = { items, total }
-  return next
 }
 
 function caloriesOf(foods: readonly FoodItem[], foodName: string, grams: number): number {

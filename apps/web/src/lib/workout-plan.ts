@@ -1,19 +1,12 @@
 // Helpers around the seven-day workout plan text that both roles edit.
 
 import type { SessionExercise } from '@repo/api-client/hooks/useWorkoutSession'
-import { DAY_NAMES, parseWorkoutPlan, type DayName, type Json, type WorkoutPlan } from '@repo/types'
+import { DAY_NAMES, parseWorkoutPlan, type Json, type WorkoutPlan } from '@repo/types'
 
 export function emptyWorkoutPlan(): WorkoutPlan {
   const plan = {} as WorkoutPlan
   for (const day of DAY_NAMES) plan[day] = ''
   return plan
-}
-
-/** A copy of the plan with one day replaced. */
-export function withDay(plan: WorkoutPlan, day: DayName, value: string): WorkoutPlan {
-  const next: WorkoutPlan = { ...plan }
-  next[day] = value
-  return next
 }
 
 /** `program_approvals.workout_data` is stored as Json; reads it safely into a plan. */

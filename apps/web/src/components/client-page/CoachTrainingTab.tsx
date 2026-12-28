@@ -25,9 +25,9 @@ import { ChipFilter, SkeletonTable, buttonOutline, buttonPrimary } from '@/compo
 import { ExerciseLibrary } from '@/components/workout/ExerciseLibrary'
 import { ProgramGeneratorForm } from '@/components/workout/ProgramGeneratorForm'
 import { WeekPlanTable } from '@/components/workout/WeekPlanTable'
-import { usePlanDraft } from '@/components/workout/use-plan-draft'
+import { usePlanDraft, type PlanDraft } from '@/components/workout/use-plan-draft'
 import { capitalize, formatWhen } from '@/lib/format'
-import { useUnsavedWarning } from '@/lib/unsaved'
+import { useQueueSession } from '@/lib/coach/queue-session'
 import { getTodayName } from '@/lib/utils'
 import { jsonToWorkoutPlan } from '@/lib/workout-plan'
 
@@ -52,13 +52,17 @@ export function CoachTrainingTab({
 }: CoachTrainingTabProps): JSX.Element {
   const [today] = useState(() => getTodayName())
   const [alsoFor, setAlsoFor] = useState<string[]>([])
-  const draft = usePlanDraft(clientId)
+  const draft = usePlanDraft(clientId, { keep: true })
   const savePlan = useSaveWorkoutPlan()
   const { suggestions } = useProgressionSuggestions(clientId)
   const approvals = usePendingApprovals(clientId)
-  useUnsavedWarning('workout', draft.isDirty)
 
   const open: Section = SECTIONS.find((item) => item === section) ?? 'program'
+
+  async function save(): Promise<void> {
+    const clientIds = [clientId, ...alsoFor]
+    if (await draft.save((plan) => savePlan.mutateAsync({ clientIds, plan }))) setAlsoFor([])
+  }
 
   // A waiting draft sits above everything else, so nothing is shown until it is known.
   if (approvals.isLoading) return <SkeletonTable rows={7} cols={2} />
@@ -80,10 +84,9 @@ export function CoachTrainingTab({
       <ApprovalBanner
         clientId={clientId}
         approval={approvals.data?.[0]}
-        onShowDraft={(plan) => {
-          draft.replace(plan)
-          onSectionChange(null)
-        }}
+        draft={draft}
+        isTableOpen={open === 'program'}
+        onOpenTable={() => onSectionChange(null)}
       />
 
       <ChipFilter<Section>
@@ -126,14 +129,11 @@ export function CoachTrainingTab({
               />
               <SaveBar
                 label="Antrenman tablosunu güncelle"
+                isReady={draft.isReady}
                 isDirty={draft.isDirty}
                 isSaving={savePlan.isPending}
-                onSave={() =>
-                  savePlan.mutate(
-                    { clientIds: [clientId, ...alsoFor], plan: draft.plan },
-                    { onSuccess: () => setAlsoFor([]) }
-                  )
-                }
+                onSave={() => void save()}
+                onDiscard={draft.discard}
               />
             </div>
             <ExerciseLibrary initialDay={today} onAdd={draft.addExercise} />
@@ -156,44 +156,71 @@ export function CoachTrainingTab({
   )
 }
 
+/**
+ * A program that waits for approval. It can only be approved while it is open in the table
+ * below, so what gets published is exactly what the coach sees, changes included.
+ */
 function ApprovalBanner({
   clientId,
   approval,
-  onShowDraft,
+  draft,
+  isTableOpen,
+  onOpenTable,
 }: {
   clientId: string
   approval: ProgramApproval | undefined
-  onShowDraft: (plan: ReturnType<typeof jsonToWorkoutPlan>) => void
+  draft: PlanDraft
+  isTableOpen: boolean
+  onOpenTable: () => void
 }): JSX.Element | null {
   const approve = useApproveProgram()
+  const { answers } = useQueueSession()
   if (!approval) return null
-  const plan = jsonToWorkoutPlan(approval.workout_data)
+  const approvalId = approval.id
+  const isInTable = draft.source === approvalId
+  // Approved in the queue a moment ago and still in its undo window.
+  const isLeaving = answers.some(
+    (answer) => answer.key === `approval:${approvalId}` && answer.status !== 'failed'
+  )
+
+  function showDraft(): void {
+    if (!isInTable) {
+      const isFine =
+        !draft.isDirty ||
+        window.confirm('Tablodaki kaydedilmemiş değişikliklerin yerine bu taslak gelecek. Olur mu?')
+      if (!isFine || !approval) return
+      draft.replace(jsonToWorkoutPlan(approval.workout_data), approvalId)
+    }
+    onOpenTable()
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-control bg-surface-sunken p-4">
       <p className="min-w-0 flex-1 basis-64 text-base text-fg">
         <strong className="font-bold">Onay bekleyen program var.</strong>{' '}
-        {capitalize(formatWhen(approval.created_at))} gönderildi.
+        {isLeaving
+          ? 'Onayın birazdan gidiyor. Geri almak için Sıra’yı aç.'
+          : isInTable && isTableOpen
+            ? 'Taslak aşağıdaki tabloda. Onaylarsan tablo, değişikliklerinle birlikte danışana gider.'
+            : `${capitalize(formatWhen(approval.created_at))} gönderildi.`}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => onShowDraft(plan)} className={buttonOutline}>
-          Taslağı görüntüle
-        </button>
+      {isLeaving ? null : isInTable && isTableOpen ? (
         <button
           type="button"
-          disabled={approve.isPending}
+          disabled={approve.isPending || !draft.isReady}
           aria-busy={approve.isPending}
           onClick={() =>
-            approve.mutate(
-              { approvalId: approval.id, clientId, plan },
-              { onSuccess: () => onShowDraft(plan) }
-            )
+            void draft.save((plan) => approve.mutateAsync({ approvalId, clientId, plan }))
           }
           className={buttonPrimary}
         >
           Onayla ve programa işle
         </button>
-      </div>
+      ) : (
+        <button type="button" onClick={showDraft} className={buttonPrimary}>
+          Taslağı görüntüle
+        </button>
+      )}
     </div>
   )
 }

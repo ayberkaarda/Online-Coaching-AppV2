@@ -1,64 +1,77 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { toast } from 'sonner'
 
 import { useFoods, useNutritionPlan } from '@repo/api-client'
-import { DAY_NAMES, type DayName, type FoodItem, type NutritionPlan } from '@repo/types'
+import type { DayName, FoodItem, NutritionPlan } from '@repo/types'
 
-import { emptyNutritionPlan, sumPlanCalories, withNutritionDay } from '@/lib/nutrition-plan'
+import { useServerDraft } from '@/lib/drafts'
+import { emptyNutritionPlan, sumPlanCalories } from '@/lib/nutrition-plan'
 
 export interface DietDraft {
   plan: NutritionPlan
   foods: readonly FoodItem[]
+  /** The client's plan is known. Before that an empty table means nothing and must not be saved. */
+  isReady: boolean
   isDirty: boolean
   query: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }
   replace: (plan: NutritionPlan) => void
   setDay: (day: DayName, items: string) => void
   addFood: (day: DayName, entry: string) => void
+  discard: () => void
+  /** Sends the week on screen; the edits are dropped once it is saved. */
+  save: (run: (plan: NutritionPlan) => Promise<unknown>) => Promise<boolean>
 }
 
-/** The week's meals being edited, loaded once per client and never overwritten by a refetch. */
-export function useDietDraft(clientId: string | undefined): DietDraft {
+const isSameDay = (a: NutritionPlan[DayName], b: NutritionPlan[DayName]): boolean =>
+  a.items.trim() === b.items.trim()
+
+/** The week's meals being edited. Works like `usePlanDraft`. */
+export function useDietDraft(
+  clientId: string | undefined,
+  { keep = false }: { keep?: boolean } = {}
+): DietDraft {
   const foodsQuery = useFoods()
   const planQuery = useNutritionPlan(clientId)
   const foods = useMemo(() => foodsQuery.data ?? [], [foodsQuery.data])
-  const [plan, setPlan] = useState<NutritionPlan>(() => emptyNutritionPlan())
+  const draft = useServerDraft<NutritionPlan>({
+    key: `nutrition:${clientId ?? ''}`,
+    saved: clientId ? planQuery.data : undefined,
+    refetch: planQuery.refetch,
+    isSame: isSameDay,
+    keep,
+  })
 
-  // Same rule as `usePlanDraft`: the key changes when the client changes or the plan arrives.
-  const planKey = clientId ? `${clientId}:${planQuery.isFetched ? '1' : '0'}` : 'none'
-  const [loadedPlanKey, setLoadedPlanKey] = useState(planKey)
-  if (planKey !== loadedPlanKey) {
-    setLoadedPlanKey(planKey)
-    setPlan(
-      clientId && planQuery.isFetched
-        ? (planQuery.data ?? emptyNutritionPlan())
-        : emptyNutritionPlan()
-    )
+  function changeDay(day: DayName, edit: (items: string) => string): void {
+    const isChanged = draft.change((plan) => {
+      const items = edit(plan[day].items)
+      return { [day]: { items, total: sumPlanCalories(foods, items) } }
+    })
+    if (!isChanged) toast.error('Beslenme planı henüz yüklenmedi. Birazdan yeniden dene.')
   }
 
-  const saved = planQuery.data
-  const setDay = (day: DayName, items: string): void =>
-    setPlan((prev) => withNutritionDay(prev, day, items, sumPlanCalories(foods, items)))
-
   return {
-    plan,
+    plan: draft.value ?? emptyNutritionPlan(),
     foods,
-    isDirty:
-      planQuery.isFetched &&
-      DAY_NAMES.some((day) => plan[day].items.trim() !== (saved?.[day].items ?? '').trim()),
+    isReady: draft.value !== undefined,
+    isDirty: draft.isDirty,
     query: {
       isLoading: planQuery.isLoading || foodsQuery.isLoading,
-      isError: planQuery.isError,
+      // A plan that is on screen stays there when a later refresh fails.
+      isError: planQuery.isError && !planQuery.data,
       error: planQuery.error,
       refetch: planQuery.refetch,
     },
-    replace: setPlan,
-    setDay,
-    addFood: (day, entry) => {
-      const current = plan[day].items
-      // A day written with meal labels gets a new line; a one-line day keeps its commas.
-      const separator = current.includes('\n') ? '\n' : ', '
-      setDay(day, current ? `${current}${separator}${entry}` : entry)
-    },
+    replace: (plan) => draft.replace(plan),
+    setDay: (day, items) => changeDay(day, () => items),
+    addFood: (day, entry) =>
+      changeDay(day, (current) => {
+        // A day written with meal labels gets a new line; a one-line day keeps its commas.
+        const separator = current.includes('\n') ? '\n' : ', '
+        return current ? `${current}${separator}${entry}` : entry
+      }),
+    discard: draft.discard,
+    save: draft.save,
   }
 }

@@ -66,7 +66,7 @@ export default function NutritionTab({
       <button
         type="button"
         onClick={handleSave}
-        disabled={savePlan.isPending}
+        disabled={savePlan.isPending || !draft.isReady}
         aria-busy={savePlan.isPending}
         className="w-full rounded-control bg-success py-4 text-sm font-bold text-accent-fg transition-transform hover:bg-success/90 active:scale-[0.97] disabled:opacity-50"
       >

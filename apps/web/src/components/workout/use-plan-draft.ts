@@ -1,52 +1,71 @@
 'use client'
 
-import { useState } from 'react'
+import { toast } from 'sonner'
 
 import { useWorkoutPlan } from '@repo/api-client'
-import { DAY_NAMES, type DayName, type WorkoutPlan } from '@repo/types'
+import type { DayName, WorkoutPlan } from '@repo/types'
 
-import { emptyWorkoutPlan, withDay } from '@/lib/workout-plan'
+import { useServerDraft } from '@/lib/drafts'
+import { emptyWorkoutPlan } from '@/lib/workout-plan'
 
 export interface PlanDraft {
-  query: ReturnType<typeof useWorkoutPlan>
+  query: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }
   plan: WorkoutPlan
+  /** The client's plan is known. Before that an empty table means nothing and must not be saved. */
+  isReady: boolean
   /** The draft differs from what the client has now. */
   isDirty: boolean
-  replace: (plan: WorkoutPlan) => void
+  /** Id of the program that was opened in the editor, see `replace`. */
+  source: string | null
+  replace: (plan: WorkoutPlan, source?: string | null) => void
   setDay: (day: DayName, text: string) => void
   addExercise: (day: DayName, exerciseName: string) => void
+  discard: () => void
+  /** Sends the week on screen; the edits are dropped once it is saved. */
+  save: (run: (plan: WorkoutPlan) => Promise<unknown>) => Promise<boolean>
 }
 
-/** The week plan being edited, loaded once per client and never overwritten by a refetch. */
-export function usePlanDraft(clientId: string | undefined): PlanDraft {
-  const planQuery = useWorkoutPlan(clientId)
-  const [workoutData, setWorkoutData] = useState<WorkoutPlan>(() => emptyWorkoutPlan())
+const isSameDay = (a: string, b: string): boolean => a.trim() === b.trim()
 
-  // State is set during render when the key changes, not in an effect. The key holds the client
-  // and whether the plan has arrived; it stays the same on a background refetch, so typed text
-  // is never overwritten.
-  const planKey = clientId ? `${clientId}:${planQuery.isFetched ? '1' : '0'}` : 'none'
-  const [loadedPlanKey, setLoadedPlanKey] = useState(planKey)
-  if (planKey !== loadedPlanKey) {
-    setLoadedPlanKey(planKey)
-    setWorkoutData(
-      clientId && planQuery.isFetched ? (planQuery.data ?? emptyWorkoutPlan()) : emptyWorkoutPlan()
-    )
+/** The week plan being edited: what the client has now, with the days that were changed on top. */
+export function usePlanDraft(
+  clientId: string | undefined,
+  { keep = false }: { keep?: boolean } = {}
+): PlanDraft {
+  const query = useWorkoutPlan(clientId)
+  const draft = useServerDraft<WorkoutPlan>({
+    key: `workout:${clientId ?? ''}`,
+    saved: clientId ? query.data : undefined,
+    refetch: query.refetch,
+    isSame: isSameDay,
+    keep,
+  })
+
+  function change(patch: (plan: WorkoutPlan) => Partial<WorkoutPlan>): void {
+    if (!draft.change(patch)) toast.error('Program henüz yüklenmedi. Birazdan yeniden dene.')
   }
 
-  const saved = planQuery.data ?? emptyWorkoutPlan()
-
   return {
-    query: planQuery,
-    plan: workoutData,
-    isDirty:
-      planQuery.isFetched && DAY_NAMES.some((day) => workoutData[day].trim() !== saved[day].trim()),
-    replace: setWorkoutData,
-    setDay: (day, text) => setWorkoutData((prev) => withDay(prev, day, text)),
+    query: {
+      isLoading: query.isLoading,
+      // A plan that is on screen stays there when a later refresh fails.
+      isError: query.isError && !query.data,
+      error: query.error,
+      refetch: query.refetch,
+    },
+    plan: draft.value ?? emptyWorkoutPlan(),
+    isReady: draft.value !== undefined,
+    isDirty: draft.isDirty,
+    source: draft.source,
+    replace: draft.replace,
+    setDay: (day, text) => change(() => ({ [day]: text })),
     addExercise: (day, exerciseName) =>
-      setWorkoutData((prev) => {
+      change((plan) => {
         const line = `${exerciseName} - 3x10`
-        return withDay(prev, day, prev[day].trim() === '' ? line : `${prev[day]}\n${line}`)
+        const current = plan[day]
+        return { [day]: current.trim() === '' ? line : `${current}\n${line}` }
       }),
+    discard: draft.discard,
+    save: draft.save,
   }
 }

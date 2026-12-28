@@ -24,7 +24,6 @@ import { Skeleton, buttonOutline } from '@/components/ui'
 import { recordTabView } from '@/lib/activity/emit'
 import { parseTab, visibleTabs, type ClientTab } from '@/lib/coach/client-tabs'
 import { buildClientRows, nameOf } from '@/lib/coach/clients'
-import { confirmLeave } from '@/lib/unsaved'
 import { useUrlParams } from '@/lib/url-params'
 import { useImageExport } from '@/lib/use-image-export'
 import { useMediaQuery } from '@/lib/use-media-query'
@@ -46,12 +45,10 @@ export function ClientsScreen(): JSX.Element {
   const tab = parseTab(params.get('tab'), hasChatColumn)
 
   function selectClient(id: string): void {
-    if (id === clientId || !confirmLeave()) return
-    setParams({ client: id, section: null })
+    if (id !== clientId) setParams({ client: id, section: null })
   }
 
   function openTab(next: ClientTab, section: string | null = null): void {
-    if (next !== tab && !confirmLeave()) return
     setParams({ tab: next === 'overview' ? null : next, section })
   }
 
@@ -85,9 +82,7 @@ export function ClientsScreen(): JSX.Element {
               section={params.get('section')}
               onOpenTab={openTab}
               onSectionChange={(section) => setParams({ section }, 'replace')}
-              onBack={() => {
-                if (confirmLeave()) setParams({ client: null, tab: null, section: null })
-              }}
+              onBack={() => setParams({ client: null, tab: null, section: null })}
             />
           </div>
           {hasChatColumn ? (

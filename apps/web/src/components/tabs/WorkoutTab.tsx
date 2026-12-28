@@ -94,7 +94,7 @@ export default function WorkoutTab({
       <button
         type="button"
         onClick={sendToCoachForApproval}
-        disabled={isWaitingMyApproval || submitForApproval.isPending}
+        disabled={isWaitingMyApproval || submitForApproval.isPending || !draft.isReady}
         aria-busy={submitForApproval.isPending}
         className={`flex w-full items-center justify-center gap-2 rounded-control py-4 font-bold transition-all ${
           isWaitingMyApproval

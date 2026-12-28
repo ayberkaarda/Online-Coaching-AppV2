@@ -20,7 +20,6 @@ import { PlanExports } from '@/components/nutrition/PlanExports'
 import { QuickAddFood } from '@/components/nutrition/QuickAddFood'
 import { useDietDraft } from '@/components/nutrition/use-diet-draft'
 import { QueryState, SkeletonText } from '@/components/ui'
-import { useUnsavedWarning } from '@/lib/unsaved'
 
 export interface CoachNutritionTabProps {
   clientId: string
@@ -37,10 +36,14 @@ export function CoachNutritionTab({
   onDownloadImage,
 }: CoachNutritionTabProps): JSX.Element {
   const [alsoFor, setAlsoFor] = useState<string[]>([])
-  const draft = useDietDraft(clientId)
+  const draft = useDietDraft(clientId, { keep: true })
   const logsQuery = useNutritionLogs(clientId)
   const savePlan = useSaveNutritionPlan()
-  useUnsavedWarning('nutrition', draft.isDirty)
+
+  async function save(): Promise<void> {
+    const clientIds = [clientId, ...alsoFor]
+    if (await draft.save((plan) => savePlan.mutateAsync({ clientIds, plan }))) setAlsoFor([])
+  }
 
   return (
     <div className="space-y-10">
@@ -71,14 +74,11 @@ export function CoachNutritionTab({
         />
         <SaveBar
           label="Beslenme tablosunu kaydet"
+          isReady={draft.isReady}
           isDirty={draft.isDirty}
           isSaving={savePlan.isPending}
-          onSave={() =>
-            savePlan.mutate(
-              { clientIds: [clientId, ...alsoFor], plan: draft.plan },
-              { onSuccess: () => setAlsoFor([]) }
-            )
-          }
+          onSave={() => void save()}
+          onDiscard={draft.discard}
         />
         <details>
           <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-bold text-accent">

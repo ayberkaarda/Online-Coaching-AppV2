@@ -62,6 +62,7 @@ vi.mock('@repo/api-client', async (importOriginal) => {
   }
 })
 
+import { emptyNutritionPlan } from '@/lib/nutrition-plan'
 import { CoachNutritionTab } from '@/components/client-page/CoachNutritionTab'
 import NutritionTab from '@/components/tabs/NutritionTab'
 import {
@@ -457,6 +458,17 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
     mockNutritionHooks()
     const savePlan = mockMutation()
     const setTargets = mockMutation()
+    const refetch = vi.fn().mockResolvedValue({ isError: false })
+    vi.mocked(useNutritionPlan).mockReturnValue(
+      mockQuery({ data: emptyNutritionPlan(), refetch }) as unknown as ReturnType<
+        typeof useNutritionPlan
+      >
+    )
+    vi.mocked(useNutritionTargets).mockReturnValue(
+      mockQuery({ data: EMPTY_TARGETS_UI, refetch }) as unknown as ReturnType<
+        typeof useNutritionTargets
+      >
+    )
     vi.mocked(useSaveNutritionPlan).mockReturnValue(
       savePlan as unknown as ReturnType<typeof useSaveNutritionPlan>
     )
@@ -479,12 +491,11 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
     await user.click(screen.getByRole('button', { name: 'Hedefi kaydet' }))
     await user.click(screen.getByRole('button', { name: 'Beslenme tablosunu kaydet' }))
 
-    expect(setTargets.mutate).toHaveBeenCalledWith(
+    expect(setTargets.mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ clientId: 'client-1' })
     )
-    expect(savePlan.mutate).toHaveBeenCalledWith(
-      expect.objectContaining({ clientIds: ['client-1', 'client-2'] }),
-      expect.anything()
+    expect(savePlan.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ clientIds: ['client-1', 'client-2'] })
     )
   })
 })
