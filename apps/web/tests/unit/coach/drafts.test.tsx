@@ -174,6 +174,31 @@ describe('week plan', () => {
     )
   })
 
+  it('keeps what was typed while the save was running', async () => {
+    const server = setup()
+    const { Wrapper, queryClient } = createHookWrapper(server)
+    cachePlan(queryClient, 'c1', SAVED)
+    const { result } = renderHook(() => usePlanDraft('c1'), { wrapper: Wrapper })
+    await settle()
+    const reply = async (day: string, raw_line: string) => {
+      const rows = [{ day: 'Pazartesi', raw_line: 'Squat - 4x8', position: 0 }]
+      if (day) rows.push({ day, raw_line, position: 0 })
+      server.answers.at(-1)?.({ data: { id: 'p', workout_plan_exercises: rows }, error: null })
+      await settle()
+    }
+    act(() => result.current.setDay('Salı', 'Row - 3x10'))
+    const run = vi.fn().mockResolvedValue(undefined)
+    const saving = result.current.save(run)
+    await settle()
+    act(() => result.current.setDay('Cuma', 'Deadlift - 3x5'))
+    await reply('', '')
+    await reply('Salı', 'Row - 3x10')
+    expect(await act(() => saving)).toBe(true)
+    expect(run).toHaveBeenCalledWith({ ...SAVED, Salı: 'Row - 3x10' })
+    expect(result.current.plan.Cuma).toBe('Deadlift - 3x5')
+    expect(result.current.isDirty).toBe(true)
+  })
+
   it('a failed save keeps the edits', async () => {
     const run = vi.fn().mockRejectedValue(new Error('offline'))
     const { result, isSaved } = await saveWhile({ Pazartesi: 'Squat - 4x8' }, run)

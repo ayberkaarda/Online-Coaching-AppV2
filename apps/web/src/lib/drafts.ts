@@ -178,6 +178,8 @@ export function useServerDraft<T extends object>({
     save: async (run) => {
       if (!value || !saved || saving.has(key)) return false
       saving.add(key)
+      // The edits that go out now. Anything typed while this runs stays unsaved.
+      const sent = entries.get(key)?.patch
       try {
         // An opened value replaces every part on purpose, whatever is saved now.
         if (!entry?.opened) {
@@ -195,7 +197,6 @@ export function useServerDraft<T extends object>({
             return false
           }
         }
-        const sent = entries.get(key)?.patch
         try {
           await run(value)
         } catch {
