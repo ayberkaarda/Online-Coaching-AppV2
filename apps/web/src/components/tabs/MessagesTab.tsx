@@ -49,8 +49,11 @@ export default function MessagesTab({
   const messageListRef = useRef<HTMLDivElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  const { data: coachId } = useCoachId()
+  const coachIdQuery = useCoachId()
+  const coachId = coachIdQuery.data
   const chatPartnerId = userRole === 'coach' ? targetId : (coachId ?? undefined)
+  // Until the partner is known the list is not empty, it is unknown, and nothing can be sent.
+  const isFindingPartner = !chatPartnerId && (!currentUserId || coachIdQuery.isLoading)
   const clientId = resolveConversationClientId(currentUserId, chatPartnerId, coachId)
 
   const { data, isLoading, isError, error, refetch } = useMessages(currentUserId, chatPartnerId)
@@ -291,7 +294,7 @@ export default function MessagesTab({
         className="min-h-0 flex-1 overflow-y-auto px-4 pb-4"
       >
         <QueryState
-          isLoading={isLoading}
+          isLoading={isLoading || isFindingPartner}
           isError={isError}
           error={error}
           skeleton={<SkeletonText lines={4} className="pt-4" />}
@@ -367,7 +370,7 @@ export default function MessagesTab({
         />
         <button
           type="submit"
-          disabled={!newMessage.trim() || sendMessage.isPending}
+          disabled={!newMessage.trim() || sendMessage.isPending || isFindingPartner}
           className={buttonPrimary}
         >
           Gönder

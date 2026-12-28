@@ -400,6 +400,25 @@ describe('MessagesTab — mesaj gönderme', () => {
     expect(input).toHaveValue('')
   })
 
+  it('koç kimliği yüklenirken liste boş sanılmaz ve gönderilemez; yazılan metin durur', async () => {
+    const { sendMessage } = mockMessagesHooks({ coachId: { data: undefined, isLoading: true } })
+    const user = userEvent.setup()
+
+    renderTab({
+      targetId: CLIENT_ID,
+      currentUserId: CLIENT_ID,
+      userRole: 'client',
+      selectedClientIds: [],
+    })
+
+    expect(screen.queryByText(/Henüz mesaj yok/)).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Mesajınız'), 'Merhaba{Enter}')
+    expect(screen.getByRole('button', { name: 'Gönder' })).toBeDisabled()
+    expect(sendMessage.mutate).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Mesajınız')).toHaveValue('Merhaba')
+  })
+
   it('sohbet partneri belirlenemezse (koç kimliği bulunamadı) gönderim toast hatası verir, mutate ÇAĞRILMAZ', async () => {
     const { sendMessage } = mockMessagesHooks({ coachId: { data: null } })
     const user = userEvent.setup()
