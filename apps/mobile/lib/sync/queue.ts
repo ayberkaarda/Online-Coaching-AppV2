@@ -85,6 +85,8 @@ export function initQueue(): void {
     }
   }
   adoptOldItems()
+  // Older app versions kept sent items. They are only needed to find the owners above.
+  getSyncDb().execSync(`DELETE FROM sync_queue WHERE status = 'synced';`)
 }
 
 interface OldItem {
@@ -111,8 +113,8 @@ function idsOf(item: OldItem): { clientId: string | null; sessionId: string | nu
 
 /**
  * An older app version did not store whose items these are. The payload names the client, except
- * for "workout finished", which is matched through the other items of the same workout (sent
- * items stay in the table). An item that cannot be matched keeps no owner and is never sent:
+ * for "workout finished", which is matched through the other items of the same workout (older
+ * versions kept sent items). An item that cannot be matched keeps no owner and is never sent:
  * sending it under the wrong account would lose it.
  */
 function adoptOldItems(): void {
@@ -179,9 +181,9 @@ export function pendingItems(): QueueItem[] {
   )
 }
 
-/** Öğeyi kalıcı olarak "gitti" işaretler (bir daha çekilmez). */
+/** The server has the item, so the phone does not keep a copy of it. */
 export function markSynced(id: number): void {
-  getSyncDb().runSync(`UPDATE sync_queue SET status = 'synced' WHERE id = ?;`, id)
+  getSyncDb().runSync('DELETE FROM sync_queue WHERE id = ?;', id)
 }
 
 /**
