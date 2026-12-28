@@ -15,6 +15,7 @@ import {
   type MesocycleRow,
 } from '@repo/api-client'
 
+import { BlockWeeks, MAX_BLOCK_WEEKS } from '@/components/training/BlockWeeks'
 import { GOAL_LABELS } from '@/components/training/labels'
 import {
   QueryState,
@@ -27,8 +28,6 @@ import {
   fieldLabel,
 } from '@/components/ui'
 import { cn } from '@/lib/utils'
-
-const MAX_WEEKS = 52
 
 export function MesocycleEditor({ clientId }: { clientId: string }): JSX.Element {
   const blocksQuery = useMesocycles(clientId)
@@ -114,7 +113,7 @@ function BlockRow({ block, onEdit }: { block: MesocycleRow; onEdit: () => void }
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <div className="min-w-0 flex-1 basis-64 space-y-2">
         <p className="text-base font-bold [overflow-wrap:anywhere] text-fg">{block.name}</p>
-        <Weeks weeks={block.weeks} deloadWeek={block.deload_week} />
+        <BlockWeeks weeks={block.weeks} deloadWeek={block.deload_week} />
         <p className="text-sm text-fg-muted">
           {block.weeks} hafta{block.deload_week ? `, ${block.deload_week}. hafta hafif` : ''}.{' '}
           {GOAL_LABELS[block.goal]}.
@@ -159,23 +158,6 @@ function BlockRow({ block, onEdit }: { block: MesocycleRow; onEdit: () => void }
   )
 }
 
-/** One mark per week; the light week is an outline. The text beside it says the same. */
-function Weeks({ weeks, deloadWeek }: { weeks: number; deloadWeek: number | null }): JSX.Element {
-  return (
-    <div aria-hidden="true" className="flex max-w-md gap-1">
-      {Array.from({ length: Math.min(weeks, MAX_WEEKS) }, (_, index) => (
-        <span
-          key={index}
-          className={cn(
-            'h-2 max-w-8 min-w-0 flex-1 rounded-sm border border-accent',
-            index + 1 !== deloadWeek && 'bg-accent'
-          )}
-        />
-      ))}
-    </div>
-  )
-}
-
 function BlockForm({
   block,
   planId,
@@ -200,8 +182,8 @@ function BlockForm({
     const weekCount = Number(weeks)
     const deload = deloadWeek.trim() === '' ? null : Number(deloadWeek)
     if (name.trim() === '') return setProblem('Bloğa bir ad ver.')
-    if (!Number.isInteger(weekCount) || weekCount < 1 || weekCount > MAX_WEEKS) {
-      return setProblem(`Süre 1 ile ${MAX_WEEKS} hafta arasında olmalı.`)
+    if (!Number.isInteger(weekCount) || weekCount < 1 || weekCount > MAX_BLOCK_WEEKS) {
+      return setProblem(`Süre 1 ile ${MAX_BLOCK_WEEKS} hafta arasında olmalı.`)
     }
     if (deload !== null && (!Number.isInteger(deload) || deload < 1 || deload > weekCount)) {
       return setProblem('Hafif hafta bloğun içinde olmalı.')
