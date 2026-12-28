@@ -1,4 +1,4 @@
-// Hareket token'ları — "Ritim, gösteri değil" (brand-proposal §6). Web ile aynı süre/eğri
+// Hareket token'ları — "Ritim, gösteri değil" (ADR-0030). Web ile aynı süre/eğri
 // değerleri; sıçrama/bounce/elastic YOK, döngüsel animasyon YOK (tek istisna skeleton nabzı).
 // TÜM mobil animasyonlar ve haptikler bu dosyadan beslenir — bileşende ham ms/bezier yazılmaz.
 
