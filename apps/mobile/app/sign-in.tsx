@@ -6,7 +6,7 @@ import { View } from 'react-native'
 import { Body, Button, Card, Heading, Input, SarmalMark, Screen } from '../components/ui'
 import { useTheme } from '../lib/theme'
 
-// GERÇEK giriş ekranı (B-052 dilim 1). "Kor & Kemik" kimliği: sarmal sembolü + küçük harfli logotype —
+// GERÇEK giriş ekranı (B-052 dilim 1). Marka kimliği (ADR-0033): sarmal sembolü + küçük harfli logotype —
 // marka başlığı + tanımlı kart + ikonlu girişler.
 //
 // NEDEN `useSignIn` (paket hook'u) DEĞİL, doğrudan `supabase.auth.signInWithPassword`:
@@ -55,18 +55,19 @@ export default function SignInScreen() {
 
   return (
     <Screen center scroll={false} edgeTop contentStyle={{ gap: 24 }}>
-      {/* Marka başlığı — sarmal sembolü + küçük harfli logotype (brand-proposal §2).
-          Sembol logotype'ın solunda, aradaki boşluk sembol genişliğinin %35'i. */}
+      {/* Marka başlığı — sarmal sembolü + küçük harfli logotype (ADR-0033).
+          Same proportions as the web `SarmalLogo`: mark as tall as the font size. */}
       <View style={{ alignItems: 'center', gap: 12 }}>
         <View
           accessible
           accessibilityRole="header"
           accessibilityLabel="Sarmal"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 17 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
         >
-          <SarmalMark size={48} />
+          <SarmalMark size={39} />
           <Heading
             variant="displayXl"
+            color="accent"
             style={{ letterSpacing: -0.78, fontFamily: theme.fontFamily.displayBold }}
           >
             sarmal

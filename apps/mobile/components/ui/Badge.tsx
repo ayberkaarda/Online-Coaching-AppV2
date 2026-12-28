@@ -1,5 +1,5 @@
 // Rozet — küçük durum etiketi (seri, tarih, uyarı). Ton token'dan gelir; metin tam renk,
-// zemin sunken yüzey. Köşe `radius.sm` (6, brand-proposal §5). Durum rengi tek sinyal
+// zemin sunken yüzey. Köşe `radius.sm`. Durum rengi tek sinyal
 // değildir: etiket metni her zaman anlamı taşır.
 
 import { View, type ViewStyle } from 'react-native'

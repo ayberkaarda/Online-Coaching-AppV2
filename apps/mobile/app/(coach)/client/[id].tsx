@@ -54,16 +54,16 @@ function SegmentButton({
         gap: 6,
         minHeight: 40,
         borderRadius: theme.radius.control,
-        backgroundColor: active ? theme.colors.accent : 'transparent',
+        backgroundColor: active ? theme.colors.brandSurface : 'transparent',
         opacity: pressed ? 0.8 : 1,
       })}
     >
       <Icon
         name={segment.icon}
         size={16}
-        color={active ? theme.colors.accentContrast : theme.colors.textSecondary}
+        color={active ? theme.colors.brandContrast : theme.colors.textSecondary}
       />
-      <Body variant="label" color={active ? 'accentContrast' : 'textSecondary'}>
+      <Body variant="label" color={active ? 'brandContrast' : 'textSecondary'}>
         {segment.label}
       </Body>
       {badge && badge > 0 ? (
@@ -73,12 +73,12 @@ function SegmentButton({
             height: 18,
             paddingHorizontal: 5,
             borderRadius: 9,
-            backgroundColor: active ? theme.colors.accentContrast : theme.colors.warning,
+            backgroundColor: active ? theme.colors.brandContrast : theme.colors.warning,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Body variant="bodySm" color={active ? 'accent' : 'accentContrast'}>
+          <Body variant="bodySm" color={active ? 'brandSurface' : 'accentContrast'}>
             {badge}
           </Body>
         </View>

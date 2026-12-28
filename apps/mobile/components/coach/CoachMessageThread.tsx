@@ -79,7 +79,7 @@ function MessageBubble({
           borderBottomLeftRadius: isMe ? theme.radius.card : 4,
           paddingHorizontal: 14,
           paddingVertical: 10,
-          backgroundColor: isMe ? theme.colors.accent : theme.colors.surfaceRaised,
+          backgroundColor: isMe ? theme.colors.brandSurface : theme.colors.surfaceRaised,
           borderWidth: isMe ? 0 : 1,
           borderColor: theme.colors.border,
         }}
@@ -87,12 +87,12 @@ function MessageBubble({
         {message.attachment_path ? (
           <MessageAttachment path={message.attachment_path} theme={theme} />
         ) : null}
-        <Body variant="body" color={isMe ? 'accentContrast' : 'textPrimary'}>
+        <Body variant="body" color={isMe ? 'brandContrast' : 'textPrimary'}>
           {message.message}
         </Body>
         <Body
           variant="bodySm"
-          color={isMe ? 'accentContrast' : 'textSecondary'}
+          color={isMe ? 'brandContrast' : 'textSecondary'}
           style={{ alignSelf: 'flex-end', opacity: isMe ? 0.75 : 1 }}
         >
           {formatTime(message.created_at)}
@@ -190,12 +190,12 @@ export function CoachMessageThread({
               borderRadius: theme.radius.control,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: theme.colors.accent,
+              backgroundColor: theme.colors.brandSurface,
               opacity:
                 draft.trim().length === 0 || sendMessage.isPending ? 0.45 : pressed ? 0.85 : 1,
             })}
           >
-            <Icon name="send" size={20} color={theme.colors.accentContrast} />
+            <Icon name="send" size={20} color={theme.colors.brandContrast} />
           </Pressable>
         </View>
       </View>

@@ -125,7 +125,7 @@ export function SettingsSheet({ visible, onClose, userName }: SettingsSheetProps
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
-    // Gece (#121110) tabanlı sıcak karartma — saf siyah yok (brand-proposal §3).
-    backgroundColor: 'rgba(18,17,16,0.45)',
+    // Warm scrim from the dark ground, not pure black.
+    backgroundColor: 'rgba(22,22,21,0.45)',
   },
 })

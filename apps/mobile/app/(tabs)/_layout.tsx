@@ -5,7 +5,7 @@ import { fontFamily, useTheme } from '../../lib/theme'
 
 // Beş sekme. Etiketler web panelinin ürün diliyle birebir aynı
 // (bkz. apps/web/src/components/DashboardTabs.tsx): Panel · Antrenman · Beslenme ·
-// İlerleme · Sohbet. İkonlar Lucide (components/ui/Icon) — aktif tint accent (Kor),
+// İlerleme · Sohbet. İkonlar Lucide (components/ui/Icon) — aktif tint accent,
 // pasif textSecondary; ikisi de token'dan. Panel (index) kendi başlık satırını çizer
 // (karşılama + ayar dişlisi) — bu yüzden onun navigatör başlığı gizli.
 const ICONS = {

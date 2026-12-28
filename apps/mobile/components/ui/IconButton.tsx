@@ -1,5 +1,5 @@
 // İkon düğmesi — başlık/eylem ikonları (ayar dişlisi vb.). Dokunma hedefi ≥44px.
-// Renk token'dan; basılıyken hafif opaklık. İkonlar Lucide (brand-proposal §5, web ile aynı aile).
+// Renk token'dan; basılıyken hafif opaklık. İkonlar Lucide (web ile aynı aile).
 
 import { Pressable, type ViewStyle } from 'react-native'
 
