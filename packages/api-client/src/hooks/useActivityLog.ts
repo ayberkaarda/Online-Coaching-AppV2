@@ -58,6 +58,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
 
 import { useSupabaseClient } from '../context'
+import { fetchAllRows } from './useCatalog'
 import { wrapSupabaseError } from '../query/supabase-error'
 import type { Database, Tables } from '@repo/types'
 
@@ -167,12 +168,8 @@ export function useActivityConsentState(userId?: string): UseQueryResult<Activit
 export type ActivitySession = Tables<'activity_sessions'>
 export type ActivityEvent = Tables<'activity_events'>
 
-// Savunmacı üst sınırlar: `record_activity()` yorumuna göre normal hacim bunun
-// ÇOK altında kalır (180 günlük saklama + günde birkaç düzine olay). Sınırsız
-// bir sorgu, saklama garantisi bir gün bozulursa (ör. purge durursa) tek bir
-// istekte binlerce satırı tarayıcıya döker; bu tavan onu SINIRLAR.
-const ACTIVITY_SESSIONS_LIMIT = 500
-const ACTIVITY_EVENTS_LIMIT = 3000
+// The page promises everything that is recorded, so all pages are read. Old rows are deleted
+// after the retention time, and `fetchAllRows` has its own upper limit.
 
 export interface ActivityQueryOptions {
   /** `false` verilirse sorgu hiç ÇALIŞMAZ (ör. rıza `granted` değilken gereksiz ağ isteğini önlemek için). */
@@ -193,14 +190,17 @@ export function useActivitySessions(
     queryKey: activityQueryKeys.sessions(userId),
     enabled: Boolean(userId) && (options?.enabled ?? true),
     queryFn: async (): Promise<ActivitySession[]> => {
-      const { data, error } = await supabase
-        .from('activity_sessions')
-        .select('*')
-        .eq('user_id', userId ?? '')
-        .order('started_at', { ascending: false })
-        .limit(ACTIVITY_SESSIONS_LIMIT)
-      if (error) throw wrapSupabaseError(error, { table: 'activity_sessions', op: 'select' })
-      return data
+      return fetchAllRows<ActivitySession>(
+        (from, to) =>
+          supabase
+            .from('activity_sessions')
+            .select('*')
+            .eq('user_id', userId ?? '')
+            .order('started_at', { ascending: false })
+            .order('id')
+            .range(from, to),
+        { table: 'activity_sessions', op: 'select' }
+      )
     },
   })
 }
@@ -219,14 +219,17 @@ export function useActivityEvents(
     queryKey: activityQueryKeys.events(userId),
     enabled: Boolean(userId) && (options?.enabled ?? true),
     queryFn: async (): Promise<ActivityEvent[]> => {
-      const { data, error } = await supabase
-        .from('activity_events')
-        .select('*')
-        .eq('user_id', userId ?? '')
-        .order('occurred_at', { ascending: false })
-        .limit(ACTIVITY_EVENTS_LIMIT)
-      if (error) throw wrapSupabaseError(error, { table: 'activity_events', op: 'select' })
-      return data
+      return fetchAllRows<ActivityEvent>(
+        (from, to) =>
+          supabase
+            .from('activity_events')
+            .select('*')
+            .eq('user_id', userId ?? '')
+            .order('occurred_at', { ascending: false })
+            .order('id')
+            .range(from, to),
+        { table: 'activity_events', op: 'select' }
+      )
     },
   })
 }
