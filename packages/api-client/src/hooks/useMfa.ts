@@ -223,11 +223,13 @@ export function useMfaStatus(): UseQueryResult<MfaStatus, Error> {
  * # (varsayılan argüman `auth.uid()`).                                      #
  * ###########################################################################
  */
-export function useIsCoach(): UseQueryResult<boolean, Error> {
+export function useIsCoach(enabled = true): UseQueryResult<boolean, Error> {
   const supabase = useSupabaseClient()
 
   return useQuery({
     queryKey: mfaQueryKeys.isCoach(),
+    // Asking without a session would cache "no" for the user who signs in next.
+    enabled,
     staleTime: 5 * 60_000,
     retry: false,
     queryFn: async (): Promise<boolean> => {
