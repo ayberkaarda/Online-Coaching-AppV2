@@ -90,13 +90,6 @@ function buildAuthClient() {
   }
 }
 
-/** `resetPasswordForEmail` için kullanılan kimliksiz (anon) sahte istemci. */
-function buildAnonClient() {
-  return {
-    auth: { resetPasswordForEmail },
-  }
-}
-
 function setAuthUser(user: { id: string } | null): void {
   getUser.mockResolvedValue({
     data: { user },
@@ -138,18 +131,20 @@ describe('POST /api/coach/reset-client-password', () => {
     rpcAdmin.mockReset()
     rpcAdmin.mockResolvedValue({ data: 'a0000000-0000-4000-8000-000000000000', error: null })
 
-    vi.mocked(createServerSupabaseClient).mockImplementation(((token?: string) =>
-      token
-        ? buildAuthClient()
-        : buildAnonClient()) as unknown as typeof createServerSupabaseClient)
+    vi.mocked(createServerSupabaseClient).mockReturnValue(
+      buildAuthClient() as unknown as ReturnType<typeof createServerSupabaseClient>
+    )
 
     // Denetim yazımı için SERVICE ROLE istemcisi (`@supabase/supabase-js`'in `createClient`'ı,
     // route.ts tarafından DOĞRUDAN çağrılır — `@/lib/supabase/server` üzerinden DEĞİL).
     vi.mocked(getServerEnv).mockReturnValue({
       SUPABASE_SERVICE_ROLE_KEY: SERVICE_ROLE_KEY,
     } as unknown as ReturnType<typeof getServerEnv>)
+    // The reset e-mail leaves with the same key: with the captcha on, the auth server refuses it
+    // from any other client. Only this client has the method here, so a change back fails.
     vi.mocked(createClient).mockReturnValue({
       rpc: rpcAdmin,
+      auth: { resetPasswordForEmail },
     } as unknown as ReturnType<typeof createClient>)
 
     setAuthUser({ id: COACH_ID })
@@ -412,6 +407,23 @@ describe('/forgot-password — nötr mesaj (kullanıcı sayımı yok)', () => {
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent(NEUTRAL_MESSAGE_FRAGMENT)
     })
+  })
+
+  it('says so when the captcha is rejected, because no e-mail was sent', async () => {
+    const user = userEvent.setup()
+    const resetMock = vi.fn().mockResolvedValue({
+      data: null,
+      error: { message: 'captcha protection: request disallowed', code: 'captcha_failed' },
+    })
+    const supabaseClient = asSupabaseClient({ auth: { resetPasswordForEmail: resetMock } })
+
+    renderWithProviders(createElement(ForgotPasswordPage), { supabaseClient })
+
+    await user.type(screen.getByLabelText('E-posta'), 'biri@example.com')
+    await user.click(screen.getByRole('button', { name: 'Bağlantı gönder' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Güvenlik doğrulaması tamamlanamadı')
+    expect(screen.queryByText(new RegExp(NEUTRAL_MESSAGE_FRAGMENT))).not.toBeInTheDocument()
   })
 
   it('geçersiz e-posta biçiminde İSTEK HİÇ GÖNDERİLMEZ (istemci doğrulaması engelliyor)', async () => {
