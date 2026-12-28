@@ -2,6 +2,7 @@
 
 import { View } from 'react-native'
 
+import { formatNumber } from '../../lib/format'
 import { useTheme } from '../../lib/theme'
 import type { WeekDay } from '../../lib/today'
 import { Body } from '../ui'
@@ -20,7 +21,9 @@ export function WeekStrip({ week, streak }: WeekStripProps) {
   return (
     <View
       accessible
-      accessibilityLabel={streak > 0 ? `${summary}. Form serisi ${streak} gün` : summary}
+      accessibilityLabel={
+        streak > 0 ? `${summary}. Form serisi ${formatNumber(streak)} gün` : summary
+      }
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
@@ -32,7 +35,10 @@ export function WeekStrip({ week, streak }: WeekStripProps) {
       <View>
         <Body variant="bodySmStrong">{`Bu hafta ${count} gün`}</Body>
         {streak > 0 ? (
-          <Body variant="caption" color="textSecondary">{`Form serisi ${streak} gün`}</Body>
+          <Body
+            variant="caption"
+            color="textSecondary"
+          >{`Form serisi ${formatNumber(streak)} gün`}</Body>
         ) : null}
       </View>
       <View style={{ flexDirection: 'row', gap: 4 }}>

@@ -113,8 +113,8 @@ function RootNavigator() {
         {/* Client screens above the tabs. Declared here so a link cannot open them without a
             client session. */}
         <Stack.Screen name="workout-session" options={{ headerShown: false }} />
-        <Stack.Screen name="form-check" options={{ title: 'Form' }} />
-        <Stack.Screen name="periodization" options={{ title: 'Dönemler' }} />
+        <Stack.Screen name="form-check" options={{ headerShown: false }} />
+        <Stack.Screen name="periodization" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   )

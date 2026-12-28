@@ -49,7 +49,10 @@ export function WeightEntry({ clientId }: { clientId: string }) {
         suffix="kg"
         keyboardType="decimal-pad"
         value={weight}
-        onChangeText={setWeight}
+        onChangeText={(text) => {
+          setWeight(text)
+          setError(null)
+        }}
         onSubmitEditing={save}
         returnKeyType="done"
         editable={!upsert.isPending}
@@ -57,11 +60,13 @@ export function WeightEntry({ clientId }: { clientId: string }) {
         mono
       />
       <Button
+        // Once today's weight is in, changing it is the exception.
+        variant={existing?.weight_kg ? 'secondary' : 'primary'}
         title={existing?.weight_kg ? 'Kiloyu değiştir' : 'Kiloyu kaydet'}
         onPress={save}
         pending={upsert.isPending}
         // Without today's row a save could erase the other measurements of the day.
-        disabled={weight.trim().length === 0 || entries.isLoading}
+        disabled={weight.trim().length === 0 || !entries.data}
       />
     </View>
   )

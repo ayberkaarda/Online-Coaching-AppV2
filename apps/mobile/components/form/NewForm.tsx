@@ -154,7 +154,10 @@ export function NewForm({ clientId, onSent }: NewFormProps) {
         suffix="kg"
         keyboardType="decimal-pad"
         value={weight}
-        onChangeText={setWeight}
+        onChangeText={(text) => {
+          setWeight(text)
+          setWeightError(null)
+        }}
         editable={!submit.isPending}
         error={weightError}
         mono

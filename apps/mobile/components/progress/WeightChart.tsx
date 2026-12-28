@@ -31,15 +31,16 @@ export function WeightChart({ trend }: { trend: ProgressTrend }) {
   if (!first || !last) return null
 
   const scale = weightScale(points.map((point) => point.value))
-  const days = Math.max(1, trend.points.length - 1)
+  // Starts at the first measurement: an empty left half would only say "no data" twice.
+  const days = Math.max(1, last.day - first.day)
   const plot = Math.max(1, width - LEFT - RIGHT)
-  const x = (day: number) => LEFT + (day / days) * plot
+  const x = (day: number) => LEFT + ((day - first.day) / days) * plot
   const y = (value: number) =>
     TOP + ((scale.max - value) / (scale.max - scale.min)) * (HEIGHT - TOP - BOTTOM)
 
   const shown = points.find((point) => point.date === selected) ?? last
   const pick = (locationX: number) =>
-    setSelected(nearestPoint(points, ((locationX - LEFT) / plot) * days)?.date ?? null)
+    setSelected(nearestPoint(points, first.day + ((locationX - LEFT) / plot) * days)?.date ?? null)
 
   const summary =
     points.length === 1
@@ -115,8 +116,6 @@ export function WeightChart({ trend }: { trend: ProgressTrend }) {
                       cy={y(point.value)}
                       r={6}
                       fill={theme.colors.accent}
-                      stroke={theme.colors.bg}
-                      strokeWidth={2}
                     />
                   ) : points.length <= 45 ? (
                     <Circle
@@ -147,6 +146,24 @@ export function WeightChart({ trend }: { trend: ProgressTrend }) {
               ))}
             </View>
           ) : null}
+        </View>
+      ) : null}
+      {points.length > 1 ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            marginTop: -8,
+            marginRight: RIGHT - 6,
+          }}
+        >
+          {[first, last].map((point) => (
+            <Body key={point.date} variant="caption" color="textSecondary">
+              {shortDate(parseDay(point.date))}
+            </Body>
+          ))}
         </View>
       ) : null}
     </View>

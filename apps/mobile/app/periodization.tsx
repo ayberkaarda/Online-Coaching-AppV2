@@ -59,7 +59,7 @@ export default function PeriodizationScreen() {
   }, [plan.data])
 
   return (
-    <Screen onRefresh={onRefresh} refreshing={refreshing} contentStyle={{ gap: 32 }}>
+    <Screen back onRefresh={onRefresh} refreshing={refreshing}>
       <View style={{ gap: 12 }}>
         <Heading variant="displayLg">Dönemler</Heading>
         {blocks.isLoading ? (

@@ -2,7 +2,7 @@
 // accessible name, so a field is never announced by its placeholder.
 
 import { useState } from 'react'
-import { TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
+import { Platform, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
 
 import { fontFamily, useTheme } from '../../lib/theme'
 import { Icon, type IconName } from './Icon'
@@ -77,11 +77,14 @@ export function Input({
               paddingVertical: 12,
               fontFamily: mono ? fontFamily.mono : fontFamily.bodyRegular,
               // The field draws its own focus ring.
+              outlineStyle: 'solid',
               outlineWidth: 0,
               fontSize: 17,
             },
             style,
           ]}
+          // Browsers give a textarea two rows; the phones start with one and grow.
+          numberOfLines={Platform.OS === 'web' && rest.multiline ? 1 : undefined}
           {...rest}
           onFocus={(e) => {
             setFocused(true)

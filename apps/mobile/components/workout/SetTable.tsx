@@ -199,6 +199,8 @@ export function SetTable({ rowHeight, ...props }: SetTableProps) {
                     styles.cell,
                     {
                       width: `${COLUMNS[index] ?? 0}%`,
+                      // "387,5 × 100" has to fit its column on a small phone; it is never cut.
+                      fontSize: text.length > 9 ? 14 : theme.typography.monoMd.fontSize,
                       fontFamily: active
                         ? theme.fontFamily.bodySemibold
                         : theme.fontFamily.bodyRegular,

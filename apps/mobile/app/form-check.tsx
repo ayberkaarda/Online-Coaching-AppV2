@@ -30,7 +30,7 @@ export default function FormCheckScreen() {
   if (!userId) return null
 
   return (
-    <Screen onRefresh={onRefresh} refreshing={refreshing} contentStyle={{ gap: 32 }}>
+    <Screen back onRefresh={onRefresh} refreshing={refreshing}>
       {sent ? (
         <View style={{ gap: 16 }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>

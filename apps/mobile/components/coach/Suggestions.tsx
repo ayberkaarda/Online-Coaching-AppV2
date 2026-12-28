@@ -44,9 +44,9 @@ export function Suggestions({ clientId }: { clientId: string }) {
           >
             <View style={{ gap: 2 }}>
               <Body variant="bodyStrong">{suggestion.exerciseName}</Body>
-              <Body>{`${formatNumber(suggestion.fromWeightKg)} kg yerine ${to} kg`}</Body>
+              <Body>{`${formatNumber(suggestion.fromWeightKg)} kg yerine ${to} kg (${suggestion.days.join(', ')})`}</Body>
               <Body variant="bodySm" color="textSecondary">
-                {`${REASON[suggestion.reason]} ${suggestion.days.join(', ')}.`}
+                {REASON[suggestion.reason]}
               </Body>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

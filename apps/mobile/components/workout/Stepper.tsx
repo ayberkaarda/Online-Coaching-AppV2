@@ -122,6 +122,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     paddingHorizontal: 4,
     textAlign: 'center',
+    outlineStyle: 'solid',
     outlineWidth: 0,
   },
 })

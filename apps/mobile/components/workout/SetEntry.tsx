@@ -89,15 +89,15 @@ export function SetEntry({ values, onChange, compact }: SetEntryProps) {
           label={
             <PressableScale
               onPress={() => onChange((v) => ({ ...v, scale: other, effort: null }))}
-              hitSlop={{ top: 14, bottom: 4, left: 8, right: 8 }}
+              hitSlop={{ top: 16, bottom: 4, left: 8, right: 8 }}
               accessibilityRole="button"
               accessibilityLabel={`Zorluk ölçüsü ${scale.toUpperCase()}. ${other.toUpperCase()} ile gir`}
               style={{
                 flexDirection: 'row',
                 alignSelf: 'center',
                 alignItems: 'center',
-                minHeight: 26,
-                marginTop: -4,
+                height: 24,
+                paddingBottom: 6,
               }}
             >
               <Body variant="caption" maxFontSizeMultiplier={1.3}>

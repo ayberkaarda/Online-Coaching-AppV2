@@ -18,7 +18,9 @@ import { Button, Input, ListRow, Sheet } from '../ui'
 export function exerciseTarget(exercise: WorkoutExercise): string {
   if (exercise.sets === 0) return 'Plan dışı'
   const base = `${exercise.sets} set, ${exercise.reps} tekrar`
-  return exercise.weightKg === null ? base : `${base}, hedef ${formatNumber(exercise.weightKg)} kg`
+  return exercise.weightKg === null
+    ? base
+    : `${base}, hedef ${formatNumber(exercise.weightKg)}\u00a0kg`
 }
 
 export function FreeExerciseForm({ onAdded }: { onAdded?: () => void }) {

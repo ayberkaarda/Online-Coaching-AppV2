@@ -1,6 +1,7 @@
 // Screen shell: theme ground, 20 px gutters, safe areas, pull to refresh. `bleed` escapes the
 // gutters for a full-width block.
 
+import { useRouter } from 'expo-router'
 import type { ReactNode } from 'react'
 import {
   KeyboardAvoidingView,
@@ -15,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useTheme } from '../../lib/theme'
+import { IconButton } from './IconButton'
 
 export const GUTTER = 20
 export const bleed: ViewStyle = { marginHorizontal: -GUTTER, paddingHorizontal: GUTTER }
@@ -27,6 +29,8 @@ interface ScreenProps {
   contentStyle?: StyleProp<ViewStyle>
   /** Add the top safe area; for screens without a navigator header. */
   edgeTop?: boolean
+  /** Draw a back arrow above the content; for screens on top of the tabs. */
+  back?: boolean
   onRefresh?: () => void
   refreshing?: boolean
 }
@@ -37,15 +41,17 @@ export function Screen({
   center = false,
   contentStyle,
   edgeTop = false,
+  back = false,
   onRefresh,
   refreshing = false,
 }: ScreenProps) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
+  const router = useRouter()
 
   const padding: ViewStyle = {
     paddingHorizontal: GUTTER,
-    paddingTop: (edgeTop ? insets.top : 0) + theme.spacing.lg,
+    paddingTop: (edgeTop || back ? insets.top : 0) + (back ? 4 : theme.spacing.lg),
     paddingBottom: insets.bottom + theme.spacing.xxl,
     gap: theme.spacing.xxl,
   }
@@ -80,6 +86,18 @@ export function Screen({
           ) : undefined
         }
       >
+        {back ? (
+          <IconButton
+            name="arrow-left"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            accessibilityLabel="Geri"
+            style={{
+              marginLeft: -11,
+              marginBottom: 8 - theme.spacing.xxl,
+              alignSelf: 'flex-start',
+            }}
+          />
+        ) : null}
         {children}
       </ScrollView>
     </KeyboardAvoidingView>

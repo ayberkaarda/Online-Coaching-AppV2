@@ -8,6 +8,7 @@ import { WeekStrip } from '../../components/today/WeekStrip'
 import { WorkoutBlock } from '../../components/today/WorkoutBlock'
 import {
   ErrorState,
+  GUTTER,
   IconButton,
   ListRow,
   ProgressBar,
@@ -48,6 +49,8 @@ export default function TodayScreen() {
 
   const { active, exercises, finishedSets, notes, hasPlan } = today.workout
   const showBlock = active !== null || (exercises.length > 0 && finishedSets === null)
+  // "Nothing to do" is only true when everything was loaded.
+  const titleKnown = !today.loading && !(today.failed && today.openCount === 0)
   const hasAnything = today.tasks.length > 0 || finishedSets !== null
 
   function openWorkout() {
@@ -64,7 +67,7 @@ export default function TodayScreen() {
     >
       <ScreenTitle
         overline={longDate(new Date())}
-        title={today.loading ? 'Bugün' : todayTitle(today.openCount, hasAnything)}
+        title={titleKnown ? todayTitle(today.openCount, hasAnything) : 'Bugün'}
         action={
           <IconButton
             name="settings"
@@ -76,7 +79,9 @@ export default function TodayScreen() {
 
       {today.loading ? (
         <View style={{ gap: 12 }}>
-          <Skeleton height={240} />
+          <View style={{ marginHorizontal: -GUTTER }}>
+            <Skeleton height={284} />
+          </View>
           <SkeletonRows rows={3} label="Bugünün işleri yükleniyor" />
         </View>
       ) : (
@@ -86,7 +91,7 @@ export default function TodayScreen() {
           ) : null}
 
           <View>
-            {!showBlock && finishedSets === null ? (
+            {!showBlock && finishedSets === null && hasPlan !== null ? (
               <ListRow
                 icon="bed"
                 title={hasPlan ? 'Bugün antrenman yok' : 'Aktif planın yok'}
@@ -130,9 +135,12 @@ export default function TodayScreen() {
             ) : null}
           </View>
 
-          <View style={{ marginTop: 'auto' }}>
-            <WeekStrip week={today.week} streak={today.streak} />
-          </View>
+          {/* An incomplete week would show days as empty that are not. */}
+          {today.failed ? null : (
+            <View style={{ marginTop: 'auto' }}>
+              <WeekStrip week={today.week} streak={today.streak} />
+            </View>
+          )}
         </>
       )}
 

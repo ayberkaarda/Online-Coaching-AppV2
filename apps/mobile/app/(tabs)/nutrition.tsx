@@ -28,10 +28,10 @@ import { useRefresh } from '../../lib/useRefresh'
 
 function macroLine(log: NutritionLog): string {
   const parts = [
-    log.kcal === null ? null : `${formatNumber(log.kcal, 0)} kcal`,
-    log.protein_g === null ? null : `${formatNumber(log.protein_g, 0)} g protein`,
-    log.carb_g === null ? null : `${formatNumber(log.carb_g, 0)} g karbonhidrat`,
-    log.fat_g === null ? null : `${formatNumber(log.fat_g, 0)} g yağ`,
+    log.kcal === null ? null : `${formatNumber(log.kcal, 0)}\u00a0kcal`,
+    log.protein_g === null ? null : `${formatNumber(log.protein_g, 0)}\u00a0g\u00a0protein`,
+    log.carb_g === null ? null : `${formatNumber(log.carb_g, 0)}\u00a0g\u00a0karbonhidrat`,
+    log.fat_g === null ? null : `${formatNumber(log.fat_g, 0)}\u00a0g\u00a0yağ`,
   ].filter((part) => part !== null)
   return parts.length > 0 ? parts.join(', ') : 'Değer girilmedi'
 }

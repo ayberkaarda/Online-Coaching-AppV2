@@ -26,16 +26,22 @@ const SECTIONS: readonly ClientSection[] = ['summary', 'message', 'form', 'appro
 // One client: summary, chat, forms and a program that waits for approval. Opened from the
 // queue it starts at the part that answers the work.
 export default function ClientScreen() {
+  const params = useLocalSearchParams<{ id: string; section?: string }>()
+  // Another client or another piece of work starts clean, also when the route is reused.
+  return (
+    <Client key={`${params.id}:${params.section}`} clientId={params.id} start={params.section} />
+  )
+}
+
+function Client({ clientId, start }: { clientId: string; start?: string }) {
   const theme = useTheme()
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const params = useLocalSearchParams<{ id: string; section?: string }>()
-  const clientId = params.id
   const userId = useCurrentUserId()
   const profile = useProfile(clientId)
   const queue = useCoachQueue()
   const [section, setSection] = useState<ClientSection>(
-    SECTIONS.find((item) => item === params.section) ?? 'summary'
+    SECTIONS.find((item) => item === start) ?? 'summary'
   )
   const [drafts, setDrafts] = useState<Record<string, string>>({})
 

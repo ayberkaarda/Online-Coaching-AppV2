@@ -38,7 +38,8 @@ export interface Today {
     exercises: SessionExercise[]
     /** Lines the coach wrote as free text for today, e.g. "Dinlenme". */
     notes: string[]
-    hasPlan: boolean
+    /** `null` when the plan could not be loaded: then nothing is said about it. */
+    hasPlan: boolean | null
   }
 }
 
@@ -106,7 +107,7 @@ export function useToday(userId: string | undefined): Today {
 
   return {
     loading: queries.some((query) => query.isLoading),
-    failed: queries.some((query) => query.isError),
+    failed: queries.some((query) => query.isError && query.data === undefined),
     retry: () => {
       for (const query of queries) if (query.isError) void query.refetch()
     },
@@ -119,7 +120,7 @@ export function useToday(userId: string | undefined): Today {
       finishedSets,
       exercises,
       notes,
-      hasPlan: (plan.data?.length ?? 0) > 0,
+      hasPlan: plan.data ? plan.data.length > 0 : null,
     },
   }
 }

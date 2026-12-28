@@ -29,7 +29,7 @@ export function Badge({ label, tone = 'neutral', style }: BadgeProps) {
     <View
       style={[
         {
-          alignSelf: 'flex-start',
+          alignSelf: 'center',
           flexShrink: 0,
           backgroundColor: theme.colors.surfaceSunken,
           borderRadius: theme.radius.sm,

@@ -1,21 +1,11 @@
 // Shown when no workout is running: today's list with one start button, and the free workout.
 
 import type { SessionExercise } from '@repo/api-client'
-import { useRouter } from 'expo-router'
 import { View } from 'react-native'
 
 import { startWorkout } from '../../lib/workout/activeWorkout'
 import { toWorkoutExercise } from '../../lib/workout/session'
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  IconButton,
-  ListRow,
-  Screen,
-  ScreenTitle,
-  SkeletonRows,
-} from '../ui'
+import { Button, EmptyState, ErrorState, ListRow, Screen, ScreenTitle, SkeletonRows } from '../ui'
 import { exerciseTarget } from './ExerciseSheet'
 
 interface StartWorkoutProps {
@@ -26,15 +16,8 @@ interface StartWorkoutProps {
 }
 
 export function StartWorkout({ userId, exercises, loading, onRetry }: StartWorkoutProps) {
-  const router = useRouter()
   return (
-    <Screen edgeTop>
-      <IconButton
-        name="arrow-left"
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        accessibilityLabel="Geri"
-        style={{ marginLeft: -11, marginBottom: -12 }}
-      />
+    <Screen back>
       <ScreenTitle title="Antrenman" />
       {loading ? (
         <SkeletonRows rows={5} label="Bugünün programı yükleniyor" />

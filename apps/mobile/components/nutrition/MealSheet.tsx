@@ -77,7 +77,10 @@ export function MealSheet({ clientId, visible, onClose }: MealSheetProps) {
             suffix={unit}
             keyboardType="decimal-pad"
             value={macros[key]}
-            onChangeText={(value) => setMacros((current) => ({ ...current, [key]: value }))}
+            onChangeText={(value) => {
+              setMacros((current) => ({ ...current, [key]: value }))
+              setInvalid(null)
+            }}
             editable={!create.isPending}
             error={invalid === key ? 'Sayı yaz.' : null}
             mono

@@ -73,11 +73,7 @@ function Bubble({ message, mine }: { message: Message; mine: boolean }) {
       <Body color={mine ? 'brandContrast' : 'textPrimary'} selectable>
         {message.message}
       </Body>
-      <Body
-        variant="caption"
-        color={mine ? 'brandContrast' : 'textSecondary'}
-        style={{ alignSelf: 'flex-end' }}
-      >
+      <Body variant="caption" color={mine ? 'brandContrast' : 'textSecondary'}>
         {sending ? 'Gönderiliyor' : mine && message.read_at ? `${time}, okundu` : time}
       </Body>
     </View>
@@ -147,7 +143,9 @@ export function MessageThread({
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 12 }}
           keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={footer ? <View style={{ paddingTop: 12 }}>{footer}</View> : undefined}
+          ListHeaderComponent={
+            footer ? <View style={{ paddingTop: 12 }}>{footer}</View> : undefined
+          }
           renderItem={({ item, index }) => {
             const date = new Date(item.created_at)
             const older = newestFirst[index + 1]
