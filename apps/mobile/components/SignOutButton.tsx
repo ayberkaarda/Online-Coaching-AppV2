@@ -1,18 +1,11 @@
-// Çıkış düğmesi — paylaşılan `useSignOut` hook'unu (@repo/api-client) tüketir.
-// Ayar sheet'i içinde kullanılır (Panel gövdesinden çıkarıldı). Mantık AYNI.
-//
-// `useSignOut` `supabase.auth.signOut({ scope: 'local' })` çağırır (yalnız BU cihazdan
-// çıkar, diğer oturumları düşürmez — useSession.ts başlığı), önbelleği temizler ve
-// `onAuthStateChange` üzerinden oturum sorgusunu boşaltır. Oturum boşalınca
-// `app/_layout.tsx`'teki kapı otomatik olarak giriş ekranına döner — burada elle
-// yönlendirme yoktur.
+// Signs out on this device only. The gate in `app/_layout.tsx` returns to the sign-in screen
+// by itself once the session is gone.
 
-import { useSignOut } from '@repo/api-client'
-
+import { useSignOutWithPush } from '../lib/push/usePush'
 import { Button } from './ui'
 
 export function SignOutButton() {
-  const signOut = useSignOut()
+  const signOut = useSignOutWithPush()
   return (
     <Button
       title="Çıkış yap"

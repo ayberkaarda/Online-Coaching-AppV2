@@ -34,6 +34,15 @@
       "expo-font",
       "expo-sqlite",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Form fotoğrafını çekip koçuna gönderebilmen için kamera gerekir.",
+          "photosPermission": "Form fotoğrafını galerinden seçip koçuna gönderebilmen için fotoğraflar gerekir.",
+          "microphonePermission": false
+        }
+      ],
+      ["expo-notifications", { "defaultChannel": "default" }],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/icons/splash.png",

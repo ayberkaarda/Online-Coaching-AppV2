@@ -1,41 +1,43 @@
-// Button: `brandSurface` fill, control radius. Counterpart of the web primary button.
-// One filled button per screen; secondary actions use `secondary` or `ghost`.
-// Dokunma hedefi ≥44px (minHeight 48). Durumlar: pending (spinner), disabled (soluk), basılı
-// (scale 0.97 + Light haptik, `fast` süre — §6; azaltılmış harekette ölçek atlanır, haptik kalır).
+// Button. One filled button per screen; other actions use `secondary` or `ghost`. `onBrand`
+// is the inverse for a brand-coloured block. Long labels wrap, the height grows.
 
-import { ActivityIndicator, Pressable, StyleSheet, type ViewStyle } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { ActivityIndicator, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
 
-import { duration, easing, haptic, PRESS_SCALE } from '../../lib/motion'
 import { useTheme, type Colors } from '../../lib/theme'
-import { motionDuration, useReducedMotion } from '../../lib/useReducedMotion'
+import { Icon, type IconName } from './Icon'
+import { PressableScale } from './PressableScale'
 import { Body } from './Text'
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'onBrand'
 
 interface ButtonProps {
   title: string
   onPress: () => void
   variant?: Variant
+  /** `lg` (56) is for the main action of a screen. */
+  size?: 'md' | 'lg'
+  icon?: IconName
   disabled?: boolean
   pending?: boolean
-  style?: ViewStyle
+  style?: StyleProp<ViewStyle>
   accessibilityLabel?: string
 }
 
-function surfaceFor(
+function skinFor(
   variant: Variant,
   colors: Colors
 ): { bg: string; border: string; fg: keyof Colors } {
   switch (variant) {
     case 'primary':
       return { bg: colors.brandSurface, border: colors.brandSurface, fg: 'brandContrast' }
+    case 'onBrand':
+      return { bg: colors.brandContrast, border: colors.brandContrast, fg: 'brandSurface' }
     case 'danger':
       return { bg: colors.danger, border: colors.danger, fg: 'accentContrast' }
     case 'secondary':
       return { bg: colors.surface, border: colors.borderControl, fg: 'textPrimary' }
     case 'ghost':
-      return { bg: 'transparent', border: 'transparent', fg: 'accent' }
+      return { bg: 'transparent', border: 'transparent', fg: 'textPrimary' }
   }
 }
 
@@ -43,6 +45,8 @@ export function Button({
   title,
   onPress,
   variant = 'primary',
+  size = 'md',
+  icon,
   disabled = false,
   pending = false,
   style,
@@ -50,55 +54,44 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme()
   const isDisabled = disabled || pending
-  const skin = surfaceFor(variant, theme.colors)
-  const reducedMotion = useReducedMotion()
-
-  // 0 = dinlenme, 1 = basılı. Ölçek 1 → PRESS_SCALE, opaklık 1 → 0.85 (hafif) buradan türer.
-  const pressProgress = useSharedValue(0)
-
-  const pressedStyle = useAnimatedStyle(() => ({
-    transform: reducedMotion ? [] : [{ scale: 1 - pressProgress.value * (1 - PRESS_SCALE) }],
-    opacity: 1 - pressProgress.value * 0.15,
-  }))
-
-  const setPressed = (pressed: boolean) => {
-    const d = motionDuration(duration.fast, reducedMotion)
-    pressProgress.value = withTiming(pressed ? 1 : 0, { duration: d, easing: easing.standard })
-  }
+  const skin = skinFor(variant, theme.colors)
 
   return (
-    <Pressable
+    <PressableScale
+      withHaptic
       onPress={onPress}
-      onPressIn={() => {
-        haptic.light()
-        setPressed(true)
-      }}
-      onPressOut={() => setPressed(false)}
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: isDisabled, busy: pending }}
       style={[
         styles.base,
+        size === 'lg' && styles.large,
+        variant === 'ghost' && styles.ghost,
         {
           backgroundColor: skin.bg,
           borderColor: skin.border,
           borderRadius: theme.radius.control,
         },
-        isDisabled && styles.disabled,
         style,
+        isDisabled && !pending && styles.disabled,
       ]}
     >
-      <Animated.View style={[styles.inner, pressedStyle]}>
-        {pending ? (
-          <ActivityIndicator color={theme.colors[skin.fg]} size="small" />
-        ) : (
-          <Body variant="bodyMedium" color={skin.fg}>
+      {pending ? (
+        <ActivityIndicator color={theme.colors[skin.fg]} size="small" />
+      ) : (
+        <>
+          {icon ? <Icon name={icon} size={20} color={theme.colors[skin.fg]} /> : null}
+          <Body
+            variant={size === 'lg' ? 'action' : 'bodyStrong'}
+            color={skin.fg}
+            style={styles.label}
+          >
             {title}
           </Body>
-        )}
-      </Animated.View>
-    </Pressable>
+        </>
+      )}
+    </PressableScale>
   )
 }
 
@@ -106,10 +99,15 @@ const styles = StyleSheet.create({
   base: {
     minHeight: 48,
     borderWidth: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    gap: 8,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  inner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  large: { minHeight: 56 },
+  ghost: { minHeight: 44, paddingHorizontal: 0 },
+  label: { textAlign: 'center', flexShrink: 1 },
   disabled: { opacity: 0.45 },
 })

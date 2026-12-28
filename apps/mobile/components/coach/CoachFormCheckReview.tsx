@@ -1,151 +1,134 @@
-import { usePendingFormChecks, useReviewFormCheck } from '@repo/api-client'
-import type { FormCheckWithUrls } from '@repo/api-client'
-import { useState } from 'react'
-import { Image, View } from 'react-native'
+// Forms of one client: the waiting one next to the form before it, the answer, then the past.
 
-import { useTheme, type Theme } from '../../lib/theme'
+import { useFormChecks, useReviewFormCheck, type FormCheckWithUrls } from '@repo/api-client'
+import { useState } from 'react'
+import { View } from 'react-native'
+
+import { formatNumber, relativeDay, shortDate } from '../../lib/format'
+import { FormHistory, formWeightText } from '../form/FormHistory'
+import { PosePhoto } from '../form/PosePhoto'
 import {
-  Badge,
   Body,
   Button,
-  Card,
-  EmptyState,
+  ChipGroup,
   ErrorState,
+  Heading,
   Input,
-  LoadingState,
-  Mono,
   SectionHeader,
+  SkeletonRows,
+  type ChipOption,
 } from '../ui'
 
-// KOÇ FORM-CHECK İNCELEME (ADR-0028 yetenek 3) — bu danışanın BEKLEYEN form-check'leri.
-// `usePendingFormChecks()` TÜM danışanların bekleyenlerini döner; burada clientId'ye süzülür.
-// İnceleme: `useReviewFormCheck().mutate({ formCheckId, clientId, coachFeedback })` → status
-// 'reviewed' olur ve danışana sistem mesajı/bildirim HOOK İÇİNDE yayınlanır. Poz görselleri
-// imzalı URL (PRIVATE bucket) ile `Image` olarak gösterilir.
+type Pose = 'front' | 'back'
+const POSES: ChipOption<Pose>[] = [
+  { value: 'front', label: 'Ön' },
+  { value: 'back', label: 'Arka' },
+]
 
-function PoseImage({ url, label, theme }: { url: string | null; label: string; theme: Theme }) {
-  if (!url) return null
+const photoOf = (form: FormCheckWithUrls, pose: Pose): string | null =>
+  pose === 'front' ? form.frontPoseSignedUrl : form.backPoseSignedUrl
+const hasPose = (form: FormCheckWithUrls | undefined, pose: Pose): boolean =>
+  pose === 'front' ? Boolean(form?.front_pose_path) : Boolean(form?.back_pose_path)
+const caption = (form: FormCheckWithUrls): string =>
+  `${shortDate(new Date(form.created_at))}, ${formatNumber(form.current_weight, 1)} kg`
+
+interface PendingFormProps {
+  form: FormCheckWithUrls
+  before?: FormCheckWithUrls
+  draft: string
+  onDraft: (text: string) => void
+}
+
+function PendingForm({ form, before, draft, onDraft }: PendingFormProps) {
+  const review = useReviewFormCheck()
+  const [pose, setPose] = useState<Pose>('front')
+  const answer = draft.trim()
+
   return (
-    <View style={{ flex: 1, gap: 4 }}>
-      <Body variant="bodySm" color="textSecondary">
-        {label}
-      </Body>
-      <Image
-        source={{ uri: url }}
-        style={{
-          width: '100%',
-          height: 220,
-          borderRadius: theme.radius.card,
-          borderWidth: 1,
-          borderColor: theme.colors.border,
-        }}
-        resizeMode="cover"
-        accessibilityLabel={`${label} pozu`}
+    <View style={{ gap: 16 }}>
+      <View style={{ gap: 2 }}>
+        <Heading variant="displayMd">{`${relativeDay(new Date(form.created_at))} geldi`}</Heading>
+        <Body color="textSecondary">{formWeightText(form, before)}</Body>
+      </View>
+      {hasPose(form, 'back') ? (
+        <ChipGroup label="Poz" options={POSES} value={pose} onChange={setPose} />
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        {before && hasPose(before, pose) ? (
+          <PosePhoto
+            key={`${before.id}${pose}`}
+            url={photoOf(before, pose)}
+            label={caption(before)}
+          />
+        ) : null}
+        <PosePhoto key={`${form.id}${pose}`} url={photoOf(form, pose)} label={caption(form)} />
+        {before && hasPose(before, pose) ? null : <View style={{ flex: 1 }} />}
+      </View>
+      {form.notes ? <Body>{`“${form.notes}”`}</Body> : null}
+      <Input
+        label="Yanıtın"
+        placeholder="Ne iyi, neyi değiştirsin?"
+        value={draft}
+        onChangeText={onDraft}
+        multiline
+        style={{ minHeight: 104, textAlignVertical: 'top' }}
+        editable={!review.isPending}
+      />
+      <Button
+        title="Yanıtı gönder"
+        size="lg"
+        pending={review.isPending}
+        disabled={answer.length === 0}
+        onPress={() =>
+          review.mutate(
+            { formCheckId: form.id, clientId: form.client_id, coachFeedback: answer },
+            { onSuccess: () => onDraft('') }
+          )
+        }
       />
     </View>
   )
 }
 
-function shortDate(iso: string): string {
-  const d = new Date(iso)
-  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`
-}
-
-function FormCheckReviewCard({
-  formCheck,
-  clientId,
-  theme,
-}: {
-  formCheck: FormCheckWithUrls
+interface CoachFormCheckReviewProps {
   clientId: string
-  theme: Theme
-}) {
-  const review = useReviewFormCheck()
-  const [feedback, setFeedback] = useState('')
-
-  function handleSubmit() {
-    review.mutate(
-      { formCheckId: formCheck.id, clientId, coachFeedback: feedback.trim() },
-      { onSuccess: () => setFeedback('') }
-    )
-  }
-
-  return (
-    <Card variant="panel" style={{ gap: theme.spacing.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-          <Mono variant="monoMd">{formCheck.current_weight} kg</Mono>
-          <Badge label={shortDate(formCheck.created_at)} tone="neutral" />
-        </View>
-      </View>
-
-      {formCheck.notes ? (
-        <Body variant="bodySm" color="textSecondary">
-          Not: {formCheck.notes}
-        </Body>
-      ) : null}
-
-      <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-        <PoseImage url={formCheck.frontPoseSignedUrl} label="Ön" theme={theme} />
-        <PoseImage url={formCheck.backPoseSignedUrl} label="Arka" theme={theme} />
-      </View>
-
-      <Input
-        label="Geri bildirim"
-        value={feedback}
-        onChangeText={setFeedback}
-        placeholder="Danışana kısa geri bildirim…"
-        multiline
-        style={{ minHeight: 72, maxHeight: 160 }}
-        editable={!review.isPending}
-        accessibilityLabel="Form-check geri bildirimi"
-      />
-      <Button
-        title="Gönder"
-        onPress={handleSubmit}
-        pending={review.isPending}
-        disabled={feedback.trim().length === 0}
-      />
-    </Card>
-  )
+  /** Answers being written, by form id. They live above, so changing the section keeps them. */
+  drafts: Record<string, string>
+  onDraft: (formId: string, text: string) => void
 }
 
-export function CoachFormCheckReview({ clientId }: { clientId: string }) {
-  const theme = useTheme()
-  const pending = usePendingFormChecks()
-
-  if (pending.isLoading) {
-    return <LoadingState label="Form-check yükleniyor" />
+export function CoachFormCheckReview({ clientId, drafts, onDraft }: CoachFormCheckReviewProps) {
+  const query = useFormChecks(clientId)
+  if (query.isLoading) return <SkeletonRows rows={5} label="Formlar yükleniyor" />
+  if (query.isError) {
+    return <ErrorState message="Formlar yüklenemedi" onRetry={() => void query.refetch()} />
   }
 
-  if (pending.isError) {
-    return (
-      <ErrorState message="Form-check'ler yüklenemedi." onRetry={() => void pending.refetch()} />
-    )
-  }
+  const forms = query.data ?? []
+  const past = forms.filter((form) => form.status !== 'pending')
+  // Oldest first, like the queue.
+  const waiting = forms.filter((form) => form.status === 'pending').reverse()
 
-  const items = (pending.data ?? []).filter((fc) => fc.client_id === clientId)
-
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        title="Bekleyen form-check yok"
-        description="Bu danışanın incelenmeyi bekleyen bir form-check'i yok."
-      />
-    )
-  }
+  if (forms.length === 0) return <Body color="textSecondary">Henüz form göndermedi.</Body>
 
   return (
-    <View style={{ gap: theme.spacing.lg }}>
-      <SectionHeader icon="clipboard-list" title={`BEKLEYEN (${items.length})`} />
-      {items.map((formCheck) => (
-        <FormCheckReviewCard
-          key={formCheck.id}
-          formCheck={formCheck}
-          clientId={clientId}
-          theme={theme}
+    <View style={{ gap: 36 }}>
+      {waiting.length === 0 ? <Body color="textSecondary">Yanıt bekleyen form yok.</Body> : null}
+      {waiting.map((form) => (
+        <PendingForm
+          key={form.id}
+          form={form}
+          before={forms[forms.indexOf(form) + 1]}
+          draft={drafts[form.id] ?? ''}
+          onDraft={(text) => onDraft(form.id, text)}
         />
       ))}
+      {past.length > 0 ? (
+        <View style={{ gap: 16 }}>
+          <SectionHeader title="Geçmiş" />
+          <FormHistory forms={past} viewer="coach" />
+        </View>
+      ) : null}
     </View>
   )
 }

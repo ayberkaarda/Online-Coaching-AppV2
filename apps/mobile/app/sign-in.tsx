@@ -3,11 +3,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { View } from 'react-native'
 
-import { Body, Button, Card, Heading, Input, SarmalMark, Screen } from '../components/ui'
-import { useTheme } from '../lib/theme'
+import { Body, Button, Heading, Input, SarmalMark, Screen } from '../components/ui'
 
-// GERÇEK giriş ekranı (B-052 dilim 1). Marka kimliği (ADR-0033): sarmal sembolü + küçük harfli logotype —
-// marka başlığı + tanımlı kart + ikonlu girişler.
+// Sign-in screen (B-052, identity: ADR-0033).
 //
 // NEDEN `useSignIn` (paket hook'u) DEĞİL, doğrudan `supabase.auth.signInWithPassword`:
 // `useSignIn` girişi kendi SUNUCUMUZUN `/api/auth/sign-in` ucuna taşır (uygulama katmanı
@@ -20,7 +18,6 @@ import { useTheme } from '../lib/theme'
 // otomatik olarak doğru ekrana geçer — burada elle yönlendirme YOKTUR. Sunum değişti,
 // veri/oturum mantığı AYNI kaldı.
 export default function SignInScreen() {
-  const theme = useTheme()
   const supabase = useSupabaseClient()
   const queryClient = useQueryClient()
   const [email, setEmail] = useState('')
@@ -45,7 +42,7 @@ export default function SignInScreen() {
       // için tazelenir (oturum sorgusu `onAuthStateChange` ile zaten dolar).
       await queryClient.invalidateQueries()
     } catch {
-      setError('Giriş yapılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.')
+      setError('Giriş yapılamadı. Bağlantını kontrol et, sonra yeniden dene.')
     } finally {
       setSubmitting(false)
     }
@@ -54,63 +51,57 @@ export default function SignInScreen() {
   const canSubmit = email.trim().length > 0 && password.length > 0
 
   return (
-    <Screen center scroll={false} edgeTop contentStyle={{ gap: 24 }}>
-      {/* Marka başlığı — sarmal sembolü + küçük harfli logotype (ADR-0033).
-          Same proportions as the web `SarmalLogo`: mark as tall as the font size. */}
-      <View style={{ alignItems: 'center', gap: 12 }}>
-        <View
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel="Sarmal"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
-        >
-          <SarmalMark size={39} />
-          <Heading
-            variant="displayXl"
-            color="accent"
-            style={{ letterSpacing: -0.78, fontFamily: theme.fontFamily.displayBold }}
-          >
-            sarmal
-          </Heading>
-        </View>
-        <Body variant="bodyLg" color="textSecondary" style={{ textAlign: 'center' }}>
-          Danışan hesabınla giriş yap.
-        </Body>
+    <Screen center edgeTop contentStyle={{ gap: 28 }}>
+      {/* Mark and logotype, same proportions as the web logo. */}
+      <View
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel="Sarmal"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+      >
+        <SarmalMark size={40} />
+        <Heading variant="displayXl" color="accent">
+          sarmal
+        </Heading>
       </View>
 
-      <Card variant="panel" style={{ width: '100%', gap: 16 }}>
+      <View style={{ gap: 16 }}>
+        <Body color="textSecondary">Koçunun davet ettiği e-posta ile giriş yap.</Body>
         <Input
-          label="E-POSTA"
-          leftIcon="mail"
+          label="E-posta"
           placeholder="ornek@eposta.com"
           autoCapitalize="none"
           autoCorrect={false}
+          autoComplete="email"
           keyboardType="email-address"
-          textContentType="emailAddress"
+          textContentType="username"
+          returnKeyType="next"
           value={email}
           onChangeText={setEmail}
           editable={!submitting}
         />
         <Input
-          label="ŞİFRE"
-          leftIcon="lock"
-          placeholder="••••••••"
+          label="Şifre"
           secureTextEntry
+          autoComplete="current-password"
           textContentType="password"
+          returnKeyType="go"
           value={password}
           onChangeText={setPassword}
+          onSubmitEditing={() => {
+            if (canSubmit && !submitting) void handleSignIn()
+          }}
           editable={!submitting}
           error={error}
         />
         <Button
           title="Giriş yap"
-          onPress={handleSignIn}
+          size="lg"
+          onPress={() => void handleSignIn()}
           pending={submitting}
           disabled={!canSubmit}
-          style={{ marginTop: 4 }}
-          accessibilityLabel="Danışan hesabıyla giriş yap"
         />
-      </Card>
+      </View>
     </Screen>
   )
 }

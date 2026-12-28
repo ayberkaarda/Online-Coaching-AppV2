@@ -21,6 +21,8 @@ export interface SyncDb {
   runSync(source: string, ...params: Array<string | number | null>): void
   getAllSync<T>(source: string, ...params: Array<string | number | null>): T[]
   getFirstSync<T>(source: string, ...params: Array<string | number | null>): T | null
+  /** Everything written in `task` is kept, or nothing when it throws. */
+  withTransactionSync(task: () => void): void
 }
 
 /** Web/SSG bellek-içi shim — no-op yazma, boş okuma. Native'de override edilir. */
@@ -33,6 +35,9 @@ export function getSyncDb(): SyncDb {
     },
     getFirstSync<T>(): T | null {
       return null
+    },
+    withTransactionSync(task) {
+      task()
     },
   }
 }

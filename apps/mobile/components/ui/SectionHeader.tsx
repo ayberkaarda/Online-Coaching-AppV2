@@ -1,23 +1,31 @@
-// Bölüm başlığı — küçük satır-içi işlevsel Lucide ikon + büyük-harf etiket.
-// Halka değildir (tek anlam kuralı korunur; ikonlar dekoratif daire değil).
+// Section title in sentence case, with an optional short value or action on the right.
 
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 
-import { useTheme } from '../../lib/theme'
-import { Icon, type IconName } from './Icon'
-import { Label } from './Text'
+import { Heading } from './Text'
 
 interface SectionHeaderProps {
-  icon: IconName
   title: string
+  trailing?: ReactNode
 }
 
-export function SectionHeader({ icon, title }: SectionHeaderProps) {
-  const theme = useTheme()
+export function SectionHeader({ title, trailing }: SectionHeaderProps) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Icon name={icon} size={14} color={theme.colors.textSecondary} />
-      <Label>{title}</Label>
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        columnGap: 12,
+        rowGap: 4,
+      }}
+    >
+      <Heading variant="displayMd" style={{ flexShrink: 1 }}>
+        {title}
+      </Heading>
+      {trailing}
     </View>
   )
 }

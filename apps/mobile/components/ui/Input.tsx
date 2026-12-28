@@ -1,9 +1,8 @@
-// Metin girişi — surfaceSunken zemin + borderControl kenarlık (≥3:1),
-// odakta accent (focusRing) kenarlık. Etiket + hata metni erişilebilir biçimde bağlanır.
-// Opsiyonel sol Lucide ikon (mail/kilit vb.).
+// Text field: sunken ground, 3:1 border, focus ring in the accent. The label is also the
+// accessible name, so a field is never announced by its placeholder.
 
 import { useState } from 'react'
-import { TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
+import { Platform, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native'
 
 import { fontFamily, useTheme } from '../../lib/theme'
 import { Icon, type IconName } from './Icon'
@@ -12,10 +11,12 @@ import { Body, Label } from './Text'
 interface InputProps extends TextInputProps {
   label?: string
   error?: string | null
-  /** Sayısal veri girişi mono fontla gösterilir (kg vb.). */
+  /** Numbers use the tabular data style. */
   mono?: boolean
-  /** Sol tarafta gösterilecek işlevsel ikon. */
+  /** Functional icon on the left. */
   leftIcon?: IconName
+  /** Unit on the right, e.g. kg. */
+  suffix?: string
   containerStyle?: ViewStyle
 }
 
@@ -24,6 +25,7 @@ export function Input({
   error,
   mono = false,
   leftIcon,
+  suffix,
   containerStyle,
   style,
   ...rest
@@ -38,14 +40,14 @@ export function Input({
       : theme.colors.borderControl
 
   return (
-    <View style={[{ gap: theme.spacing.xs }, containerStyle]}>
+    <View style={[{ gap: 6 }, containerStyle]}>
       {label ? <Label>{label}</Label> : null}
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           borderWidth: focused || error ? 2 : 1,
-          // Kalınlık değişince içerik kaymasın diye yatay dolgu telafi edilir.
+          // The thicker border is taken from the padding so the text does not move.
           paddingHorizontal: focused || error ? 13 : 14,
           borderColor,
           borderRadius: theme.radius.control,
@@ -62,8 +64,28 @@ export function Input({
           </View>
         ) : null}
         <TextInput
+          accessibilityLabel={label}
+          aria-invalid={error ? true : undefined}
           placeholderTextColor={theme.colors.textSecondary}
           selectionColor={theme.colors.accent}
+          style={[
+            {
+              flex: 1,
+              minWidth: 0,
+              minHeight: focused || error ? 46 : 48,
+              color: theme.colors.textPrimary,
+              paddingVertical: 12,
+              fontFamily: mono ? fontFamily.mono : fontFamily.bodyRegular,
+              // The field draws its own focus ring.
+              outlineStyle: 'solid',
+              outlineWidth: 0,
+              fontSize: 17,
+            },
+            style,
+          ]}
+          // Browsers give a textarea two rows; the phones start with one and grow.
+          numberOfLines={Platform.OS === 'web' && rest.multiline ? 1 : undefined}
+          {...rest}
           onFocus={(e) => {
             setFocused(true)
             rest.onFocus?.(e)
@@ -72,22 +94,15 @@ export function Input({
             setFocused(false)
             rest.onBlur?.(e)
           }}
-          style={[
-            {
-              flex: 1,
-              minHeight: 48,
-              color: theme.colors.textPrimary,
-              paddingVertical: 12,
-              fontFamily: mono ? fontFamily.mono : fontFamily.bodyRegular,
-              fontSize: 16,
-            },
-            style,
-          ]}
-          {...rest}
         />
+        {suffix ? (
+          <Body variant="bodySm" color="textSecondary" style={{ marginLeft: 8 }}>
+            {suffix}
+          </Body>
+        ) : null}
       </View>
       {error ? (
-        <Body variant="bodySm" color="danger">
+        <Body variant="bodySm" color="danger" accessibilityRole="alert">
           {error}
         </Body>
       ) : null}
