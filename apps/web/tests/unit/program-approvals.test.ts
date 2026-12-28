@@ -217,6 +217,16 @@ describe('useApproveProgram — tek atomik RPC (B-019)', () => {
 })
 
 describe('useSubmitProgramForApproval — gönderim yolu değişmedi', () => {
+  it('shows the waiting program instead of an error when one was sent already', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: 'PT409', message: 'Zaten bekliyor.' } })
+    const { result } = renderHook(() => useSubmitProgramForApproval(), { wrapper })
+    result.current.mutate({ clientId: CLIENT_ID, plan: PLAN })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(notifier.info).toHaveBeenCalledWith('Zaten bekliyor.')
+    expect(notifier.error).not.toHaveBeenCalled()
+    expect(invalidateSpy).toHaveBeenCalledOnce()
+  })
+
   it('tek bir submit_program_for_approval çağrısı yapar (regresyon koruması)', async () => {
     rpc.mockResolvedValue({ data: { id: 'appr-1', client_id: CLIENT_ID }, error: null })
 

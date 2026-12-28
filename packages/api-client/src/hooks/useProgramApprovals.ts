@@ -12,8 +12,11 @@ import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
 import type { Json, ProgramApproval, WorkoutPlan } from '@repo/types'
 
-/** Raised by `approve_program` when the program is no longer pending (20261228140000). */
-const NOT_PENDING = 'PT409'
+/**
+ * Raised by `approve_program` when the program is no longer pending (20261228140000), and by
+ * `submit_program_for_approval` when one is waiting already (20261228150000).
+ */
+const CONFLICT = 'PT409'
 
 /** WorkoutPlan bir arayüz/mapped tip olduğu için Json'a açıkça daraltılır. */
 function planToJson(plan: WorkoutPlan): Json {
@@ -69,6 +72,7 @@ export function useSubmitProgramForApproval() {
         p_client_id: clientId,
         p_workout_data: planToJson(plan),
       })
+      if (error?.code === CONFLICT) throw new AlreadyHandledError(error.message)
       if (error) throw wrapSupabaseError(error, { table: 'submit_program_for_approval', op: 'rpc' })
       if (!data) throw new UserFacingError('Program gönderildi ama onay kaydı okunamadı.')
 
@@ -79,7 +83,12 @@ export function useSubmitProgramForApproval() {
       void queryClient.invalidateQueries({ queryKey: queryKeyRoots.notifications })
       notify.success('Program taslağı koçuna gönderildi.')
     },
-    onError: (error: Error) => {
+    onError: (error: Error, { clientId }) => {
+      if (error instanceof AlreadyHandledError) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.programApprovals(clientId) })
+        notify.info(error.message)
+        return
+      }
       reportFailure(notify, 'Program gönderilemedi', error)
     },
   })
@@ -120,7 +129,7 @@ export function useApproveProgram() {
         p_client_id: clientId,
         p_plan: planToRpcPayload(plan),
       })
-      if (error?.code === NOT_PENDING) throw new AlreadyHandledError(error.message)
+      if (error?.code === CONFLICT) throw new AlreadyHandledError(error.message)
       if (error) throw wrapSupabaseError(error, { table: 'approve_program', op: 'rpc' })
     },
     onSuccess: (_result, { clientId }) => {
