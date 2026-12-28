@@ -45,3 +45,25 @@ export function toLocalIsoDate(date: Date): string {
   const day = String(date.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
 }
+
+/**
+ * Calendar day in Türkiye, as `YYYY-MM-DD`. The database stores the weight of a form check
+ * under this day (`form_check_entry_date()`), whatever the time zone of the phone is. Fixed
+ * UTC+3: the country has had no clock change since 2016, and Hermes may lack the zone data.
+ */
+export function turkeyIsoDate(date: Date = new Date()): string {
+  const shifted = new Date(date.getTime() + 3 * 3_600_000)
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(shifted.getUTCDate()).padStart(2, '0')
+  return `${shifted.getUTCFullYear()}-${month}-${day}`
+}
+
+/**
+ * The newest day that can already have an entry: the local day, or the day in Türkiye when the
+ * phone is behind it. Reading only up to the local day would hide a form sent this evening.
+ */
+export function latestEntryDate(): string {
+  const local = todayIsoDate()
+  const turkey = turkeyIsoDate()
+  return turkey > local ? turkey : local
+}

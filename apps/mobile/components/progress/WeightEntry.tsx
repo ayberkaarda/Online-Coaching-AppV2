@@ -1,12 +1,7 @@
-// Today's weight. One row per day: saving again replaces it, and the measurements entered on
-// the web for the same day are sent along, because the upsert writes the whole row.
+// Today's weight. One row per day: saving again replaces the weight and nothing else, so the
+// measurements entered on the web for the same day are safe even before they are loaded.
 
-import {
-  useProgressEntries,
-  useUpsertProgressEntry,
-  validateProgressEntry,
-  type ProgressEntryValues,
-} from '@repo/api-client'
+import { useProgressEntries, useSaveWeight, validateProgressEntry } from '@repo/api-client'
 import { todayIsoDate } from '@repo/api-client/date'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -14,29 +9,32 @@ import { View } from 'react-native'
 import { formatNumber, parseDecimal } from '../../lib/format'
 import { Button, Input } from '../ui'
 
+const NO_OTHERS = { waist_cm: null, chest_cm: null, arm_cm: null, thigh_cm: null, hip_cm: null }
+
 export function WeightEntry({ clientId }: { clientId: string }) {
   const today = todayIsoDate()
   const entries = useProgressEntries(clientId)
-  const upsert = useUpsertProgressEntry()
+  const saveWeight = useSaveWeight()
   const [weight, setWeight] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const existing = entries.data?.find((entry) => entry.entry_date === today)
+  // A form sent this evening can already be stored under the next day (`latestEntryDate`); it is
+  // then the weight to show and to change.
+  const existing = entries.data?.filter((entry) => entry.entry_date >= today).at(-1)
 
+  // Also reached from the keyboard, where the disabled button does not help.
   function save() {
-    const values: ProgressEntryValues = {
-      weight_kg: parseDecimal(weight),
-      waist_cm: existing?.waist_cm ?? null,
-      chest_cm: existing?.chest_cm ?? null,
-      arm_cm: existing?.arm_cm ?? null,
-      thigh_cm: existing?.thigh_cm ?? null,
-      hip_cm: existing?.hip_cm ?? null,
-      notes: existing?.notes ?? null,
-    }
+    if (saveWeight.isPending) return
+    const weightKg = parseDecimal(weight)
     const message =
-      values.weight_kg === null ? 'Kilonu sayı olarak yaz.' : validateProgressEntry(values)
+      weightKg === null
+        ? 'Kilonu sayı olarak yaz.'
+        : validateProgressEntry({ weight_kg: weightKg, ...NO_OTHERS })
     setError(message)
-    if (message) return
-    upsert.mutate({ clientId, entryDate: today, ...values }, { onSuccess: () => setWeight('') })
+    if (weightKg === null || message) return
+    saveWeight.mutate(
+      { clientId, entryDate: existing?.entry_date ?? today, weightKg },
+      { onSuccess: () => setWeight('') }
+    )
   }
 
   return (
@@ -55,7 +53,7 @@ export function WeightEntry({ clientId }: { clientId: string }) {
         }}
         onSubmitEditing={save}
         returnKeyType="done"
-        editable={!upsert.isPending}
+        editable={!saveWeight.isPending}
         error={error}
         mono
       />
@@ -64,9 +62,8 @@ export function WeightEntry({ clientId }: { clientId: string }) {
         variant={existing?.weight_kg ? 'secondary' : 'primary'}
         title={existing?.weight_kg ? 'Kiloyu değiştir' : 'Kiloyu kaydet'}
         onPress={save}
-        pending={upsert.isPending}
-        // Without today's row a save could erase the other measurements of the day.
-        disabled={weight.trim().length === 0 || !entries.data}
+        pending={saveWeight.isPending}
+        disabled={weight.trim().length === 0}
       />
     </View>
   )

@@ -35,7 +35,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { todayIsoDate } from '../date'
+import { latestEntryDate, todayIsoDate } from '../date'
 import { queryKeyRoots, queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import { useSupabaseClient } from '../context'
@@ -141,7 +141,10 @@ export interface ProgressTrend {
 
 export interface BuildTrendSeriesOptions {
   rangeDays: TrendRangeDays
-  /** Aralığın son günü (`YYYY-MM-DD`). Verilmezse tarayıcının YEREL günü. */
+  /**
+   * Aralığın son günü (`YYYY-MM-DD`). Verilmezse tarayıcının YEREL günü; or the next day when a
+   * form check was already stored under it (see `latestEntryDate`).
+   */
   today?: string
 }
 
@@ -174,7 +177,10 @@ export function buildTrendSeries(
   entries: readonly ProgressEntry[],
   options: BuildTrendSeriesOptions
 ): ProgressTrend {
-  const end = options.today ?? todayIsoDate()
+  const latest = latestEntryDate()
+  const end =
+    options.today ??
+    (entries.some((entry) => entry.entry_date === latest) ? latest : todayIsoDate())
   const { rangeDays } = options
   // `rangeDays` gün = bugün DAHİL geriye doğru `rangeDays` gün.
   const start = addDaysIso(end, -(rangeDays - 1))
@@ -312,15 +318,14 @@ function progressEntriesQueryOptions(
     queryKey: queryKeys.progressEntries(clientId, rangeDays),
     enabled: Boolean(clientId),
     queryFn: async (): Promise<ProgressEntry[]> => {
-      const end = todayIsoDate()
-      const start = addDaysIso(end, -(rangeDays - 1))
+      const start = addDaysIso(todayIsoDate(), -(rangeDays - 1))
 
       const { data, error } = await client
         .from('progress_entries')
         .select('*')
         .eq('client_id', clientId ?? '')
         .gte('entry_date', start)
-        .lte('entry_date', end)
+        .lte('entry_date', latestEntryDate())
         .order('entry_date', { ascending: true })
       if (error) throw wrapSupabaseError(error, { table: 'progress_entries', op: 'select' })
       return data
@@ -430,6 +435,41 @@ export function useUpsertProgressEntry() {
     },
     onError: (error: Error) => {
       notify.error(`Ölçüm kaydedilemedi: ${error.message}`)
+    },
+  })
+}
+
+export interface SaveWeightInput {
+  clientId: string
+  entryDate: string
+  weightKg: number
+}
+
+/**
+ * Saves only the weight of a day. The other columns are not sent, so the measurements and the
+ * note of that day stay as they are, also when they were never loaded on this device.
+ */
+export function useSaveWeight() {
+  const supabase = useSupabaseClient()
+  const notify = useNotifier()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ clientId, entryDate, weightKg }: SaveWeightInput): Promise<void> => {
+      const { error } = await supabase
+        .from('progress_entries')
+        .upsert(
+          { client_id: clientId, entry_date: entryDate, weight_kg: weightKg },
+          { onConflict: 'client_id,entry_date' }
+        )
+      if (error) throw wrapSupabaseError(error, { table: 'progress_entries', op: 'upsert' })
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeyRoots.progressEntries })
+      notify.success('Kilo kaydedildi.')
+    },
+    onError: (error: Error) => {
+      notify.error(`Kilo kaydedilemedi: ${error.message}`)
     },
   })
 }
