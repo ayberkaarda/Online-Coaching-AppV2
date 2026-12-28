@@ -16,6 +16,7 @@ import { FormCompare } from '@/components/client-page/FormCompare'
 import { TrendPanel } from '@/components/progress/TrendPanel'
 import { SkeletonChart, buttonOutline, buttonPrimary } from '@/components/ui'
 import { AccountState } from '@/components/users/AccountState'
+import { PasswordReset } from '@/components/users/PasswordReset'
 import { nameOf } from '@/lib/coach/clients'
 
 export interface UserDetailProps {
@@ -83,6 +84,8 @@ export function UserDetail({ profile, now, checkinText, onBack }: UserDetailProp
           </button>
         </div>
       </header>
+
+      <PasswordReset key={`reset-${profile.id}`} profile={profile} />
 
       <AccountState profile={profile} />
 
