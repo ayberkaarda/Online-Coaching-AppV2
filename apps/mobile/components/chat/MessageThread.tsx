@@ -9,12 +9,14 @@ import {
   useSendMessage,
 } from '@repo/api-client'
 import type { Message } from '@repo/types'
-import { useFocusEffect } from 'expo-router'
-import { useCallback, useMemo, useState, type ReactElement } from 'react'
-import { FlatList, Image, View } from 'react-native'
+import { useIsFocused } from 'expo-router'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
+import { FlatList, Image, View, type ListViewToken } from 'react-native'
 
+import { messagesToMarkRead } from '../../lib/chat'
 import { clock, daysBetween, relativeDay } from '../../lib/format'
 import { useTheme } from '../../lib/theme'
+import { useAppActive } from '../../lib/useAppActive'
 import { Body, ErrorState, Icon, Input, PressableScale, Skeleton } from '../ui'
 
 interface MessageThreadProps {
@@ -28,6 +30,9 @@ interface MessageThreadProps {
   footer?: ReactElement | null
   bottomInset?: number
 }
+
+/** A sliver under the header is not read; a fifth of a very long message is a screenful. */
+const VISIBLE = { itemVisiblePercentThreshold: 20, minimumViewTime: 250 }
 
 function Attachment({ path }: { path: string }) {
   const theme = useTheme()
@@ -96,14 +101,22 @@ export function MessageThread({
   const [draft, setDraft] = useState('')
 
   const newestFirst = useMemo(() => [...(messages.data ?? [])].reverse(), [messages.data])
-  const hasUnread = newestFirst.some((item) => item.receiver_id === userId && !item.read_at)
 
-  // Read means seen: on focus, and when a message arrives while the thread is open.
-  useFocusEffect(
-    useCallback(() => {
-      if (hasUnread) markRead()
-    }, [hasUnread, markRead])
+  const focused = useIsFocused()
+  const active = useAppActive()
+  const [lowestVisibleId, setLowestVisibleId] = useState<string | null>(null)
+  // The list does not accept another callback later, so it gets one that never changes.
+  const [onViewableItemsChanged] = useState(
+    () =>
+      ({ viewableItems }: { viewableItems: ListViewToken[] }) =>
+        setLowestVisibleId((viewableItems[0]?.item as Message | undefined)?.id ?? null)
   )
+  const seen = messagesToMarkRead(newestFirst, userId, { focused, active, lowestVisibleId })
+  // As text, so that the effect runs for new messages and not for every render.
+  const seenIds = seen.join(',')
+  useEffect(() => {
+    if (seenIds) markRead(seenIds.split(','))
+  }, [seenIds, markRead])
 
   const text = draft.trim()
 
@@ -143,6 +156,8 @@ export function MessageThread({
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 12 }}
           keyboardShouldPersistTaps="handled"
+          viewabilityConfig={VISIBLE}
+          onViewableItemsChanged={onViewableItemsChanged}
           ListHeaderComponent={
             footer ? <View style={{ paddingTop: 12 }}>{footer}</View> : undefined
           }
