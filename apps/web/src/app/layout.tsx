@@ -54,6 +54,8 @@ export const viewport: Viewport = {
   ],
   width: 'device-width',
   initialScale: 1,
+  // Without this every env(safe-area-inset-*) is 0 and the phone bar sits on the home indicator.
+  viewportFit: 'cover',
 }
 
 // A-14 (borç B-007) — NONCE TABANLI CSP DİNAMİK RENDER ZORUNLU KILAR.

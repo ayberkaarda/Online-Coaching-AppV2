@@ -52,7 +52,7 @@ export function ShellNav({ label, items, activeHref, footer }: ShellNavProps): J
                   isActive
                     ? // Forced colours drop the fill, so the current section also gets an outline.
                       'bg-canvas text-accent focus-visible:outline-accent forced-colors:outline-2'
-                    : 'hover:bg-brand-fg/15'
+                    : 'hover:bg-brand-fg/15 active:bg-brand-fg/15'
                 )}
               >
                 <item.icon aria-hidden="true" className="h-6 w-6 shrink-0" />
@@ -78,7 +78,8 @@ export interface AppShellProps {
 
 export function AppShell({ nav, children }: AppShellProps): JSX.Element {
   return (
-    <div className={nav ? 'md:flex' : 'contents'}>
+    // Rows, chips and links in the shell show their own pressed state.
+    <div className={nav ? '[-webkit-tap-highlight-color:transparent] md:flex' : 'contents'}>
       {nav}
       <div
         className={
