@@ -150,6 +150,7 @@ export default function GymMode({
   onFinish,
 }: GymModeProps): JSX.Element {
   const [isGifPlaying, setIsGifPlaying] = useState(false)
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null)
 
   const currentExercise = exercises[currentIndex]
   const isResting = restSeconds > 0
@@ -270,8 +271,9 @@ export default function GymMode({
               </label>
               <input
                 id="live-weight"
-                type="number"
+                type="text"
                 inputMode="decimal"
+                autoComplete="off"
                 value={weight}
                 onChange={(e) => onWeightChange(e.target.value)}
                 className={cn(field, 'min-h-16 text-center font-mono text-25 font-bold')}
@@ -283,8 +285,9 @@ export default function GymMode({
               </label>
               <input
                 id="live-reps"
-                type="number"
+                type="text"
                 inputMode="numeric"
+                autoComplete="off"
                 value={reps}
                 onChange={(e) => onRepsChange(e.target.value)}
                 placeholder={currentExercise.reps.toString()}
@@ -306,7 +309,7 @@ export default function GymMode({
               Hareket {currentIndex + 1} / {exercises.length}
               {currentExercise.equipment ? `, ${currentExercise.equipment}` : ''}
             </p>
-            {shownSrc === null ? null : (
+            {shownSrc === null || shownSrc === brokenSrc ? null : (
               <button
                 type="button"
                 aria-pressed={isGifPlaying}
@@ -318,6 +321,7 @@ export default function GymMode({
               >
                 <img
                   src={shownSrc}
+                  onError={() => setBrokenSrc(shownSrc)}
                   alt={`${currentExercise.name} hareketinin gösterimi`}
                   loading="lazy"
                   className="h-full w-full object-contain"

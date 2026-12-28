@@ -2,7 +2,7 @@
 // NOT: test.describe.serial KULLANILMAZ — testler paralel çalışabilir, her biri kendi
 // giriş adımını kurar.
 
-import { TEST_USERS, login, logout } from './fixtures'
+import { TEST_USERS, clientNavigation, login, logout } from './fixtures'
 // SALT OKUNUR testler: paylaşılan kaynak ilan etmezler, kilit fixture'ı no-op'tur
 // ve tam paralel koşarlar (bkz. tests/e2e/resource-lock.ts).
 import { expect, test } from './resource-lock'
@@ -11,19 +11,16 @@ test.describe('Kimlik Doğrulama', () => {
   test("giriş yapmadan / adresine gidince /login'e yönlendirilir", async ({ page }) => {
     await page.goto('/')
     await page.waitForURL('/login')
-    await expect(page.getByLabel(/e-posta/i)).toBeVisible()
+    await expect(page.getByLabel('E-posta')).toBeVisible()
   })
 
   test("yanlış şifreyle giriş denemesi hata mesajı gösterir ve /login'de kalınır", async ({
     page,
   }) => {
     await page.goto('/login')
-    await page.getByLabel(/e-posta/i).fill(TEST_USERS.client.email)
-    // "ŞİFRE" etiketindeki noktalı büyük İ (U+0130) yüzünden /şifre/i asla eşleşmez
-    // (bkz. fixtures.ts notu) — birebir metin kullanılır.
-    await page.getByLabel('ŞİFRE').fill('YanlisSifre123!')
-    // Kaynaktaki büyük harf Türkçe "GİRİŞ YAP" metniyle birebir eşleşir (bkz. fixtures.ts notu).
-    await page.getByRole('button', { name: 'GİRİŞ YAP' }).click()
+    await page.getByLabel('E-posta').fill(TEST_USERS.client.email)
+    await page.getByLabel('Şifre', { exact: true }).fill('YanlisSifre123!')
+    await page.getByRole('button', { name: 'Giriş yap', exact: true }).click()
 
     await expect(
       page.getByRole('alert').filter({ hasText: 'E-posta veya şifre hatalı!' })
@@ -31,15 +28,13 @@ test.describe('Kimlik Doğrulama', () => {
     await expect(page).toHaveURL(/\/login/)
   })
 
-  test('doğru bilgilerle giriş yapınca dashboard açılır ve "Danışan Paneli" başlığı görünür', async ({
+  test('doğru bilgilerle giriş yapınca danışanın bölümleri ve bugünün işleri görünür', async ({
     page,
   }) => {
     await login(page, TEST_USERS.client)
 
-    // TÜRKÇE İ/ı TUZAĞI: "Danışan" noktasız ı (U+0131) içeriyor. `/i` bayraklı
-    // regex KULLANILMAZ; kaynaktaki (src/app/page.tsx) metin birebir kopyalanır
-    // ve `exact: true` ile büyük/küçük harf katlaması tamamen devre dışı bırakılır.
-    await expect(page.getByText('Danışan Paneli', { exact: true })).toBeVisible()
+    await expect(clientNavigation(page)).toBeVisible()
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
   })
 
   test("çıkış yapınca /login'e döner ve korumalı sayfaya erişilemez", async ({ page }) => {
@@ -61,14 +56,13 @@ test.describe('Kimlik Doğrulama', () => {
     if (response) {
       await expect(page).toHaveURL(/\/login/)
     } else {
-      await expect(page.getByText('Danışan Paneli', { exact: true })).not.toBeVisible()
+      await expect(clientNavigation(page)).not.toBeVisible()
     }
   })
 
   test('boş formu göndermeye çalışınca alan doğrulama hataları görünür', async ({ page }) => {
     await page.goto('/login')
-    // Kaynaktaki büyük harf Türkçe "GİRİŞ YAP" metniyle birebir eşleşir (bkz. fixtures.ts notu).
-    await page.getByRole('button', { name: 'GİRİŞ YAP' }).click()
+    await page.getByRole('button', { name: 'Giriş yap', exact: true }).click()
 
     await expect(page.getByRole('alert').first()).toBeVisible()
     await expect(page).toHaveURL(/\/login/)

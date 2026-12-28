@@ -1,59 +1,75 @@
-// Panel sekmeleri, klavye navigasyonu, tema değiştirme ve rol bazlı erişim testleri.
+// Bölümler, klavye navigasyonu, tema değiştirme ve rol bazlı erişim testleri.
 
-import { TEST_USERS, coachNavigation, login, loginAsCoach } from './fixtures'
-// Bu dosyadaki testler SALT OKUNUR (sekme gezinme, tema, rol bazlı yönlendirme):
+import {
+  TEST_USERS,
+  clientNavigation,
+  coachNavigation,
+  login,
+  loginAsCoach,
+  openSection,
+} from './fixtures'
+// Bu dosyadaki testler SALT OKUNUR (bölüm gezinme, tema, rol bazlı yönlendirme):
 // hiçbir paylaşılan kaynağa yazmadıkları için `resource(...)` ilan ETMEZLER ve
 // kilit fixture'ı onlar için no-op'tur — tam paralel koşmaya devam ederler.
 // `test` yine de ortak sarmalayıcıdan alınır ki ileride yazan bir senaryo
 // eklenirse kilit mekanizması hazır olsun (bkz. tests/e2e/resource-lock.ts).
 import { expect, test } from './resource-lock'
 
-// Sekme adları DashboardTabs.tsx'ten birebir alınır. Faz 2a'da sekme başlarındaki
-// emoji `lucide-react` ikonlarıyla değiştirildi; ikonlar `aria-hidden="true"`
-// taşıdığı için sekmelerin ERİŞİLEBİLİR ADI değişmedi (eskiden de emoji span'i
-// aria-hidden'dı) — bu liste bu yüzden aynı kaldı.
-//
-// TÜRKÇE İ/ı TUZAĞI: "İstatistikler" noktalı büyük İ (U+0130) ile başlıyor.
-// Aşağıdaki regex'lerde `i` bayrağı BİLEREK YOK; ECMAScript Canonicalize İ/i
-// katlamasını Türkçe'ye göre yapmaz, bu yüzden büyük/küçük harf duyarlı
-// (birebir) eşleşme kullanılır.
-const TAB_NAMES = [
-  'Duyurular',
-  'İstatistikler',
-  'Form Check',
-  'Günlük Veriler',
-  'Beslenme',
-  'Antrenman',
-  'Sohbet',
-]
+// The address of every section and its title. The chat names its partner instead.
+const SECTIONS = [
+  { tab: 'workout', title: 'Antrenman' },
+  { tab: 'nutrition', title: 'Beslenme' },
+  { tab: 'stats', title: 'İlerleme' },
+  { tab: 'daily', title: 'Günlük rapor' },
+  { tab: 'announcements', title: 'Bildirimler' },
+] as const
 
-test.describe('Danışan Paneli', () => {
+test.describe('Danışan bölümleri', () => {
   test.beforeEach(async ({ page }) => {
     await login(page, TEST_USERS.client)
   })
 
-  test('tüm sekmeler görünür ve tıklanabilir, her tıklamada ilgili tabpanel değişir', async ({
-    page,
-  }) => {
-    for (const name of TAB_NAMES) {
-      const tab = page.getByRole('tab', { name: new RegExp(name) })
-      await expect(tab).toBeVisible()
-      await tab.click()
-      await expect(tab).toHaveAttribute('aria-selected', 'true')
-      await expect(page.getByRole('tabpanel')).toBeVisible()
+  test('her bölümün adresi vardır ve sayfa yenilenince aynı bölüm açılır', async ({ page }) => {
+    const main = page.getByRole('main')
+    for (const { tab, title } of SECTIONS) {
+      await openSection(page, tab)
+      await expect(main.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
     }
+    await openSection(page, 'workout', 'log')
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Kayıtlar', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
   })
 
-  test('ok tuşlarıyla sekmeler arasında klavye ile gezinilebilir', async ({ page }) => {
-    const firstTab = page.getByRole('tab', { name: new RegExp(TAB_NAMES[0] as string) })
-    await firstTab.click()
-    await expect(firstTab).toHaveAttribute('aria-selected', 'true')
+  test('menü bölümü değiştirir, geri tuşu öncekine döner', async ({ page }) => {
+    const main = page.getByRole('main')
+    const today = await main.getByRole('heading', { level: 1 }).textContent()
 
-    const before = await page.getByRole('tab', { selected: true }).textContent()
-    await page.keyboard.press('ArrowRight')
-    const after = await page.getByRole('tab', { selected: true }).textContent()
+    await clientNavigation(page)
+      .getByRole('link', { name: /Beslenme/ })
+      .click()
+    await expect(main.getByRole('heading', { level: 1, name: 'Beslenme' })).toBeVisible()
+    await expect(page).toHaveURL(/tab=nutrition/)
+    await expect(clientNavigation(page).getByRole('link', { name: /Beslenme/ })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
 
-    expect(after).not.toBe(before)
+    await page.goBack()
+    await expect(main.getByRole('heading', { level: 1, name: today ?? '' })).toBeVisible()
+  })
+
+  test('bölümler klavyeyle gezilir', async ({ page }) => {
+    const nav = clientNavigation(page)
+    await nav.getByRole('link', { name: /Bugün/ }).focus()
+    await page.keyboard.press('Tab')
+    await expect(nav.getByRole('link', { name: /Antrenman/ })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(
+      page.getByRole('main').getByRole('heading', { level: 1, name: 'Antrenman' })
+    ).toBeVisible()
   })
 
   test("tema değiştirme butonu html elemanının class'ını dark <-> açık arasında değiştirir", async ({
@@ -63,6 +79,8 @@ test.describe('Danışan Paneli', () => {
     const isDark = async (): Promise<boolean> =>
       ((await html.getAttribute('class')) ?? '').includes('dark')
 
+    // On a phone the switch is on the account page, on a desktop always in the rail.
+    await page.goto('/profile')
     const toggle = page.getByRole('button', { name: /temaya geç/i })
     const before = await isDark()
 

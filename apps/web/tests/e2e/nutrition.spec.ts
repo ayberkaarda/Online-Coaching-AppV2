@@ -24,9 +24,9 @@
 // metinlerde KULLANILMAZ. Aşağıdaki locator'lar ya birebir string ya da `i`
 // bayrağı olmayan regex'tir (kaynaktan birebir kopyalandı).
 
-import { type Page } from '@playwright/test'
+import { type Locator, type Page } from '@playwright/test'
 
-import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
+import { TEST_USERS, login, loginAsCoach, openClient, openSection } from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // Testin kendi ürettiği rastgele sayı: tekrarlanan koşularda hedef değeri
@@ -37,8 +37,11 @@ const randomSuffix = (): number => Math.floor(Math.random() * 900) + 1500 // 150
 const CLIENT1_FULL_NAME = 'Ahmet Yılmaz'
 const CLIENT2_FULL_NAME = 'Elif Demir'
 
-/** Aktif sekme paneli — strict-mode ihlallerini önlemek için tüm seçiciler buna kapsanır. */
-const panelOf = (page: Page) => page.getByRole('tabpanel')
+/** Koçun açık sekme paneli — strict-mode ihlallerini önlemek için seçiciler buna kapsanır. */
+const panelOf = (page: Page): Locator => page.getByRole('tabpanel')
+
+/** Ekrandaki yazım: 2145 -> "2.145". */
+const grouped = (value: number): string => value.toLocaleString('tr-TR')
 
 /**
  * Panelde "{gerçekleşen} / {hedef} kcal" satırındaki GERÇEKLEŞEN sayıyı okur.
@@ -53,16 +56,13 @@ const panelOf = (page: Page) => page.getByRole('tabpanel')
  * hedefler; ayrıca regex'in tam sayıyı araması hedefin GERÇEKTEN sayısal bir
  * değer olduğunu (0 ile "hedef belirlenmedi" karışmadığını) da doğrular.
  */
-async function readActualKcal(
-  panel: ReturnType<typeof panelOf>,
-  targetKcal: number
-): Promise<number> {
-  const row = panel.getByText(new RegExp(`/ ${targetKcal} kcal`))
+async function readActualKcal(panel: Locator, targetKcal: number): Promise<number> {
+  const row = panel.getByText(`/ ${grouped(targetKcal)} kcal`)
   await expect(row).toBeVisible()
   const text = (await row.textContent()) ?? ''
-  const match = /^\s*(\d+)\s*\//.exec(text)
+  const match = /^\s*([\d.]+)\s*\//.exec(text)
   if (!match?.[1]) throw new Error(`Kalori satırı ayrıştırılamadı: "${text}"`)
-  return Number(match[1])
+  return Number(match[1].replaceAll('.', ''))
 }
 
 test.describe('Beslenme Akışı (§4.2)', () => {
@@ -121,7 +121,7 @@ test.describe('Beslenme Akışı (§4.2)', () => {
 
       // Koç öğün EKLEME formunu HİÇ görmez (RLS: koç nutrition_logs'a yazamaz,
       // bkz. supabase/README.md §4h) — salt-okunur geçmiş görünür.
-      await expect(coachPanel.getByText('Öğün Ekle')).toHaveCount(0)
+      await expect(coachPanel.getByRole('button', { name: 'Öğünü ekle' })).toHaveCount(0)
       await expect(coachPanel.getByText('Danışanın öğün geçmişi (salt okunur)')).toBeVisible()
 
       // --- 2) Danışan: ikinci bir tarayıcı bağlamında hedefi görmeli ---
@@ -129,10 +129,10 @@ test.describe('Beslenme Akışı (§4.2)', () => {
       try {
         const clientPage = await clientContext.newPage()
         await login(clientPage, TEST_USERS.client)
-        await clientPage.getByRole('tab', { name: /Beslenme/ }).click()
+        await openSection(clientPage, 'nutrition')
 
-        const clientPanel = panelOf(clientPage)
-        await expect(clientPanel.getByText('Günlük Makro Durumu')).toBeVisible()
+        const clientPanel = clientPage.getByRole('main')
+        await expect(clientPanel.getByRole('heading', { name: 'Bugün yediğin' })).toBeVisible()
         // MUTLAK DEĞİL, FARK (delta) ÖLÇÜLÜR (bkz. `readActualKcal` yorumu): bugünkü
         // gerçekleşen kcal önceki (başarısız/yarım kalmış) koşulardan kalan
         // satırları da içerebilir, bu yüzden burada 0 VARSAYILMAZ — okunur.
@@ -142,9 +142,9 @@ test.describe('Beslenme Akışı (§4.2)', () => {
         await expect(clientPanel.getByText('Günlük makro hedefi', { exact: true })).toHaveCount(0)
 
         // --- 3) Danışan: öğün ekler ---
-        await clientPanel.getByLabel('AÇIKLAMA').fill(mealDescription)
-        await clientPanel.getByLabel('KALORİ').fill(String(mealKcal))
-        await clientPanel.getByRole('button', { name: 'Öğünü Ekle' }).click()
+        await clientPanel.getByLabel('Ne yedin?').fill(mealDescription)
+        await clientPanel.getByLabel('Kalori (kcal)').fill(String(mealKcal))
+        await clientPanel.getByRole('button', { name: 'Öğünü ekle' }).click()
 
         // useNutritionLogs.ts -> useCreateNutritionLog onSuccess toast'ı.
         await expect(clientPage.getByText('Öğün eklendi.')).toBeVisible()
