@@ -55,7 +55,7 @@ gösteriyordu; bu arşivlemenin yarattığı bir kırık değildir.
   (ADR-0034).
 - **Danışan:** Bugün sayfası, mobil form gönderimi, hesaba bağlı çevrimdışı kuyruk.
 - **Bildirim:** kod hazır, anahtarlar girilene kadar kapalı (`docs/ops/push-notifications.md`).
-- **Barındırılan proje:** 44 migration'ın hepsi uygulandı.
+- **Barındırılan proje:** 47 migration'ın hepsi uygulandı.
 - **Açık kalanlar:** README'deki "Bilinen sınırlar" bölümü.
 
 ## 1. Tur 1 ve 2 durumu (2026-08-19)

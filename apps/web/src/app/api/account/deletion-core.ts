@@ -67,6 +67,8 @@ export type DeleteAccountBody = z.infer<typeof deleteAccountBodySchema>
  */
 export interface DeletionManifest {
   userExists: boolean
+  /** The coach account cannot be deleted here (ADR-0007). Known before any file is removed. */
+  isCoach: boolean
   /** bucket adı -> silinecek nesne yolları */
   storage: Record<string, string[]>
   storageTotal: number
@@ -99,6 +101,7 @@ export function parseManifest(raw: unknown): DeletionManifest | null {
 
   return {
     userExists: value.user_exists,
+    isCoach: value.role === 'coach',
     storage,
     storageTotal: value.storage_total,
     rowTotal: value.row_total,

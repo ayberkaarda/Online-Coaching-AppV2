@@ -197,6 +197,18 @@ export async function POST(request: Request): Promise<NextResponse> {
     // Kullanıcı arada silinmiş olabilir (aynı anda iki sekme). İDEMPOTANSLIK: hata değil.
     if (!manifest.userExists) break
 
+    // `delete_account()` refuses a coach too, but only after this loop. Files are outside its
+    // transaction, so the answer has to come before the first one is removed.
+    if (manifest.isCoach) {
+      log.warn({ event: 'account_delete_coach_rejected' }, 'Hesap silme: koç hesabı reddedildi')
+      return errorResponse(
+        403,
+        'COACH_ACCOUNT_NOT_DELETABLE',
+        'Koç hesabı buradan silinemez. Hiçbir veri değiştirilmedi.',
+        requestId
+      )
+    }
+
     if (manifest.storageTotal === 0) break
 
     for (const [bucket, paths] of Object.entries(manifest.storage)) {

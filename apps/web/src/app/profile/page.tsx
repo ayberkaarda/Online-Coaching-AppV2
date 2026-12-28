@@ -80,8 +80,9 @@ export default function ProfilePage(): JSX.Element {
       <div id="aktivite-kaydi" className="scroll-mt-8">
         <ActivityConsent userId={userId} recordHref="/verilerim" />
       </div>
-      {/* Last on the page: hard to meet by accident, easy to find when looked for. */}
-      <DeleteAccount />
+      {/* Last on the page: hard to meet by accident, easy to find when looked for. The server
+          refuses to delete the coach account, so the coach does not see it. */}
+      {profile.role === 'coach' ? null : <DeleteAccount />}
     </Page>
   )
 }

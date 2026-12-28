@@ -215,6 +215,7 @@ describe('parseManifest', () => {
     })
     expect(result).toEqual({
       userExists: true,
+      isCoach: false,
       rowTotal: 7,
       storageTotal: 2,
       storage: { avatars: ['a.png'], 'form-checks-media': ['poses/b.png'] },
@@ -384,6 +385,28 @@ describe('POST /api/account/delete', () => {
     expect(admin.remove).toHaveBeenCalledTimes(MAX_STORAGE_PASSES)
     expect(response.status).toBe(500)
     expect(body.error.code).toBe('ACCOUNT_DELETION_FAILED')
+  })
+
+  it('refuses a coach before any file is removed', async () => {
+    const admin = setAdminClient({
+      manifests: [
+        {
+          ...EMPTY_MANIFEST,
+          role: 'coach',
+          storage_total: 1,
+          storage: { avatars: ['coach.png'] },
+        },
+      ],
+      deletion: OK_DELETION,
+    })
+
+    const response = await POST(makeRequest({ confirmation: DELETE_CONFIRMATION_PHRASE }))
+    const body = (await response.json()) as { error: { code: string } }
+
+    expect(response.status).toBe(403)
+    expect(body.error.code).toBe('COACH_ACCOUNT_NOT_DELETABLE')
+    expect(admin.remove).not.toHaveBeenCalled()
+    expect(admin.rpc).not.toHaveBeenCalledWith('delete_account', expect.anything())
   })
 
   it('manifest biçimi bozuksa 500 döner ve silme RPC’si ÇAĞRILMAZ', async () => {

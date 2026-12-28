@@ -392,3 +392,16 @@ describe('ProfilePage — Künye bölümü', () => {
     expect(screen.queryByText(/row-level security/)).not.toBeInTheDocument()
   })
 })
+
+describe('ProfilePage account deletion', () => {
+  it.each([
+    ['client', 1],
+    ['coach', 0],
+  ])('role %s sees %i delete section(s)', (role, count) => {
+    mockProfilePage({ profile: { role } })
+
+    render(<ProfilePage />)
+
+    expect(screen.queryAllByRole('button', { name: 'Hesabımı sil' })).toHaveLength(count)
+  })
+})
