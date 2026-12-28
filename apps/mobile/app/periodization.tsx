@@ -1,241 +1,129 @@
-import {
-  useMesocycles,
-  useWorkoutLogs,
-  useWorkoutPlanExercises,
-  type PlanExerciseRow,
-} from '@repo/api-client'
-import { estimate1RM, rpeToPercent } from '@repo/domain'
-import { DAY_NAMES, isDayName, type DayName, type Tables, type WorkoutLog } from '@repo/types'
-import { Stack } from 'expo-router'
+import { useMesocycles, useWorkoutLogs, useWorkoutPlanExercises } from '@repo/api-client'
+import { estimate1RM } from '@repo/domain'
+import type { Tables, WorkoutLog } from '@repo/types'
 import { useMemo } from 'react'
 import { View } from 'react-native'
 
 import {
-  Badge,
   Body,
-  Card,
   EmptyState,
   ErrorState,
   Heading,
-  Icon,
-  LoadingState,
-  Mono,
+  ListRow,
   Screen,
   SectionHeader,
+  SkeletonRows,
 } from '../components/ui'
-import { useTheme } from '../lib/theme'
+import { formatNumber } from '../lib/format'
 import { useCurrentUserId } from '../lib/useCurrentUserId'
-
-// PERİYODİZASYON / ANALİZ ekranı (C2) — salt-okur, ONLINE. `(tabs)` DIŞINDA kök `app/`
-// altında bir stack ekranı (bkz. sign-in.tsx/step-up.tsx deseni); `_layout.tsx`'e
-// KAYITLI DEĞİL — expo-router dosya tabanlı routing'te bu, gate'siz erişilebilir bir
-// stack ekranı üretir, `router.push('/periodization')` yeterlidir.
-//
-// Üç BAĞIMSIZ veri kaynağı ayrı ayrı yükleniyor/hata/boş ele alınır — biri (örn.
-// mezosiklü) boş/hatalı olsa da diğerleri (haftalık plan, egzersiz rekorları) kendi
-// başına çalışmaya devam eder:
-//   1. `useMesocycles` (paket) — periyodizasyon özeti (ad/hafta/deload/hedef).
-//   2. `useWorkoutPlanExercises` (paket, `useWorkoutSession.ts`) — AC-2.4 gereği ham
-//      Supabase tablo sorguları yalnızca `packages/api-client` içinde kalmalı; bu ekran
-//      KENDİ sorgusunu açmaz, gym modunun zaten kullandığı hook'u tüketir (`target_rpe` /
-//      `target_percent_1rm` bu checkpoint'te hook'a eklendi). FLAT `PlanExerciseRow[]`
-//      döner — gün bazlı gruplama burada (saf, Supabase'siz) yapılır.
-//   3. `useWorkoutLogs` (paket) — egzersiz başına tahmini 1RM (Epley, `@repo/domain`).
-
-/** `PlanExerciseRow[]`'u gün bazında gruplar, her grubu `position`'a göre sıralar. SAF fonksiyon. */
-function groupPlanExercisesByDay(
-  rows: readonly PlanExerciseRow[] | null | undefined
-): Partial<Record<DayName, PlanExerciseRow[]>> {
-  const byDay: Partial<Record<DayName, PlanExerciseRow[]>> = {}
-  if (!rows || rows.length === 0) return byDay
-
-  const buckets = new Map<DayName, PlanExerciseRow[]>()
-  for (const row of rows) {
-    if (!isDayName(row.day)) continue
-    const bucket = buckets.get(row.day)
-    if (bucket) bucket.push(row)
-    else buckets.set(row.day, [row])
-  }
-
-  for (const day of DAY_NAMES) {
-    const bucket = buckets.get(day)
-    if (!bucket) continue
-    byDay[day] = bucket.slice().sort((a, b) => a.position - b.position)
-  }
-
-  return byDay
-}
+import { useRefresh } from '../lib/useRefresh'
 
 const GOAL_LABEL: Record<Tables<'mesocycles'>['goal'], string> = {
   bulk: 'Kütle',
-  cut: 'Kesim / Yağ Yakımı',
-  recomp: 'Rekompozisyon',
-  contest_prep: 'Yarışma Hazırlığı',
+  cut: 'Yağ yakımı',
+  recomp: 'Vücut kompozisyonu',
+  contest_prep: 'Yarışma hazırlığı',
 }
 
-/** Setin ağırlık+tekrarından Epley 1RM'i; egzersiz adı bazında EN YÜKSEK tahmini tutar. */
-function bestEstimated1RmByExercise(
-  logs: readonly WorkoutLog[] | null | undefined
-): Map<string, number> {
+const nameKey = (name: string): string => name.trim().toLocaleLowerCase('tr-TR')
+
+/** Highest Epley estimate per exercise name. A maximum belongs to the lift, not to a plan row. */
+function bestEstimates(logs: readonly WorkoutLog[] | undefined): Map<string, number> {
   const best = new Map<string, number>()
-  if (!logs) return best
-  for (const log of logs) {
+  for (const log of logs ?? []) {
     if (log.weight_kg === null || log.reps === null || log.reps < 1) continue
+    const key = nameKey(log.exercise_name)
     const estimate = estimate1RM(log.weight_kg, log.reps, 'epley')
-    const current = best.get(log.exercise_name)
-    if (current === undefined || estimate > current) best.set(log.exercise_name, estimate)
+    if (estimate > (best.get(key) ?? 0)) best.set(key, estimate)
   }
   return best
 }
 
-/** Plandaki TÜM günlerden benzersiz egzersiz etiketleri (isim varsa isim, yoksa ham satır). */
-function uniqueExerciseLabels(byDay: Partial<Record<DayName, PlanExerciseRow[]>>): string[] {
-  const labels = new Set<string>()
-  for (const day of DAY_NAMES) {
-    const rows = byDay[day]
-    if (!rows) continue
-    for (const row of rows) {
-      const label = (row.name ?? row.raw_line).trim()
-      if (label.length > 0) labels.add(label)
-    }
-  }
-  return [...labels].sort((a, b) => a.localeCompare(b, 'tr'))
-}
-
-/** "3×10" — yalnızca ikisi de doluysa. */
-function formatSetsReps(row: PlanExerciseRow): string | null {
-  if (row.target_sets === null || row.target_reps === null) return null
-  return `${row.target_sets}×${row.target_reps}`
-}
-
-/**
- * "%75" (doğrudan kolon) ya da "%70 (RPE 8)" (RPE + tekrardan TÜRETİLMİŞ) — sırasıyla.
- * `rpeToPercent` 1–10 dışı RPE'de RangeError fırlatır; aralık guard'ı ile korunur.
- */
-function formatPercent1Rm(row: PlanExerciseRow): string | null {
-  if (row.target_percent_1rm !== null) return `%${row.target_percent_1rm}`
-  if (row.target_rpe === null || row.target_reps === null) return null
-  if (row.target_rpe < 1 || row.target_rpe > 10) return null
-  const percent = rpeToPercent(row.target_rpe, row.target_reps)
-  return `%${percent.toFixed(0)} (RPE ${row.target_rpe})`
-}
-
+// Training blocks and estimated one-rep maxima. Read only. The weekly targets that used to be
+// repeated here are on the workout tab, next to each exercise.
 export default function PeriodizationScreen() {
-  const theme = useTheme()
   const userId = useCurrentUserId()
-  const mesocycles = useMesocycles(userId)
+  const blocks = useMesocycles(userId)
   const plan = useWorkoutPlanExercises(userId)
   const logs = useWorkoutLogs(userId)
+  const { refreshing, onRefresh } = useRefresh()
 
-  const e1rmByExercise = useMemo(() => bestEstimated1RmByExercise(logs.data), [logs.data])
-  const byDay = useMemo(() => groupPlanExercisesByDay(plan.data), [plan.data])
-  const planDays = DAY_NAMES.filter((day) => (byDay[day]?.length ?? 0) > 0)
-  const exerciseLabels = useMemo(() => uniqueExerciseLabels(byDay), [byDay])
+  const estimates = useMemo(() => bestEstimates(logs.data), [logs.data])
+  const exercises = useMemo(() => {
+    const names = new Map<string, string>()
+    for (const row of plan.data ?? []) {
+      const name = row.name?.trim()
+      if (name && !names.has(nameKey(name))) names.set(nameKey(name), name)
+    }
+    return [...names].sort(([, a], [, b]) => a.localeCompare(b, 'tr'))
+  }, [plan.data])
 
   return (
-    <Screen>
-      <Stack.Screen options={{ title: 'Periyodizasyon' }} />
+    <Screen onRefresh={onRefresh} refreshing={refreshing} contentStyle={{ gap: 32 }}>
+      <View style={{ gap: 12 }}>
+        <Heading variant="displayLg">Dönemler</Heading>
+        {blocks.isLoading ? (
+          <SkeletonRows rows={2} label="Dönemler yükleniyor" />
+        ) : blocks.isError ? (
+          <ErrorState message="Dönemler yüklenemedi" onRetry={() => void blocks.refetch()} />
+        ) : (blocks.data ?? []).length === 0 ? (
+          <EmptyState
+            title="Dönem tanımlı değil"
+            description="Koçun planını dönemlere ayırınca burada görünür."
+          />
+        ) : (
+          <View>
+            {(blocks.data ?? []).map((block, index) => (
+              <ListRow
+                key={block.id}
+                divided={index > 0}
+                title={block.name}
+                detail={[
+                  GOAL_LABEL[block.goal],
+                  block.deload_week === null ? null : `${block.deload_week}. hafta hafif`,
+                ]
+                  .filter((part) => part)
+                  .join(', ')}
+                value={`${block.weeks} hafta`}
+              />
+            ))}
+          </View>
+        )}
+      </View>
 
-      <SectionHeader icon="layers" title="MEZOSİKLÜLER" />
-      {mesocycles.isLoading ? (
-        <LoadingState label="Mezosiklüler yükleniyor" />
-      ) : mesocycles.isError ? (
-        <ErrorState message="Mezosiklüler yüklenemedi." onRetry={() => void mesocycles.refetch()} />
-      ) : (mesocycles.data ?? []).length === 0 ? (
-        <EmptyState
-          title="Periyodizasyon tanımlı değil"
-          description="Bu plan için periyodizasyon tanımlı değil."
-        />
-      ) : (
-        (mesocycles.data ?? []).map((meso) => (
-          <Card key={meso.id}>
-            <Heading variant="displaySm">{meso.name}</Heading>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Badge label={`${meso.weeks} hafta`} tone="accent" />
-              {meso.deload_week !== null ? (
-                <Badge label={`${meso.deload_week}. hafta deload`} tone="warning" />
-              ) : null}
-              <Badge label={GOAL_LABEL[meso.goal]} tone="neutral" />
-            </View>
-          </Card>
-        ))
-      )}
-
-      <SectionHeader icon="calendar" title="HAFTALIK PLAN" />
-      {plan.isLoading ? (
-        <LoadingState label="Haftalık plan yükleniyor" />
-      ) : plan.isError ? (
-        <ErrorState
-          message={plan.error instanceof Error ? plan.error.message : 'Plan yüklenemedi.'}
-          onRetry={() => void plan.refetch()}
-        />
-      ) : planDays.length === 0 ? (
-        <EmptyState title="Aktif plan yok" description="Henüz aktif bir antrenman planınız yok." />
-      ) : (
-        planDays.map((day) => (
-          <Card key={day}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Icon name="calendar" size={16} color={theme.colors.accent} />
-              <Badge label={day} tone="accent" />
-            </View>
-            {(byDay[day] ?? []).map((row) => {
-              const label = row.name?.trim() || row.raw_line.trim()
-              const setsReps = formatSetsReps(row)
-              const percent = formatPercent1Rm(row)
+      <View style={{ gap: 12 }}>
+        <SectionHeader title="Tahmini maksimumlar" />
+        <Body variant="bodySm" color="textSecondary">
+          Girdiğin setlerden hesaplanan tek tekrar maksimumu. Deneme değil, tahmindir.
+        </Body>
+        {logs.isLoading || plan.isLoading ? (
+          <SkeletonRows rows={4} label="Tahminler yükleniyor" />
+        ) : logs.isError || plan.isError ? (
+          <ErrorState
+            message="Tahminler yüklenemedi"
+            onRetry={() => {
+              void logs.refetch()
+              void plan.refetch()
+            }}
+          />
+        ) : exercises.length === 0 ? (
+          <Body color="textSecondary">Planında hareket yok.</Body>
+        ) : (
+          <View>
+            {exercises.map(([key, name], index) => {
+              const estimate = estimates.get(key)
               return (
-                <View key={row.id} style={{ gap: 2 }}>
-                  <Body variant="bodyMedium">{label}</Body>
-                  {setsReps || percent ? (
-                    <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
-                      {setsReps ? (
-                        <Mono variant="monoSm" color="textSecondary">
-                          {setsReps}
-                        </Mono>
-                      ) : null}
-                      {percent ? (
-                        <Mono variant="monoSm" color="textSecondary">
-                          {percent}
-                        </Mono>
-                      ) : null}
-                    </View>
-                  ) : null}
-                </View>
+                <ListRow
+                  key={key}
+                  divided={index > 0}
+                  title={name}
+                  value={estimate === undefined ? 'Set yok' : `${formatNumber(estimate, 1)} kg`}
+                />
               )
             })}
-          </Card>
-        ))
-      )}
-
-      {exerciseLabels.length > 0 ? (
-        <>
-          <SectionHeader icon="trophy" title="EGZERSİZ REKORLARI · TAHMİNİ 1RM" />
-          <Card style={{ gap: 0, paddingVertical: 4 }}>
-            {exerciseLabels.map((label, index) => {
-              const value = e1rmByExercise.get(label)
-              return (
-                <View
-                  key={label}
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    paddingVertical: 12,
-                    borderTopWidth: index === 0 ? 0 : 1,
-                    borderTopColor: theme.colors.border,
-                  }}
-                >
-                  <Body variant="bodySm" color="textSecondary">
-                    {label}
-                  </Body>
-                  <Mono variant="monoMd">
-                    {value !== undefined ? `${value.toFixed(1)} kg` : '—'}
-                  </Mono>
-                </View>
-              )
-            })}
-          </Card>
-        </>
-      ) : null}
+          </View>
+        )}
+      </View>
     </Screen>
   )
 }
