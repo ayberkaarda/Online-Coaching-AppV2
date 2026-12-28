@@ -1,174 +1,144 @@
-import { usePendingFormChecks, useProfile } from '@repo/api-client'
-import { Stack, useLocalSearchParams } from 'expo-router'
+import { useCoachQueue, useProfile } from '@repo/api-client'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { CoachActivityPanel } from '../../../components/coach/CoachActivityPanel'
+import { MessageThread } from '../../../components/chat/MessageThread'
+import { ApprovalReview } from '../../../components/coach/ApprovalReview'
+import { ClientSummary } from '../../../components/coach/ClientSummary'
 import { CoachFormCheckReview } from '../../../components/coach/CoachFormCheckReview'
-import { CoachMessageThread } from '../../../components/coach/CoachMessageThread'
-import { Body, ErrorState, Icon, LoadingState } from '../../../components/ui'
-import type { IconName } from '../../../components/ui'
-import { useTheme, type Theme } from '../../../lib/theme'
+import {
+  ChipGroup,
+  ErrorState,
+  GUTTER,
+  Heading,
+  IconButton,
+  Skeleton,
+  type ChipOption,
+} from '../../../components/ui'
+import type { ClientSection } from '../../../lib/queue'
+import { useTheme } from '../../../lib/theme'
 import { useCurrentUserId } from '../../../lib/useCurrentUserId'
 
-// DANIŞAN DETAYI (ADR-0028) — seçili danışan için üç yetenek TEK ekranda, segment seçiciyle:
-// Aktivite (salt-okur özet) · Mesaj (koç <-> danışan) · Form-check (bekleyen inceleme).
-// Segment seçici sayesinde aynı anda tek bölüm render edilir → mesaj thread'i (FlatList +
-// KeyboardAvoidingView) tam yüksekliği alır, iç içe kaydırma çakışması olmaz.
-//
-// Bu ekran yalnızca gate === 'coach' (aal2 koç) altında mount edilir; tüm sorgular aal2'de
-// çalışır, `mfa_aal2_gate` RLS'i açıktır.
+const SECTIONS: readonly ClientSection[] = ['summary', 'message', 'form', 'approval']
 
-type Section = 'activity' | 'chat' | 'formcheck'
-
-const SEGMENTS: { key: Section; label: string; icon: IconName }[] = [
-  { key: 'activity', label: 'Aktivite', icon: 'activity' },
-  { key: 'chat', label: 'Mesaj', icon: 'message-circle' },
-  { key: 'formcheck', label: 'Form-check', icon: 'clipboard-list' },
-]
-
-function SegmentButton({
-  segment,
-  active,
-  badge,
-  theme,
-  onPress,
-}: {
-  segment: { key: Section; label: string; icon: IconName }
-  active: boolean
-  badge?: number
-  theme: Theme
-  onPress: () => void
-}) {
+// One client: summary, chat, forms and a program that waits for approval. Opened from the
+// queue it starts at the part that answers the work.
+export default function ClientScreen() {
+  const params = useLocalSearchParams<{
+    id: string
+    section?: string
+    approval?: string
+  }>()
+  // Another client or another piece of work starts clean, also when the route is reused.
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      accessibilityLabel={segment.label}
-      style={({ pressed }) => ({
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 6,
-        minHeight: 40,
-        borderRadius: theme.radius.control,
-        backgroundColor: active ? theme.colors.brandSurface : 'transparent',
-        opacity: pressed ? 0.8 : 1,
-      })}
-    >
-      <Icon
-        name={segment.icon}
-        size={16}
-        color={active ? theme.colors.brandContrast : theme.colors.textSecondary}
-      />
-      <Body variant="label" color={active ? 'brandContrast' : 'textSecondary'}>
-        {segment.label}
-      </Body>
-      {badge && badge > 0 ? (
-        <View
-          style={{
-            minWidth: 18,
-            height: 18,
-            paddingHorizontal: 5,
-            borderRadius: 9,
-            backgroundColor: active ? theme.colors.brandContrast : theme.colors.warning,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Body variant="bodySm" color={active ? 'brandSurface' : 'accentContrast'}>
-            {badge}
-          </Body>
-        </View>
-      ) : null}
-    </Pressable>
+    <Client
+      key={`${params.id}:${params.section}:${params.approval}`}
+      clientId={params.id}
+      start={params.section}
+      approvalId={params.approval}
+    />
   )
 }
 
-export default function ClientDetailScreen() {
+interface ClientProps {
+  clientId: string
+  start?: string
+  approvalId?: string
+}
+
+function Client({ clientId, start, approvalId }: ClientProps) {
   const theme = useTheme()
-  const params = useLocalSearchParams<{ id: string }>()
-  const clientId = params.id
-  const coachUserId = useCurrentUserId()
-
+  const router = useRouter()
+  const insets = useSafeAreaInsets()
+  const userId = useCurrentUserId()
   const profile = useProfile(clientId)
-  const pending = usePendingFormChecks()
-  const [section, setSection] = useState<Section>('activity')
+  const queue = useCoachQueue()
+  const [section, setSection] = useState<ClientSection>(
+    SECTIONS.find((item) => item === start) ?? 'summary'
+  )
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
 
-  const clientName = profile.data?.full_name ?? 'Danışan'
-  const pendingCount = (pending.data ?? []).filter((fc) => fc.client_id === clientId).length
+  const waiting = (kind: string) =>
+    (queue.data ?? []).filter((item) => item.clientId === clientId && item.kind === kind)
+  const forms = waiting('form').length
+  const messages = waiting('message')[0]?.itemCount ?? 0
+  const approvals = waiting('approval').length
 
-  // SAVUNMACI: kimlik yoksa (kapıdan gelen yol normalde ikisini de garanti eder) hata göster.
-  if (!clientId || !coachUserId) {
-    return (
-      <View style={{ flex: 1, padding: theme.spacing.xl, justifyContent: 'center' }}>
-        <Stack.Screen options={{ title: 'Danışan' }} />
-        <ErrorState message="Danışan bilgisi çözülemedi." />
-      </View>
-    )
-  }
+  const options: ChipOption<ClientSection>[] = [
+    { value: 'summary', label: 'Özet' },
+    { value: 'message', label: messages > 0 ? `Mesaj ${messages}` : 'Mesaj' },
+    { value: 'form', label: forms > 0 ? `Form ${forms}` : 'Form' },
+    // Only when there is one: programs are managed on the web.
+    ...(approvals > 0 || section === 'approval'
+      ? [{ value: 'approval' as const, label: 'Onay' }]
+      : []),
+  ]
+  const name = profile.data?.full_name
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <Stack.Screen options={{ title: clientName }} />
-
-      {/* Segment seçici */}
-      <View
-        style={{
-          flexDirection: 'row',
-          gap: theme.spacing.xs,
-          margin: theme.spacing.xl,
-          marginBottom: theme.spacing.md,
-          padding: theme.spacing.xs,
-          borderRadius: theme.radius.control,
-          backgroundColor: theme.colors.surface,
-          borderWidth: 1,
-          borderColor: theme.colors.border,
-        }}
-      >
-        {SEGMENTS.map((seg) => (
-          <SegmentButton
-            key={seg.key}
-            segment={seg}
-            active={section === seg.key}
-            badge={seg.key === 'formcheck' ? pendingCount : undefined}
-            theme={theme}
-            onPress={() => setSection(seg.key)}
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: theme.colors.bg, paddingTop: insets.top }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View style={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 12, gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+          <IconButton
+            name="arrow-left"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            accessibilityLabel="Geri"
+            style={{ marginLeft: -11 }}
           />
-        ))}
+          <View style={{ flex: 1, minWidth: 0, paddingTop: 8 }}>
+            {name ? (
+              <Heading variant="displayMd">{name}</Heading>
+            ) : profile.isLoading ? (
+              <Skeleton width={160} height={26} />
+            ) : (
+              <Heading variant="displayMd">Danışan</Heading>
+            )}
+          </View>
+        </View>
+        <ChipGroup label="Bölüm" options={options} value={section} onChange={setSection} fill />
       </View>
 
-      {profile.isLoading ? (
-        <LoadingState label="Danışan yükleniyor" />
-      ) : section === 'chat' ? (
-        <View
-          style={{
-            flex: 1,
-            paddingHorizontal: theme.spacing.xl,
-            paddingBottom: theme.spacing.md,
-          }}
-        >
-          <CoachMessageThread coachUserId={coachUserId} clientId={clientId} />
+      {!clientId || !userId || profile.isError ? (
+        <View style={{ paddingHorizontal: GUTTER }}>
+          <ErrorState message="Danışan açılamadı" onRetry={() => void profile.refetch()} />
         </View>
+      ) : section === 'message' ? (
+        <MessageThread
+          userId={userId}
+          partnerId={clientId}
+          clientId={clientId}
+          empty="Henüz mesaj yok. İlk mesajı sen yaz."
+          placeholder={name ? `${name.trim().split(/\s+/)[0]} için mesaj` : 'Mesaj yaz'}
+          bottomInset={insets.bottom}
+        />
       ) : (
         <ScrollView
-          style={{ flex: 1 }}
+          key={section}
           contentContainerStyle={{
-            paddingHorizontal: theme.spacing.xl,
-            paddingBottom: theme.spacing.xxxl,
-            gap: theme.spacing.lg,
+            paddingHorizontal: GUTTER,
+            paddingTop: 12,
+            paddingBottom: insets.bottom + 32,
           }}
           keyboardShouldPersistTaps="handled"
         >
-          {section === 'activity' ? (
-            <CoachActivityPanel clientId={clientId} />
+          {section === 'summary' ? (
+            <ClientSummary clientId={clientId} />
+          ) : section === 'form' ? (
+            <CoachFormCheckReview
+              clientId={clientId}
+              drafts={drafts}
+              onDraft={(formId, text) => setDrafts((current) => ({ ...current, [formId]: text }))}
+            />
           ) : (
-            <CoachFormCheckReview clientId={clientId} />
+            <ApprovalReview clientId={clientId} approvalId={approvalId} />
           )}
         </ScrollView>
       )}
-    </View>
+    </KeyboardAvoidingView>
   )
 }

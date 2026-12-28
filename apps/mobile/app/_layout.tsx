@@ -7,8 +7,10 @@ import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 
+import { ToastHost } from '../components/ToastHost'
 import { fontAssets } from '../lib/fonts'
 import { AppProviders } from '../lib/providers'
+import { usePushSession } from '../lib/push/usePush'
 import { fontFamily, useTheme } from '../lib/theme'
 
 // Kök yerleşim: önce paylaşılan sağlayıcılar (Supabase/Notifier/Query enjeksiyonu),
@@ -75,6 +77,7 @@ function useGate(): Gate {
 function RootNavigator() {
   const gate = useGate()
   const theme = useTheme()
+  usePushSession(gate === 'client' || gate === 'coach' ? gate : null)
 
   return (
     <Stack
@@ -86,6 +89,7 @@ function RootNavigator() {
           color: theme.colors.textPrimary,
         },
         headerShadowVisible: false,
+        headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: theme.colors.bg },
       }}
     >
@@ -96,16 +100,21 @@ function RootNavigator() {
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={gate === 'step-up'}>
-        <Stack.Screen name="step-up" options={{ title: 'İki adımlı doğrulama' }} />
+        <Stack.Screen name="step-up" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={gate === 'coach'}>
         <Stack.Screen name="(coach)" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={gate === 'coach-no-mfa'}>
-        <Stack.Screen name="coach-no-mfa" options={{ title: 'Koç paneli' }} />
+        <Stack.Screen name="coach-no-mfa" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={gate === 'client'}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        {/* Client screens above the tabs. Declared here so a link cannot open them without a
+            client session. */}
+        <Stack.Screen name="workout-session" options={{ headerShown: false }} />
+        <Stack.Screen name="form-check" options={{ headerShown: false }} />
+        <Stack.Screen name="periodization" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   )
@@ -127,6 +136,7 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <RootNavigator />
+      <ToastHost />
       <StatusBar style="auto" />
     </AppProviders>
   )

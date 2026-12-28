@@ -13,7 +13,8 @@ export interface ExpoMessage {
   body: string
   sound: 'default'
   channelId: 'default'
-  data: { url: string }
+  /** `user_id` lets the app ignore a tap when someone else is signed in by then. */
+  data: { url: string; user_id: string }
 }
 
 /** Expo accepts at most 100 messages per request. */
@@ -35,7 +36,10 @@ export function parseRequest(value: unknown): PushRequest | null {
   return { userId, kind }
 }
 
-export function buildMessages(tokens: readonly string[], kind: PushKind): ExpoMessage[] {
+export function buildMessages(
+  tokens: readonly string[],
+  { userId, kind }: PushRequest
+): ExpoMessage[] {
   const { body, url } = TEXT[kind]
   return tokens.map((to) => ({
     to,
@@ -43,7 +47,7 @@ export function buildMessages(tokens: readonly string[], kind: PushKind): ExpoMe
     body,
     sound: 'default',
     channelId: 'default',
-    data: { url },
+    data: { url, user_id: userId },
   }))
 }
 

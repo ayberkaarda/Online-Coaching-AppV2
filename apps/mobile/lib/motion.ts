@@ -6,12 +6,12 @@ import * as Haptics from 'expo-haptics'
 import { Platform } from 'react-native'
 import { Easing } from 'react-native-reanimated'
 
-/** Süreler (ms). fast = basış/hover, base = sayfa/sheet, reward = set/PR ödül anı,
- * pulse = skeleton nabzı (tek döngüsel istisna). */
+/** Durations (ms). fast = press, settle = a saved set taking its place in the row,
+ * base = sheets and toasts, pulse = skeleton (the only loop). */
 export const duration = {
   fast: 120,
+  settle: 200,
   base: 220,
-  reward: 600,
   pulse: 1600,
 } as const
 

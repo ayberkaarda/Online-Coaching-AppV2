@@ -1,12 +1,10 @@
-// İkon düğmesi — başlık/eylem ikonları (ayar dişlisi vb.). Dokunma hedefi ≥44px.
-// Renk token'dan; basılıyken hafif opaklık. İkonlar Lucide (web ile aynı aile).
+// Icon-only button with a 44 px target. The label is required: it is the only name it has.
 
-import { Pressable, type ViewStyle } from 'react-native'
+import type { StyleProp, ViewStyle } from 'react-native'
 
 import { useTheme, type ColorToken } from '../../lib/theme'
 import { Icon, type IconName } from './Icon'
-
-export type { IconName } from './Icon'
+import { PressableScale } from './PressableScale'
 
 interface IconButtonProps {
   name: IconName
@@ -14,7 +12,8 @@ interface IconButtonProps {
   accessibilityLabel: string
   color?: ColorToken
   size?: number
-  style?: ViewStyle
+  disabled?: boolean
+  style?: StyleProp<ViewStyle>
 }
 
 export function IconButton({
@@ -23,28 +22,31 @@ export function IconButton({
   accessibilityLabel,
   color = 'textPrimary',
   size = 22,
+  disabled = false,
   style,
 }: IconButtonProps) {
   const theme = useTheme()
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      hitSlop={8}
-      style={({ pressed }) => [
+      accessibilityState={{ disabled }}
+      style={[
         {
-          minWidth: 44,
-          minHeight: 44,
+          width: 44,
+          height: 44,
+          flexShrink: 0,
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: theme.radius.control,
-          opacity: pressed ? 0.6 : 1,
         },
         style,
+        disabled && { opacity: 0.45 },
       ]}
     >
       <Icon name={name} size={size} color={theme.colors[color]} />
-    </Pressable>
+    </PressableScale>
   )
 }

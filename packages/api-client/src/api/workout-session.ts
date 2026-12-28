@@ -92,7 +92,19 @@ export interface CompleteWorkoutSessionInput {
   notes?: string | null
 }
 
-/** Bir antrenman oturumunu bitirir (`ended_at` damgalanır). */
+/**
+ * PostgREST answers an update or delete that matched no row with success. Row level security
+ * hides rows in the same way, so "nothing matched" can mean "sent as the wrong user" and must
+ * never be taken for "done".
+ */
+function noRowError(op: 'update' | 'delete', table: string): Error {
+  return wrapSupabaseError(
+    { message: `${table}: ${op} matched no row`, code: 'P0002' },
+    { table, op }
+  )
+}
+
+/** Bir antrenman oturumunu bitirir (`ended_at` damgalanır). Fails when no row was changed. */
 export async function completeWorkoutSession(
   supabase: SupabaseClient<Database>,
   { id, ended_at, perceived_difficulty, notes }: CompleteWorkoutSessionInput
@@ -104,8 +116,13 @@ export async function completeWorkoutSession(
   if (perceived_difficulty !== undefined) update.perceived_difficulty = perceived_difficulty
   if (notes !== undefined) update.notes = notes
 
-  const { error } = await supabase.from('workout_sessions').update(update).eq('id', id)
+  const { data, error } = await supabase
+    .from('workout_sessions')
+    .update(update)
+    .eq('id', id)
+    .select('id')
   if (error) throw wrapSupabaseError(error, { table: 'workout_sessions', op: 'update' })
+  if (data.length === 0) throw noRowError('update', 'workout_sessions')
 }
 
 /** `insertWorkoutSetIdempotent`'in girdisi — `workout_logs` satırının tamamı. */
@@ -130,4 +147,46 @@ export async function insertWorkoutSetIdempotent(
     if (error.code === '23505') return
     throw wrapSupabaseError(error, { table: 'workout_logs', op: 'insert' })
   }
+}
+
+export interface DeleteWorkoutSetInput {
+  client_id: string
+  /** Proves, when no set matched, that the caller may see this workout at all. */
+  session_id: string
+  client_mutation_id: string
+}
+
+/**
+ * Takes back one set by its client-generated key. Idempotent: a set that is already gone is not
+ * an error, so the offline outbox can retry it. But no matching row counts as "gone" only when
+ * the caller can read the workout and the set is not in it; otherwise the rows were hidden from
+ * this user (another account, or a session that still needs its second factor).
+ */
+export async function deleteWorkoutSet(
+  supabase: SupabaseClient<Database>,
+  { client_id, session_id, client_mutation_id }: DeleteWorkoutSetInput
+): Promise<void> {
+  const { data: deleted, error } = await supabase
+    .from('workout_logs')
+    .delete()
+    .eq('client_id', client_id)
+    .eq('client_mutation_id', client_mutation_id)
+    .select('id')
+  if (error) throw wrapSupabaseError(error, { table: 'workout_logs', op: 'delete' })
+  if (deleted.length > 0) return
+
+  const { data: visible, error: sessionError } = await supabase
+    .from('workout_sessions')
+    .select('id')
+    .eq('id', session_id)
+  if (sessionError) {
+    throw wrapSupabaseError(sessionError, { table: 'workout_sessions', op: 'select' })
+  }
+  const { data: left, error: logError } = await supabase
+    .from('workout_logs')
+    .select('id')
+    .eq('client_id', client_id)
+    .eq('client_mutation_id', client_mutation_id)
+  if (logError) throw wrapSupabaseError(logError, { table: 'workout_logs', op: 'select' })
+  if (visible.length === 0 || left.length > 0) throw noRowError('delete', 'workout_logs')
 }

@@ -13,18 +13,32 @@
 
 import {
   completeWorkoutSession,
+  deleteWorkoutSet,
   insertWorkoutSession,
   insertWorkoutSetIdempotent,
   type CompleteWorkoutSessionInput,
+  type DeleteWorkoutSetInput,
   type WorkoutLogInsert,
   type WorkoutSessionInsert,
 } from '@repo/api-client/api/workout-session'
 import { useSupabaseClient } from '@repo/api-client/context'
+import { queryKeyRoots } from '@repo/api-client/query/keys'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 
+import { useCurrentUserId } from '../useCurrentUserId'
+import { openWorkouts } from '../workout/activeWorkout'
 import { flushQueue, type OpHandlers } from './engine'
-import { initQueue, markFailed, markSynced, pendingCount, pendingItems } from './queue'
+import {
+  initQueue,
+  markFailed,
+  markSynced,
+  pendingCount,
+  pendingItems,
+  queueOwner,
+  setQueueOwner,
+} from './queue'
 import { onFlushRequest, refreshPendingCount } from './syncStore'
 
 const BACKOFF_BASE_MS = 2000
@@ -36,20 +50,24 @@ const opHandlers: OpHandlers = {
     insertWorkoutSession(supabase, payload as WorkoutSessionInsert),
   create_set: (supabase, payload) =>
     insertWorkoutSetIdempotent(supabase, payload as WorkoutLogInsert),
+  delete_set: (supabase, payload) => deleteWorkoutSet(supabase, payload as DeleteWorkoutSetInput),
   complete_session: (supabase, payload) =>
     completeWorkoutSession(supabase, payload as CompleteWorkoutSessionInput),
 }
 
 export function SyncEngine(): null {
   const supabase = useSupabaseClient()
+  const queryClient = useQueryClient()
+  const userId = useCurrentUserId()
 
   // Yeniden render'a karşı sabit tutulacak zamanlayıcı/kilit/backoff durumu.
-  const flushingRef = useRef(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const attemptRef = useRef(0)
 
   useEffect(() => {
     let cancelled = false
+    // Per account: a request of the previous one that still hangs must not hold back this one.
+    let flushing = false
 
     function clearTimer(): void {
       if (timerRef.current !== null) {
@@ -68,31 +86,43 @@ export function SyncEngine(): null {
     }
 
     async function runFlush(): Promise<void> {
-      if (cancelled || flushingRef.current) return
+      if (cancelled || flushing) return
       if (pendingCount() === 0) {
         clearTimer()
         attemptRef.current = 0
         refreshPendingCount()
         return
       }
-      flushingRef.current = true
+      flushing = true
+      let failed = true
       try {
         const result = await flushQueue(supabase, {
+          owner: () => (cancelled ? null : queueOwner()),
           pendingItems,
           markSynced,
           markFailed,
           handlers: opHandlers,
         })
         refreshPendingCount()
+        if (cancelled) return
+        if (result.synced > 0) {
+          // The screens read finished workouts and past sets from the server.
+          void queryClient.invalidateQueries({ queryKey: queryKeyRoots.workoutLogs })
+          void queryClient.invalidateQueries({ queryKey: queryKeyRoots.workoutSessions })
+        }
         if (result.failed || result.remaining > 0) {
           scheduleRetry() // hâlâ pending → backoff ile yeniden dene
         } else {
           clearTimer()
           attemptRef.current = 0
         }
+        failed = result.failed
       } finally {
-        flushingRef.current = false
+        flushing = false
       }
+      // Items added while this flush was running were skipped by `flushing`; send them now
+      // instead of waiting for the next tap or the next return to the foreground.
+      if (!failed && pendingCount() > 0) void runFlush()
     }
 
     /** Dış tetikleyici (enqueue / rozet): backoff'u sıfırla, hemen dene. */
@@ -103,6 +133,8 @@ export function SyncEngine(): null {
 
     // 1) Mount: tabloyu kur, sayacı tazele, ilk flush (crash recovery drenajı).
     initQueue()
+    setQueueOwner(userId ?? null)
+    openWorkouts(userId ?? null)
     refreshPendingCount()
     flushNow()
 
@@ -120,7 +152,7 @@ export function SyncEngine(): null {
       appStateSub.remove()
       unregister()
     }
-  }, [supabase])
+  }, [supabase, queryClient, userId])
 
   return null
 }

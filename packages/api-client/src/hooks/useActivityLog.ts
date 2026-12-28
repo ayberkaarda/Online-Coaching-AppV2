@@ -83,7 +83,7 @@ export const ACTIVITY_EVENT_LABELS: Record<ActivityEventType, string> = {
   daily_log_submitted: 'Günlük veri girişi',
   form_check_uploaded: 'Form check yüklemesi',
   message_sent: 'Mesaj gönderimi',
-  ai_generated: 'AI üretimi',
+  ai_generated: 'Otomatik taslak',
   login: 'Giriş',
   logout: 'Çıkış',
 }
