@@ -19,7 +19,7 @@ export function AnnouncementsScreen(): JSX.Element {
   const target = profiles.find((profile) => profile.id === params.get('to'))?.id
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-5 pt-5 pb-12 md:px-8">
+    <main id="main-content" className="max-w-6xl px-5 pt-5 pb-12 md:px-8">
       <h1 className="text-31 font-extrabold text-fg">Duyurular</h1>
       <div className="mt-6 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <QueryState

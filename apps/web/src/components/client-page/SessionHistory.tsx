@@ -51,7 +51,7 @@ export function SessionHistory({ clientId }: { clientId: string }): JSX.Element 
                   {capitalize(formatWhen(session.sortedAt))}
                   <span className="text-sm font-normal text-fg-muted">
                     {session.sets.length} set
-                    {session.completedAt === null ? ', bitirilmedi' : ''}
+                    {session.completedAt === null ? ', bitirilmedi' : ', tamamlandı'}
                   </span>
                 </h3>
                 <dl className="mt-1">
