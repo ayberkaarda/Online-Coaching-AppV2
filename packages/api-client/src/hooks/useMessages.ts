@@ -572,3 +572,35 @@ export function useMessageAttachmentDownloadUrl(path: string | null | undefined,
       ),
   })
 }
+
+export interface UnreadMessages {
+  count: number
+  latest: Message | null
+}
+
+/**
+ * Unread messages for the signed-in user in one conversation: how many, and the newest one.
+ * The key sits under `unreadCount`, so everything that refreshes the count refreshes this too.
+ */
+export function useUnreadMessages(clientId?: string) {
+  const supabase = useSupabaseClient()
+  const { data: session } = useSession()
+  const viewerId = session?.user.id
+
+  return useQuery({
+    queryKey: [...queryKeys.unreadCount(clientId, viewerId), 'latest'] as const,
+    enabled: Boolean(clientId && viewerId),
+    queryFn: async (): Promise<UnreadMessages> => {
+      const { data, count, error } = await supabase
+        .from('messages')
+        .select('*', { count: 'exact' })
+        .eq('client_id', clientId ?? '')
+        .eq('receiver_id', viewerId ?? '')
+        .is('read_at', null)
+        .order('created_at', { ascending: false })
+        .limit(1)
+      if (error) throw wrapSupabaseError(error, { table: 'messages', op: 'select' })
+      return { count: count ?? data.length, latest: data[0] ?? null }
+    },
+  })
+}
