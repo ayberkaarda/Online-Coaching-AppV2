@@ -18,11 +18,12 @@
 // (Faz 4.5 commit 5 öncesi kural `packages/api-client/src/hooks/**` diyordu); bu dosya o kuralın içindedir,
 // bileşenler bu hook üzerinden okur.
 
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type { DayName } from '@repo/types'
 
 import { useSupabaseClient } from '../context'
+import { useNotifier } from '../notify'
 import { queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 
@@ -35,6 +36,7 @@ export interface PlanExerciseRow {
   name: string | null
   target_sets: number | null
   target_reps: number | null
+  target_weight_kg: number | null
   video_url: string | null
   target_rpe: number | null
   target_percent_1rm: number | null
@@ -47,6 +49,8 @@ export interface SessionExercise {
   name: string
   sets: number
   reps: number
+  /** Weight set by the coach, or null when the plan has none. */
+  weightKg: number | null
   videoUrl: string | null
 }
 
@@ -82,6 +86,7 @@ export function rowsToSessionExercises(
       name: row.name,
       sets: row.target_sets,
       reps: row.target_reps,
+      weightKg: row.target_weight_kg,
       videoUrl: row.video_url,
     }))
 }
@@ -108,13 +113,50 @@ export function useWorkoutPlanExercises(clientId?: string) {
       const { data, error } = await supabase
         .from('workout_plans')
         .select(
-          'id, workout_plan_exercises(id, day, position, raw_line, name, target_sets, target_reps, video_url, target_rpe, target_percent_1rm)'
+          'id, workout_plan_exercises(id, day, position, raw_line, name, target_sets, target_reps, target_weight_kg, video_url, target_rpe, target_percent_1rm)'
         )
         .eq('client_id', clientId ?? '')
         .eq('is_active', true)
         .maybeSingle()
       if (error) throw wrapSupabaseError(error, { table: 'workout_plans', op: 'select' })
       return data?.workout_plan_exercises ?? []
+    },
+  })
+}
+
+/** Accepts only an https link, the same rule as the database constraint. */
+export function normalizeVideoUrl(value: string): string | null {
+  const trimmed = value.trim()
+  if (trimmed === '') return null
+  if (!/^https:\/\/\S+$/.test(trimmed) || trimmed.length > 500) {
+    throw new Error('Video bağlantısı https:// ile başlamalı.')
+  }
+  return trimmed
+}
+
+/** Sets or clears the technique video of one exercise in the active plan. */
+export function useSaveExerciseVideo(clientId: string) {
+  const supabase = useSupabaseClient()
+  const notify = useNotifier()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: { planExerciseId: string; url: string }): Promise<void> => {
+      const { data, error } = await supabase
+        .from('workout_plan_exercises')
+        .update({ video_url: normalizeVideoUrl(input.url) })
+        .eq('id', input.planExerciseId)
+        .select('id')
+      if (error) throw wrapSupabaseError(error, { table: 'workout_plan_exercises', op: 'update' })
+      // RLS filters silently; zero rows means the plan changed meanwhile.
+      if (data.length === 0) throw new Error('Egzersiz artık planda yok. Sayfayı yenileyin.')
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.workoutPlan(clientId) })
+      notify.success('Video bağlantısı kaydedildi.')
+    },
+    onError: (error: Error) => {
+      notify.error(`Video kaydedilemedi: ${error.message}`)
     },
   })
 }

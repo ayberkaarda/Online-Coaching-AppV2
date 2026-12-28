@@ -7883,7 +7883,9 @@ declare
     -- Faz 4.8 (§7c) — etkinlik kaydı:
     'activity_sessions', 'activity_events',
     -- İmza Dilimi (20260821120000_bb_signature_slice.sql) — 16 -> 18:
-    'workout_sessions', 'mesocycles'
+    'workout_sessions', 'mesocycles',
+    -- 20261228110000 / 20261228130000:
+    'progression_decisions', 'device_push_tokens'
   ];
   v_ok      int;
   v_total   int;
@@ -7904,7 +7906,7 @@ begin
      and p.with_check like '%is_coach%'
      and p.with_check like '%aal2%';
 
-  if v_ok <> 18 then
+  if v_ok <> 20 then
     select string_agg(e, ', ' order by e) into v_missing
       from unnest(v_expected) as e
      where not exists (
@@ -7916,15 +7918,15 @@ begin
           and p.qual like '%is_coach%' and p.qual like '%aal2%'
           and p.with_check like '%is_coach%' and p.with_check like '%aal2%'
      );
-    raise exception 'BASARISIZ [131a]: 18 beklenirken % dogru politika var. Eksik/bozuk: %', v_ok, coalesce(v_missing, '(bilinmiyor)');
+    raise exception 'BASARISIZ [131a]: 20 beklenirken % dogru politika var. Eksik/bozuk: %', v_ok, coalesce(v_missing, '(bilinmiyor)');
   end if;
 
   -- (b) `mfa_aal2_gate` adıyla BAŞKA bir tabloya politika sızmış mı?
   select count(*) into v_total
     from pg_policies p
    where p.schemaname = 'public' and p.policyname = 'mfa_aal2_gate';
-  if v_total <> 18 then
-    raise exception 'BASARISIZ [131b]: mfa_aal2_gate adli politika sayisi % (18 bekleniyordu).', v_total;
+  if v_total <> 20 then
+    raise exception 'BASARISIZ [131b]: mfa_aal2_gate adli politika sayisi % (20 bekleniyordu).', v_total;
   end if;
 
   -- (c) ŞEMA SÜRÜKLENMESİ: public'te, 18 kapılı tablo ve bilinen muafiyetler
@@ -7955,7 +7957,7 @@ begin
     raise exception 'BASARISIZ [131d]: public.is_coach() SECURITY DEFINER degil -- aal2 kapisi SESSIZCE ETKISIZ.';
   end if;
 
-  raise notice 'GECTI [131 18/18 mfa_aal2_gate RESTRICTIVE+ALL+authenticated, using+with_check dolu, sema surukleme yok, is_coach DEFINER]';
+  raise notice 'GECTI [131 20/20 mfa_aal2_gate RESTRICTIVE+ALL+authenticated, using+with_check dolu, sema surukleme yok, is_coach DEFINER]';
 end $$;
 rollback;
 
@@ -9060,10 +9062,10 @@ declare
 begin
   v_before := public.account_deletion_manifest('c0000000-0000-0000-0000-000000000143'::uuid);
 
-  -- (a) MANİFEST 17 ANAHTAR
+  -- (a) MANİFEST 21 ANAHTAR
   select count(*) into v_keys from jsonb_object_keys(v_before -> 'rows');
-  if v_keys <> 17 then
-    raise exception 'BASARISIZ [143a]: manifest % tablo sayiyor (17 bekleniyordu) -- iki yeni tablo eklenmemis olabilir', v_keys;
+  if v_keys <> 21 then
+    raise exception 'BASARISIZ [143a]: manifest % tablo sayiyor (21 bekleniyordu) -- iki yeni tablo eklenmemis olabilir', v_keys;
   end if;
   if not (v_before -> 'rows' ? 'activity_sessions') or not (v_before -> 'rows' ? 'activity_events') then
     raise exception 'BASARISIZ [143a]: manifest activity_* anahtarlarini DONDURMUYOR';
@@ -10125,14 +10127,16 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","aal":"aal1"}';
 do $$
 declare
-  -- 18 kapili tablonun profiles DISINDAKI 17'si.
+  -- 20 kapili tablonun profiles DISINDAKI 19'u.
   v_tables text[] := array[
     'notifications', 'messages', 'form_checks', 'daily_logs', 'workout_logs',
     'nutrition_logs', 'program_approvals', 'workout_plans', 'workout_plan_exercises',
     'nutrition_plans', 'nutrition_plan_meals', 'progress_entries', 'progress_photos',
     'activity_sessions', 'activity_events',
     -- İmza Dilimi (20260821120000_bb_signature_slice.sql):
-    'workout_sessions', 'mesocycles'
+    'workout_sessions', 'mesocycles',
+    -- 20261228110000 / 20261228130000:
+    'progression_decisions', 'device_push_tokens'
   ];
   v_table text;
   v_n     bigint;
@@ -10146,8 +10150,8 @@ begin
     end if;
     v_seen := v_seen + 1;
   end loop;
-  if v_seen <> 17 then
-    raise exception 'BASARISIZ [149]: 17 tablo beklenirken % olculdu.', v_seen;
+  if v_seen <> 19 then
+    raise exception 'BASARISIZ [149]: 19 tablo beklenirken % olculdu.', v_seen;
   end if;
 
   -- KRITIK ISTISNA: kendi profiles satirini OKUYABILMELI (pasif ekran).
@@ -10405,7 +10409,9 @@ declare
     'workout_plan_exercises', 'nutrition_plans', 'nutrition_plan_meals',
     'progress_entries', 'progress_photos', 'activity_sessions', 'activity_events',
     -- İmza Dilimi (20260821120000_bb_signature_slice.sql) — 16 -> 18:
-    'workout_sessions', 'mesocycles'
+    'workout_sessions', 'mesocycles',
+    -- 20261228110000 / 20261228130000:
+    'progression_decisions', 'device_push_tokens'
   ];
   v_ok int; v_total int; v_extra text; v_prof_using text; v_prof_check text;
 begin
@@ -10417,15 +10423,15 @@ begin
      and p.permissive='RESTRICTIVE' and p.cmd='ALL'
      and p.roles='{authenticated}'::name[]
      and p.qual like '%is_active_user%' and p.with_check like '%is_active_user%';
-  if v_ok <> 18 then
-    raise exception 'BASARISIZ [152c]: 18 beklenirken % dogru account_active_gate politikasi', v_ok;
+  if v_ok <> 20 then
+    raise exception 'BASARISIZ [152c]: 20 beklenirken % dogru account_active_gate politikasi', v_ok;
   end if;
 
   -- Baska tabloya sizmis mi? (tam 18)
   select count(*) into v_total
     from pg_policies where schemaname='public' and policyname='account_active_gate';
-  if v_total <> 18 then
-    raise exception 'BASARISIZ [152c]: account_active_gate politika sayisi % (18 bekleniyordu)', v_total;
+  if v_total <> 20 then
+    raise exception 'BASARISIZ [152c]: account_active_gate politika sayisi % (20 bekleniyordu)', v_total;
   end if;
 
   -- profiles ISTISNASI: using auth.uid() TASIR, with_check TASIMAZ.
@@ -10460,7 +10466,7 @@ begin
     raise exception 'BASARISIZ [152c]: public.is_active_user() SECURITY DEFINER degil';
   end if;
 
-  raise notice 'GECTI [152c 18/18 account_active_gate RESTRICTIVE+ALL+authenticated, profiles istisnasi dogru, surukleme yok, is_active_user DEFINER]';
+  raise notice 'GECTI [152c 20/20 account_active_gate RESTRICTIVE+ALL+authenticated, profiles istisnasi dogru, surukleme yok, is_active_user DEFINER]';
 end $$;
 rollback;
 
@@ -10761,8 +10767,380 @@ rollback;
 
 
 -- =============================================================================
+-- 159) PLAN KAYDI video, hedef ve MEZOSİKLÜ KAYBETMEZ (20261228100000)
+-- =============================================================================
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal2"}';
+do $$
+declare
+  c_a   constant uuid := '22222222-2222-2222-2222-222222222222';
+  v_old uuid;
+  v_new uuid;
+  v_ex  uuid;
+  v_row record;
+  v_n   int;
+  v_state text;
+begin
+  perform public.save_workout_plan(array[c_a], jsonb_build_object('Pazartesi', E'1. Test Squat - 4x8\n2. Test Row - 3x10'));
+  select id into v_old from public.workout_plans where client_id = c_a and is_active;
+
+  update public.workout_plan_exercises
+     set video_url = 'https://example.com/squat', target_weight_kg = 80, target_rpe = 8
+   where plan_id = v_old and name = 'Test Squat';
+  insert into public.mesocycles (plan_id, name, weeks, deload_week, goal)
+  values (v_old, 'Test Blok', 6, 6, 'bulk');
+
+  -- (a) TASLAK: satırlar yeniden yazılır, bilgi kalır, mezosiklü çoğalmaz.
+  delete from public.workout_logs where plan_exercise_id in (select id from public.workout_plan_exercises where plan_id = v_old);
+  perform public.save_workout_plan(array[c_a], jsonb_build_object('Salı', E'1. test squat - 5x5\n2. Test Curl - 3x12'));
+  select * into v_row from public.workout_plan_exercises where plan_id = v_old and name = 'test squat';
+  if v_row.video_url is distinct from 'https://example.com/squat' or v_row.target_weight_kg is distinct from 80 or v_row.target_rpe is distinct from 8 then
+    raise exception 'BASARISIZ [159a]: taslak kaydinda video/hedef kayboldu -> %', to_jsonb(v_row);
+  end if;
+  if exists (select 1 from public.workout_plan_exercises where plan_id = v_old and name = 'Test Curl' and num_nonnulls(video_url, target_weight_kg, target_rpe) > 0) then
+    raise exception 'BASARISIZ [159a]: bilgi BASKA egzersize tasindi';
+  end if;
+  select count(*) into v_n from public.mesocycles where plan_id = v_old;
+  if v_n <> 1 then raise exception 'BASARISIZ [159a]: taslakta mezosiklu sayisi % (1 bekleniyordu)', v_n; end if;
+
+  -- (b) https disi baglanti RED.
+  begin
+    update public.workout_plan_exercises set video_url = 'javascript:alert(1)' where id = v_row.id;
+    raise exception 'BASARISIZ [159b]: https olmayan video_url KABUL edildi';
+  exception when check_violation then null;
+  end;
+
+  -- (c) YAYIN: danisanin logu varken yeni versiyon acilir, bilgi yeni satira tasinir.
+  v_ex := v_row.id;
+  perform set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
+  insert into public.workout_logs (client_id, exercise_name, weight_kg, reps, plan_exercise_id) values (c_a, 'test squat', 80, 5, v_ex);
+  perform set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal2"}', true);
+  perform public.save_workout_plan(array[c_a], jsonb_build_object('Cuma', '1. Test Squat - 4x6'));
+  select id into v_new from public.workout_plans where client_id = c_a and is_active;
+  if v_new = v_old then raise exception 'BASARISIZ [159c kurulum]: yeni versiyon acilmadi'; end if;
+  if not exists (select 1 from public.workout_plan_exercises where plan_id = v_new and name = 'Test Squat' and video_url = 'https://example.com/squat' and target_weight_kg = 80) then
+    raise exception 'BASARISIZ [159c]: yayinda video/hedef kayboldu';
+  end if;
+  if not exists (select 1 from public.mesocycles where plan_id = v_new and name = 'Test Blok' and weeks = 6 and deload_week = 6)
+     or not exists (select 1 from public.mesocycles where plan_id = v_old) then
+    raise exception 'BASARISIZ [159c]: mezosiklu yeni versiyona tasinmadi ya da arsivden silindi';
+  end if;
+
+  -- (d) Arsivlenmis versiyon artik degistirilemez (acik kalmis eski duzenleyici).
+  begin
+    update public.workout_plan_exercises set target_weight_kg = 1 where plan_id = v_old;
+    raise exception 'BASARISIZ [159d]: arsivdeki egzersiz GUNCELLENDI';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+  begin
+    delete from public.mesocycles where plan_id = v_old;
+    raise exception 'BASARISIZ [159d]: arsivdeki mezosiklu SILINDI';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+
+  -- (e) Ayni egzersiz birden cok satirda: her satir KENDI hedefini korur, hedefsiz satir hedefsiz kalir.
+  perform public.save_workout_plan(array[c_a], jsonb_build_object(
+    'Pazartesi', E'1. Test Press - 3x5\n2. Test Press - 3x10', 'Cuma', '1. Test Press - 5x5', 'Pazar', '1. Test Dip - 3x8'));
+  select id into v_new from public.workout_plans where client_id = c_a and is_active;
+  update public.workout_plan_exercises set target_weight_kg = 100 where plan_id = v_new and day = 'Pazartesi' and target_reps = 5;
+  update public.workout_plan_exercises set target_weight_kg = 70  where plan_id = v_new and day = 'Pazartesi' and target_reps = 10;
+  update public.workout_plan_exercises set target_weight_kg = 40  where plan_id = v_new and name = 'Test Dip';
+  -- Ilk satir silinir, Dip baska gune tasinir, Cuma'nin set/tekrari degisir.
+  perform public.save_workout_plan(array[c_a], jsonb_build_object(
+    'Pazartesi', '1. Test Press - 3x10', 'Çarşamba', '1. Test Dip - 3x8', 'Cuma', '1. Test Press - 5x4'));
+  select string_agg(e.day || ':' || e.name || ':' || coalesce(trim_scale(e.target_weight_kg)::text, '-'), ' ' order by e.day)
+    into v_state
+    from public.workout_plan_exercises e join public.workout_plans p on p.id = e.plan_id
+   where p.client_id = c_a and p.is_active;
+  if v_state not like '%Pazartesi:Test Press:70%' or v_state not like '%Cuma:Test Press:-%' or v_state not like '%Test Dip:40%' then
+    raise exception 'BASARISIZ [159e]: hedefler karisti -> %', v_state;
+  end if;
+  -- (f) Gunler yer degistirince hedef, set x tekrar ile birlikte tasinir. Taslakta satir kimligi korunur.
+  perform public.save_workout_plan(array[c_a], jsonb_build_object('Pazartesi', '1. Test Lunge - 3x5', 'Cuma', '1. Test Lunge - 3x12'));
+  select id into v_new from public.workout_plans where client_id = c_a and is_active;
+  update public.workout_plan_exercises set target_weight_kg = 100 where plan_id = v_new and day = 'Pazartesi' returning id into v_ex;
+  update public.workout_plan_exercises set target_weight_kg = 60  where plan_id = v_new and day = 'Cuma';
+  perform public.save_workout_plan(array[c_a], jsonb_build_object('Pazartesi', '1. Test Lunge - 3x12', 'Cuma', '1. Test Lunge - 3x5'));
+  if not exists (select 1 from public.workout_plan_exercises where id = v_ex and day = 'Cuma' and target_reps = 5 and target_weight_kg = 100)
+     or not exists (select 1 from public.workout_plan_exercises where plan_id = v_new and day = 'Pazartesi' and target_reps = 12 and target_weight_kg = 60) then
+    raise exception 'BASARISIZ [159f]: gun degisiminde hedef ya da satir kimligi kayboldu';
+  end if;
+  raise notice 'GECTI [159 plan kaydi video, hedef ve mezosikluyu korur; https disi baglanti RED]';
+end $$;
+rollback;
+
+
+-- =============================================================================
+-- 160) AĞIRLIK ÖNERİSİ KARARI YALNIZCA KOÇUNDUR (20261228110000)
+-- =============================================================================
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal2"}';
+do $$
+declare
+  c_a constant uuid := '22222222-2222-2222-2222-222222222222';
+  c_t constant timestamptz := '2026-01-05 10:00+00';
+  v_before int;
+  v_after  int;
+  v_n int;
+  v_msg text;
+  v_mon uuid[];
+  v_all uuid[];
+begin
+  perform public.save_workout_plan(array[c_a], jsonb_build_object('Pazartesi', '1. Test Press - 3x8', 'Cuma', '1. Test Press - 3x12'));
+  select array_agg(e.id) filter (where e.day = 'Pazartesi'), array_agg(e.id) into v_mon, v_all
+    from public.workout_plan_exercises e join public.workout_plans p on p.id = e.plan_id
+   where p.client_id = c_a and p.is_active;
+  select count(*) into v_before from public.notifications where client_id = c_a;
+
+  -- (a) KABUL: hedef guncellenir, danisana bildirim gider.
+  perform public.decide_progression(c_a, 'test press', 'accepted', 60, 62.5, c_t, v_mon);
+  if not exists (select 1 from public.workout_plan_exercises e join public.workout_plans p on p.id = e.plan_id
+                  where p.client_id = c_a and p.is_active and e.name = 'Test Press' and e.target_weight_kg = 62.5) then
+    raise exception 'BASARISIZ [160a]: hedef agirlik guncellenmedi';
+  end if;
+  if exists (select 1 from public.workout_plan_exercises where id = any (v_all) and day = 'Cuma' and target_weight_kg is not null) then
+    raise exception 'BASARISIZ [160a]: oneri BASKA gunun hedefini de degistirdi';
+  end if;
+  select message into v_msg from public.notifications where client_id = c_a and title = 'Yeni hedef ağırlık' order by created_at desc limit 1;
+  if v_msg is distinct from 'test press (Pazartesi) için yeni hedefin 62,5 kg.' then
+    raise exception 'BASARISIZ [160a]: bildirim metni -> %', v_msg;
+  end if;
+
+  -- (b) Ayni kanit icin ikinci karar RED (cift tiklama).
+  begin
+    perform public.decide_progression(c_a, 'Test Press', 'accepted', 60, 62.5, c_t, v_mon);
+    raise exception 'BASARISIZ [160b]: ayni kanit icin ikinci karar YAZILDI';
+  exception when unique_violation then null;
+  end;
+
+  -- (c) RED karari planı degistirmez, bildirim uretmez.
+  perform public.decide_progression(c_a, 'Test Press', 'dismissed', 62.5, 65, c_t + interval '1 day', v_mon);
+  select count(*) into v_after from public.notifications where client_id = c_a;
+  if v_after <> v_before + 1 then
+    raise exception 'BASARISIZ [160c]: bildirim sayisi % -> % (tam 1 artmaliydi)', v_before, v_after;
+  end if;
+
+  -- (d) Planda olmayan egzersiz: hata VE karar satiri kalmaz (atomiklik).
+  begin
+    perform public.decide_progression(c_a, 'Olmayan Hareket', 'accepted', 10, 12.5, c_t, v_mon);
+    raise exception 'BASARISIZ [160d]: planda olmayan egzersiz KABUL edildi';
+  exception when no_data_found then null;
+  end;
+  select count(*) into v_n from public.progression_decisions where exercise_name = 'Olmayan Hareket';
+  if v_n <> 0 then raise exception 'BASARISIZ [160d]: hatadan sonra karar satiri KALDI'; end if;
+
+  -- (d2) Satirlardan biri artik planda degilse karar tumden reddedilir.
+  begin
+    perform public.decide_progression(c_a, 'Test Press', 'accepted', 60, 65, c_t + interval '2 days', v_mon || gen_random_uuid());
+    raise exception 'BASARISIZ [160d]: eskimis plan satiriyla karar KABUL edildi';
+  exception when no_data_found then null;
+  end;
+  begin
+    perform public.decide_progression(c_a, 'Test Press', 'dismissed', 60, 65, c_t + interval '2 days', array[gen_random_uuid()]);
+    raise exception 'BASARISIZ [160d]: eskimis plan satiriyla RED karari yazildi';
+  exception when no_data_found then null;
+  end;
+
+  -- (e) Karar gecmisi degistirilemez ve silinemez (koc dahil).
+  update public.progression_decisions set decision = 'accepted'; get diagnostics v_n = row_count;
+  if v_n <> 0 then raise exception 'BASARISIZ [160e]: koc karar satiri GUNCELLEDI (%)', v_n; end if;
+  delete from public.progression_decisions; get diagnostics v_n = row_count;
+  if v_n <> 0 then raise exception 'BASARISIZ [160e]: koc karar satiri SILDI (%)', v_n; end if;
+
+  -- (f) aal1 koc goremez.
+  perform set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal1"}', true);
+  select count(*) into v_n from public.progression_decisions;
+  if v_n <> 0 then raise exception 'BASARISIZ [160f]: aal1 koc % karar gordu', v_n; end if;
+
+  -- (g) Danisan A kendi kararlarini gorur, yazamaz; B hicbirini gormez.
+  perform set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
+  select count(*) into v_n from public.progression_decisions;
+  if v_n <> 2 then raise exception 'BASARISIZ [160g]: danisan A % karar gordu (2 bekleniyordu)', v_n; end if;
+  begin
+    perform public.decide_progression(c_a, 'Test Press', 'accepted', 60, 200, c_t + interval '9 day', v_mon);
+    raise exception 'BASARISIZ [160g]: DANISAN kendi hedefini ONAYLADI';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.progression_decisions (client_id, exercise_name, from_weight_kg, to_weight_kg, decision, evidence_at)
+    values (c_a, 'Test Press', 60, 200, 'accepted', c_t + interval '9 day');
+    raise exception 'BASARISIZ [160g]: danisan karar satiri YAZDI';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}', true);
+  select count(*) into v_n from public.progression_decisions;
+  if v_n <> 0 then raise exception 'BASARISIZ [160g]: danisan B, A nin % kararini gordu', v_n; end if;
+
+  raise notice 'GECTI [160 agirlik karari: yalniz aal2 koc, tek karar, atomik, gecmis degismez, danisan izole]';
+end $$;
+rollback;
+
+
+-- =============================================================================
+-- 161) KOÇ SIRASI (20261228120000)
+-- =============================================================================
+begin;
+insert into public.form_checks (id, client_id, current_weight, status, created_at)
+values ('f0000000-0000-0000-0000-000000000161', '22222222-2222-2222-2222-222222222222', 80, 'pending', now() - interval '900 days');
+insert into public.program_approvals (id, client_id, workout_data, status, created_at)
+values ('a0000000-0000-0000-0000-000000000161', '33333333-3333-3333-3333-333333333333', '{}'::jsonb, 'pending', now() - interval '800 days');
+-- Danisan B'nin son hareketi 30 gun once: sessiz sayilmali.
+update public.profiles set created_at = now() - interval '60 days' where id = '33333333-3333-3333-3333-333333333333';
+delete from public.workout_logs     where client_id = '33333333-3333-3333-3333-333333333333';
+delete from public.progress_entries where client_id = '33333333-3333-3333-3333-333333333333';
+delete from public.daily_logs       where client_id = '33333333-3333-3333-3333-333333333333';
+delete from public.nutrition_logs   where client_id = '33333333-3333-3333-3333-333333333333';
+delete from public.form_checks      where client_id = '33333333-3333-3333-3333-333333333333';
+delete from public.messages         where client_id = '33333333-3333-3333-3333-333333333333';
+insert into public.daily_logs (client_id, log_date, water_lt, created_at)
+values ('33333333-3333-3333-3333-333333333333', current_date - 30, 2, now() - interval '30 days');
+
+set local role authenticated;
+do $$
+declare
+  c_a constant uuid := '22222222-2222-2222-2222-222222222222';
+  c_b constant uuid := '33333333-3333-3333-3333-333333333333';
+  c_k constant uuid := '11111111-1111-1111-1111-111111111111';
+  v_n   int;
+  v_row record;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', c_a, 'role', 'authenticated')::text, true);
+  insert into public.messages (sender_id, receiver_id, client_id, message) values (c_a, c_k, c_a, 'ilk soru'), (c_a, c_k, c_a, 'ikinci soru');
+  -- (a) danisan BOS liste alir
+  select count(*) into v_n from public.coach_queue();
+  if v_n <> 0 then raise exception 'BASARISIZ [161a]: danisan koc sirasinda % satir gordu', v_n; end if;
+
+  -- (b) aal1 koc BOS liste alir
+  perform set_config('request.jwt.claims', json_build_object('sub', c_k, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  select count(*) into v_n from public.coach_queue();
+  if v_n <> 0 then raise exception 'BASARISIZ [161b]: aal1 koc sirada % satir gordu', v_n; end if;
+
+  -- (c) aal2 koc: en eski en ustte, dort tur de var
+  perform set_config('request.jwt.claims', json_build_object('sub', c_k, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  select * into v_row from public.coach_queue() limit 1;
+  if v_row.kind <> 'form' or v_row.ref_id <> 'f0000000-0000-0000-0000-000000000161' or v_row.detail <> '80' then
+    raise exception 'BASARISIZ [161c]: ilk satir en eski form olmaliydi -> %', to_jsonb(v_row);
+  end if;
+  if not exists (select 1 from public.coach_queue() where kind = 'approval' and client_id = c_b) then
+    raise exception 'BASARISIZ [161c]: bekleyen program onayi sirada YOK';
+  end if;
+  select * into v_row from public.coach_queue() where kind = 'message' and client_id = c_a;
+  if v_row.item_count is null or v_row.item_count < 2 or v_row.detail not in ('ilk soru', 'ikinci soru') then
+    raise exception 'BASARISIZ [161c]: mesajlar tek satirda toplanmadi -> %', to_jsonb(v_row);
+  end if;
+
+  -- (d) sessizlik esigi: B 30 gundur kayitsiz; A az once yazdi, sessiz DEGIL
+  if not exists (select 1 from public.coach_queue(4) where kind = 'silent' and client_id = c_b) then
+    raise exception 'BASARISIZ [161d]: 30 gundur kayitsiz danisan sessiz sayilmadi';
+  end if;
+  if exists (select 1 from public.coach_queue(45) where kind = 'silent' and client_id = c_b)
+     or exists (select 1 from public.coach_queue(4) where kind = 'silent' and client_id = c_a) then
+    raise exception 'BASARISIZ [161d]: sessizlik esigi uygulanmiyor';
+  end if;
+
+  -- (e) gecersiz esik RED
+  begin
+    perform public.coach_queue(0);
+    raise exception 'BASARISIZ [161e]: p_silent_days = 0 KABUL edildi';
+  exception when invalid_parameter_value then null;
+  end;
+  raise notice 'GECTI [161 koc sirasi: dort tur, en eski ustte, danisan ve aal1 koc bos liste alir]';
+end $$;
+rollback;
+
+
+-- =============================================================================
+-- 162) PUSH ADRESLERİ (20261228130000)
+-- =============================================================================
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+do $$
+declare
+  c_a constant uuid := '22222222-2222-2222-2222-222222222222';
+  c_b constant uuid := '33333333-3333-3333-3333-333333333333';
+  c_k constant uuid := '11111111-1111-1111-1111-111111111111';
+  c_tok constant text := 'ExponentPushToken[test162test162test162]';
+  v_n int;
+begin
+  perform public.register_push_token(c_tok, 'android');
+  perform public.register_push_token(c_tok, 'android');
+  select count(*) into v_n from public.device_push_tokens where token = c_tok;
+  if v_n <> 1 then raise exception 'BASARISIZ [162a]: ayni cihaz % kez kaydedildi', v_n; end if;
+
+  begin
+    insert into public.device_push_tokens (user_id, token, platform) values (c_a, 'ExponentPushToken[direct162direct162]', 'ios');
+    raise exception 'BASARISIZ [162b]: tabloya DOGRUDAN yazildi';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.register_push_token('https://evil.example', 'ios');
+    raise exception 'BASARISIZ [162b]: bicimsiz token KABUL edildi';
+  exception when check_violation then null;
+  end;
+
+  -- Anahtar tanimli degilken mesaj yazmak calismaya devam eder.
+  perform set_config('request.jwt.claims', json_build_object('sub', c_k, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  insert into public.messages (sender_id, receiver_id, client_id, message) values (c_k, c_a, c_a, 'push testi');
+  select count(*) into v_n from public.device_push_tokens;
+  if v_n <> 0 then raise exception 'BASARISIZ [162c]: KOC danisanin cihaz adresini gordu'; end if;
+
+  -- aal1 koc cihaz kaydedemez.
+  perform set_config('request.jwt.claims', json_build_object('sub', c_k, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  begin
+    perform public.register_push_token('ExponentPushToken[coach162coach162]', 'ios');
+    raise exception 'BASARISIZ [162d]: aal1 koc cihaz kaydetti';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- Cihaz el degistirince adres yeni kullaniciya GECER, eskisinde kalmaz.
+  perform set_config('request.jwt.claims', json_build_object('sub', c_b, 'role', 'authenticated')::text, true);
+  perform public.register_push_token(c_tok, 'android');
+  select count(*) into v_n from public.device_push_tokens where user_id = c_b;
+  if v_n <> 1 then raise exception 'BASARISIZ [162e]: B kendi adresini goremedi'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', c_a, 'role', 'authenticated')::text, true);
+  select count(*) into v_n from public.device_push_tokens;
+  if v_n <> 0 then raise exception 'BASARISIZ [162e]: adres eski kullanicida KALDI'; end if;
+  delete from public.device_push_tokens; get diagnostics v_n = row_count;
+  if v_n <> 0 then raise exception 'BASARISIZ [162f]: A, B nin adresini SILDI'; end if;
+
+  raise notice 'GECTI [162 push adresi: tek kayit, yalniz sahibi gorur, el degistirince gecer, anahtarsiz mesaj calisir]';
+end $$;
+rollback;
+
+-- Tetikleyici fonksiyonu disaridan cagrilamaz; anahtar tanimliyken istek kuyruga girer
+-- ve govdede MESAJ METNI YOKTUR.
+begin;
+do $$
+declare
+  v_body text;
+begin
+  if has_function_privilege('authenticated', 'public.dispatch_push()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.register_push_token(text, text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.coach_queue(integer)', 'EXECUTE') then
+    raise exception 'BASARISIZ [162g]: fonksiyon yetkileri genis';
+  end if;
+  perform vault.create_secret('http://127.0.0.1:9/push', 'push_dispatch_url');
+  perform vault.create_secret('test-secret', 'push_dispatch_secret');
+  insert into public.device_push_tokens (user_id, token, platform)
+  values ('22222222-2222-2222-2222-222222222222', 'ExponentPushToken[queue162queue162]', 'ios');
+  insert into public.notifications (client_id, title, message)
+  values ('22222222-2222-2222-2222-222222222222', 'baslik', 'GIZLI-METIN-162');
+  select convert_from(q.body, 'UTF8') into v_body from net.http_request_queue q where q.url = 'http://127.0.0.1:9/push' order by q.id desc limit 1;
+  if v_body is null then raise exception 'BASARISIZ [162g]: anahtar varken istek kuyruga GIRMEDI'; end if;
+  if v_body like '%GIZLI-METIN-162%' or v_body not like '%22222222-2222-2222-2222-222222222222%' then
+    raise exception 'BASARISIZ [162g]: istek govdesi beklenmedik -> %', v_body;
+  end if;
+  raise notice 'GECTI [162g push istegi kuyruga girer, mesaj metni disari cikmaz]';
+end $$;
+rollback;
+
+
+-- =============================================================================
 -- TOPLAM ÖZET
--- Bu noktaya yalnızca YUKARIDAKİ 158 senaryonun HEPSİ GECTI verdiyse ulaşılır --
+-- Bu noktaya yalnızca YUKARIDAKİ 162 senaryonun HEPSİ GECTI verdiyse ulaşılır --
 -- herhangi biri BASARISIZ olsaydı raise exception + ON_ERROR_STOP psql'i
 -- daha önce sıfırdan farklı çıkış koduyla durdururdu.
 --   * 1–19  : Faz 1a ve öncesi (profiles, notifications, form_checks, daily_logs,
@@ -11031,6 +11409,10 @@ rollback;
 --             RED (workout_sessions + workout_logs), NULL serbest (158); ayrıca
 --             mfa_aal2_gate ve account_active_gate 16 -> 18 (131 / 152c) ve pasif
 --             danışan artık 17 tabloyu göremez (149)
+--   * 159–162: plan kaydında video/hedef/mezosiklü korunması (159); ağırlık
+--             önerisi kararı yalnızca aal2 koçundur ve geçmişi değişmez (160);
+--             koç sırası (161); push adresleri ve metinsiz push isteği (162).
+--             İki kapı 18 -> 20 (131 / 152c), silme dökümü 17 -> 21 (143)
 --
 -- NOT: `nutrition_logs`, `progress_entries` ve `progress_photos` ayrıca senaryo
 -- 73 (yetki) ve 74 (RLS+FORCE) tarafından DİNAMİK olarak kapsanır — o iki
@@ -11038,5 +11420,5 @@ rollback;
 -- =============================================================================
 do $$
 begin
-  raise notice 'TUM RLS TESTLERI GECTI (158 senaryo)';
+  raise notice 'TUM RLS TESTLERI GECTI (162 senaryo)';
 end $$;

@@ -232,6 +232,8 @@ export function useSaveWorkoutPlan() {
     onSuccess: (count, { clientIds }) => {
       for (const id of clientIds) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.workoutPlan(id) })
+        // Publishing copies the mesocycles to the new version under new ids.
+        void queryClient.invalidateQueries({ queryKey: queryKeys.mesocycles(id) })
       }
       notify.success(
         count > 1

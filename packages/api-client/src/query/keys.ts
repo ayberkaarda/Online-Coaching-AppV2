@@ -55,6 +55,7 @@ export const queryKeyRoots = {
    * kendi köklerini invalidate eder, bkz. dosya başı notu).
    */
   workoutSessions: ['workout-sessions'] as const,
+  coachQueue: ['coach-queue'] as const,
 } as const
 
 export const queryKeys = {
@@ -146,4 +147,7 @@ export const queryKeys = {
   mesocycles: (clientId?: string) => ['mesocycles', clientId ?? null] as const,
   /** Bir danışanın antrenman oturumları (offline konteyner, `workout_sessions`). */
   workoutSessions: (clientId?: string) => ['workout-sessions', clientId ?? null] as const,
+  /** The coach's work list (`coach_queue` RPC). */
+  coachQueue: () => ['coach-queue'] as const,
+  progressionDecisions: (clientId?: string) => ['progression-decisions', clientId ?? null] as const,
 } as const

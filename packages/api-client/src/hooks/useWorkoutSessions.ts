@@ -115,6 +115,26 @@ export function useSaveMesocycle() {
   })
 }
 
+export function useDeleteMesocycle() {
+  const supabase = useSupabaseClient()
+  const notify = useNotifier()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (id: string): Promise<void> => {
+      const { error } = await supabase.from('mesocycles').delete().eq('id', id)
+      if (error) throw wrapSupabaseError(error, { table: 'mesocycles', op: 'delete' })
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeyRoots.mesocycles })
+      notify.success('Mezosiklü silindi.')
+    },
+    onError: (error: Error) => {
+      notify.error(`Mezosiklü silinemedi: ${error.message}`)
+    },
+  })
+}
+
 // #############################################################################
 // ## WORKOUT_SESSIONS — offline oturum konteyneri                            ##
 // #############################################################################

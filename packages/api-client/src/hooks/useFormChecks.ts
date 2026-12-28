@@ -17,7 +17,7 @@ import { wrapSupabaseError } from '../query/supabase-error'
 import { FORM_CHECK_BUCKET, SIGNED_URL_STALE_TIME_MS, createSignedUrls } from '../storage'
 import { useSupabaseClient } from '../context'
 import { useNotifier, type Notifier } from '../notify'
-import { assertValidImageFile } from '../upload-validation'
+import { prepareImageUpload, type ImageBytes } from '../upload-validation'
 import type { Database, FormCheck } from '@repo/types'
 
 /**
@@ -83,8 +83,8 @@ export function useFormChecks(clientId?: string) {
 export interface SubmitFormCheckInput {
   clientId: string
   currentWeight: number
-  frontFile: File
-  backFile?: File
+  frontFile: File | ImageBytes
+  backFile?: File | ImageBytes
   notes?: string
 }
 
@@ -97,15 +97,15 @@ export interface SubmitFormCheckInput {
 async function uploadPose(
   client: SupabaseClient<Database>,
   clientId: string,
-  file: File
+  file: File | ImageBytes
 ): Promise<string> {
   // Uzantı dosya adından DEĞİL, magic-byte ile tespit edilen gerçek içerikten türetilir (A-21).
-  const { mime, extension } = await assertValidImageFile(file)
+  const { body, mime, extension } = await prepareImageUpload(file)
   const path = `poses/${clientId}-${crypto.randomUUID()}.${extension}`
 
   const { error } = await client.storage
     .from(FORM_CHECK_BUCKET)
-    .upload(path, file, { contentType: mime })
+    .upload(path, body, { contentType: mime })
   if (error) throw new Error(error.message)
 
   return path
@@ -326,6 +326,7 @@ export function useReviewFormCheck() {
     },
     onSuccess: (_data, { clientId }) => {
       void queryClient.invalidateQueries({ queryKey: PENDING_FORM_CHECKS_KEY })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.coachQueue() })
       void queryClient.invalidateQueries({ queryKey: queryKeys.formChecks(clientId) })
       notify.success('Geri bildirim danışana iletildi.')
     },
