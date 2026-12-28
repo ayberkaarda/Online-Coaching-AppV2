@@ -60,6 +60,10 @@ export function useCaptcha(): Captcha {
   }
 }
 
+function isNarrow(element: HTMLElement): boolean {
+  return element.clientWidth > 0 && element.clientWidth < 300
+}
+
 function TurnstileWidget({
   siteKey,
   onChange,
@@ -87,7 +91,8 @@ function TurnstileWidget({
           sitekey: siteKey,
           theme,
           language: 'tr',
-          size: 'flexible',
+          // The wide form needs 300 px; a small phone has less.
+          size: isNarrow(container.current) ? 'compact' : 'flexible',
           callback: (token) => report({ status: 'solved', token }),
           'expired-callback': () => report(WAITING),
           'error-callback': () => {

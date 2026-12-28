@@ -25,7 +25,7 @@ export default function CaptchaPage(): JSX.Element {
   }, [token])
 
   return (
-    <main id="main-content" className="mx-auto w-full max-w-sm p-4">
+    <main id="main-content" className="mx-auto w-full max-w-sm py-4">
       <h1 className="sr-only">Güvenlik doğrulaması</h1>
       {widget ?? <Notice tone="error">Güvenlik doğrulaması şu an kullanılamıyor.</Notice>}
       {token && !failed ? (

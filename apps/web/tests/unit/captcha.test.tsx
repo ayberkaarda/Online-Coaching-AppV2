@@ -9,7 +9,7 @@ import CaptchaPage from '@/app/captcha/page'
 import ForgotPasswordPage from '@/app/forgot-password/page'
 import LoginPage from '@/app/login/page'
 import { clientEnv } from '@/env'
-import type { TurnstileOptions } from '@/lib/turnstile'
+import { loadTurnstile, type TurnstileOptions } from '@/lib/turnstile'
 
 import { asSupabaseClient, renderWithProviders } from './test-utils'
 
@@ -127,6 +127,34 @@ describe('with a site key', () => {
     await user.click(loginButton())
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
     expect(sentBodies()[0]).not.toHaveProperty('captchaToken')
+  })
+
+  it('draws the small widget where the wide one does not fit', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(288)
+    renderWithProviders(<LoginPage />, { supabaseClient: asSupabaseClient({}) })
+    await waitFor(() => expect(widgets).toHaveLength(1))
+    expect(widget().size).toBe('compact')
+    width.mockRestore()
+  })
+
+  it('loads the script once and tries again after a failure', async () => {
+    const api = window.turnstile
+    delete window.turnstile
+    const scripts = () =>
+      document.querySelectorAll<HTMLScriptElement>('script[src*="challenges.cloudflare.com"]')
+
+    const failing = Promise.all([loadTurnstile(), loadTurnstile()])
+    expect(scripts()).toHaveLength(1)
+    scripts()[0]?.dispatchEvent(new Event('error'))
+    await expect(failing).rejects.toThrow('could not be loaded')
+    expect(scripts()).toHaveLength(0)
+
+    const second = loadTurnstile()
+    expect(scripts()).toHaveLength(1)
+    window.turnstile = api
+    scripts()[0]?.dispatchEvent(new Event('load'))
+    await expect(second).resolves.toBe(api)
+    scripts()[0]?.remove()
   })
 
   it('sends the token with a password reset', async () => {

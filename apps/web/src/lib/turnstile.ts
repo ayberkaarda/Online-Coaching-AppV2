@@ -7,7 +7,7 @@ export interface TurnstileOptions {
   sitekey: string
   theme: 'light' | 'dark'
   language: string
-  size: 'flexible'
+  size: 'flexible' | 'compact'
   callback: (token: string) => void
   'expired-callback': () => void
   'error-callback': () => boolean
