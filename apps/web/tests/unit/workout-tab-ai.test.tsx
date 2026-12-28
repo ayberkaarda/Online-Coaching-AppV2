@@ -168,8 +168,6 @@ function tabElement() {
     <WorkoutTab
       targetId={CLIENT_ID}
       currentUserId={CLIENT_ID}
-      userRole="client"
-      selectedClientIds={[]}
       onDownloadImage={vi.fn()}
     />
   )

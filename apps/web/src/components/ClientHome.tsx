@@ -166,7 +166,7 @@ export function ClientHome(): JSX.Element {
       </header>
 
       <div className="mx-auto w-full max-w-3xl">
-        <DashboardTabs currentUserId={userId} userRole={role} clients={[]} />
+        <DashboardTabs currentUserId={userId} userRole={role} />
       </div>
     </main>
   )

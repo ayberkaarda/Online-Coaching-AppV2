@@ -1,7 +1,7 @@
 'use client'
 
-// Panelin sekme kabuğu: koç için danışan seçimi/arama, danışan için streak başlığı
-// ve seçili sekmenin içeriğini render eder.
+// The client's sections: streak header, tab list and the open tab. The coach's version of
+// this screen is the client page (`components/client-page`).
 
 import {
   Bell,
@@ -11,10 +11,7 @@ import {
   Flame,
   MessageCircle,
   Salad,
-  Search,
   TrendingUp,
-  TriangleAlert,
-  Users,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { JSX, KeyboardEvent } from 'react'
@@ -22,8 +19,7 @@ import { toast } from 'sonner'
 
 import { useNotifications, useProfile } from '@repo/api-client'
 import { recordTabView } from '@/lib/activity/emit'
-import { getInitials } from '@/lib/utils'
-import type { Profile, UserRole } from '@repo/types'
+import type { UserRole } from '@repo/types'
 
 import AnnouncementsTab from './tabs/AnnouncementsTab'
 import DailyLogTab from './tabs/DailyLogTab'
@@ -36,7 +32,6 @@ import WorkoutTab from './tabs/WorkoutTab'
 export interface DashboardTabsProps {
   currentUserId: string | undefined
   userRole: UserRole | null | undefined
-  clients: Profile[]
 }
 
 const TABS = [
@@ -51,13 +46,7 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]
 
-const ITEMS_PER_PAGE = 5
-
-export function DashboardTabs({
-  currentUserId,
-  userRole,
-  clients,
-}: DashboardTabsProps): JSX.Element {
+export function DashboardTabs({ currentUserId, userRole }: DashboardTabsProps): JSX.Element {
   const [activeTab, setActiveTab] = useState<TabKey>('formCheck')
 
   // Faz 4.8 §7c — `tab_view`. `activeTab` URL'de DEĞİL yerel state'te durduğu için
@@ -72,24 +61,7 @@ export function DashboardTabs({
   const exportRef = useRef<HTMLDivElement | null>(null)
   const tabRefs = useRef<Partial<Record<TabKey, HTMLButtonElement | null>>>({})
 
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedClientIds, setSelectedClientIds] = useState<string[]>([])
-  const [currentPage, setCurrentPage] = useState(0)
-
-  const clientsList = clients.filter((c) => c.role !== 'coach')
-  const filteredClients = clientsList.filter((c) =>
-    (c.full_name ?? '').toLowerCase().includes(searchTerm.toLowerCase())
-  )
-  const totalPages = Math.ceil(filteredClients.length / ITEMS_PER_PAGE)
-  const safeTotalPages = Math.max(totalPages, 1)
-  const criticalClients = clientsList.filter((c) => c.current_streak === 0)
-
-  const targetId =
-    userRole === 'coach'
-      ? selectedClientIds.length === 1
-        ? selectedClientIds[0]
-        : undefined
-      : currentUserId
+  const targetId = currentUserId
 
   const { data: profile } = useProfile(targetId)
   const currentStreak = profile?.current_streak ?? 0
@@ -111,19 +83,6 @@ export function DashboardTabs({
       toast.error('Görsel oluşturulamadı. Lütfen tekrar deneyin.')
     }
   }
-
-  const toggleClient = (id: string): void =>
-    setSelectedClientIds((prev) =>
-      prev.includes(id) ? prev.filter((cId) => cId !== id) : [...prev, id]
-    )
-
-  const selectAll = (): void =>
-    setSelectedClientIds(
-      selectedClientIds.length === filteredClients.length ? [] : filteredClients.map((c) => c.id)
-    )
-
-  const nextBtn = (): void => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))
-  const prevBtn = (): void => setCurrentPage((p) => Math.max(0, p - 1))
 
   const focusTab = (tab: TabKey): void => {
     setActiveTab(tab)
@@ -149,13 +108,8 @@ export function DashboardTabs({
     }
   }
 
-  const tabProps = {
-    targetId,
-    currentUserId,
-    userRole,
-    selectedClientIds,
-    onDownloadImage: () => void handleDownloadImage(),
-  }
+  const tabProps = { targetId, currentUserId, userRole, selectedClientIds: [] }
+  const onDownloadImage = (): void => void handleDownloadImage()
 
   return (
     <div className="mt-4 w-full">
@@ -171,161 +125,6 @@ export function DashboardTabs({
           </div>
           <div className="font-display text-31 font-bold text-accent">{currentStreak} GÜN</div>
         </div>
-      )}
-
-      {/* Koç Danışan Paneli */}
-      {userRole === 'coach' && (
-        <>
-          {criticalClients.length > 0 && (
-            <div className="mb-6 rounded-card border border-danger/30 bg-danger/10 p-4">
-              <h3 className="mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.06em] text-danger uppercase">
-                <span className="h-2 w-2 rounded-full bg-danger" aria-hidden="true" /> Acil
-                İlgilenilmesi Gerekenler
-              </h3>
-              <div className="hide-scrollbar flex gap-3 overflow-x-auto">
-                {criticalClients.map((c) => (
-                  <button
-                    type="button"
-                    key={c.id}
-                    onClick={() => toggleClient(c.id)}
-                    aria-pressed={selectedClientIds.includes(c.id)}
-                    aria-label={`${c.full_name ?? 'Danışan'} seç`}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-control border border-danger/20 bg-surface px-3 py-2 text-xs font-bold whitespace-nowrap text-fg transition-transform"
-                  >
-                    <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                    {(c.full_name ?? '').split(' ')[0] ?? ''}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="mb-8 overflow-hidden rounded-card border border-border bg-surface p-5 transition-all">
-            <div className="mb-6 flex flex-col items-start justify-between gap-4 border-b border-border pb-4 md:flex-row md:items-center">
-              <div>
-                <h3 className="text-sm font-bold text-accent">Danışan Yönetimi</h3>
-              </div>
-              <div className="relative w-full md:w-64">
-                <Search
-                  aria-hidden="true"
-                  className="absolute inset-y-0 left-3 my-auto h-4 w-4 text-fg-muted"
-                />
-                <label htmlFor="client-search" className="sr-only">
-                  Danışan Ara
-                </label>
-                <input
-                  id="client-search"
-                  type="text"
-                  placeholder="Danışan Ara..."
-                  value={searchTerm}
-                  onChange={(e) => {
-                    setSearchTerm(e.target.value)
-                    setCurrentPage(0)
-                  }}
-                  className="w-full rounded-control border border-border-control bg-surface-sunken py-2.5 pr-3 pl-9 text-sm transition-all focus:border-accent focus:outline-hidden"
-                />
-              </div>
-              <div className="flex w-full items-center justify-between gap-4 md:w-auto">
-                <button
-                  type="button"
-                  onClick={selectAll}
-                  className="rounded-lg bg-surface-sunken px-3 py-1.5 text-xs font-bold whitespace-nowrap text-fg-muted transition-all hover:bg-brand hover:text-brand-fg"
-                >
-                  {selectedClientIds.length === filteredClients.length && filteredClients.length > 0
-                    ? 'SEÇİMİ TEMİZLE'
-                    : 'TÜMÜNÜ SEÇ'}
-                </button>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={prevBtn}
-                    disabled={currentPage === 0}
-                    aria-label="Önceki sayfa"
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-sunken transition-all hover:bg-brand hover:text-brand-fg disabled:opacity-30"
-                  >
-                    <span aria-hidden="true">{'<'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={nextBtn}
-                    disabled={currentPage >= totalPages - 1 || totalPages === 0}
-                    aria-label="Sonraki sayfa"
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-sunken transition-all hover:bg-brand hover:text-brand-fg disabled:opacity-30"
-                  >
-                    <span aria-hidden="true">{'>'}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="relative h-24 w-full overflow-hidden">
-              {filteredClients.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-xs font-bold text-fg-muted">
-                  Aramayla eşleşen danışan bulunamadı.
-                </div>
-              ) : (
-                <div
-                  className="absolute top-0 left-0 flex h-full transition-transform duration-500 ease-out"
-                  style={{
-                    transform: `translateX(-${currentPage * 100}%)`,
-                    width: `${safeTotalPages * 100}%`,
-                  }}
-                >
-                  {Array.from({ length: safeTotalPages }).map((_, pageIndex) => (
-                    <div
-                      key={pageIndex}
-                      className="flex justify-around gap-4 px-2"
-                      style={{ width: `${100 / safeTotalPages}%` }}
-                    >
-                      {filteredClients
-                        .slice(pageIndex * ITEMS_PER_PAGE, (pageIndex + 1) * ITEMS_PER_PAGE)
-                        .map((client) => {
-                          const isSelected = selectedClientIds.includes(client.id)
-                          const fullName = client.full_name ?? ''
-                          const firstName = fullName.split(' ')[0] ?? ''
-                          return (
-                            <button
-                              type="button"
-                              key={client.id}
-                              onClick={() => toggleClient(client.id)}
-                              aria-pressed={isSelected}
-                              aria-label={`${fullName || 'Danışan'} seç`}
-                              className="group relative flex w-16 cursor-pointer flex-col items-center gap-2"
-                            >
-                              <div className="relative">
-                                <span
-                                  aria-hidden="true"
-                                  className={`flex h-14 w-14 items-center justify-center rounded-full bg-surface-sunken text-lg font-bold text-fg transition-all duration-base ${
-                                    isSelected
-                                      ? 'scale-110 ring-4 ring-accent'
-                                      : 'opacity-60 group-hover:opacity-100'
-                                  }`}
-                                >
-                                  {getInitials(fullName)}
-                                </span>
-                                {client.current_streak > 0 && (
-                                  <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-brand text-[9px] font-bold text-brand-fg">
-                                    {client.current_streak}
-                                  </span>
-                                )}
-                              </div>
-                              <span
-                                className={`w-full truncate text-center text-[10px] font-bold ${
-                                  isSelected ? 'text-accent' : 'text-fg-muted'
-                                }`}
-                              >
-                                {firstName}
-                              </span>
-                            </button>
-                          )
-                        })}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </>
       )}
 
       {/* SEKMELER MENÜSÜ */}
@@ -412,71 +211,27 @@ export function DashboardTabs({
         tabIndex={0}
         className="mt-4 min-h-[400px] rounded-card border border-border bg-surface p-5 md:p-8"
       >
-        {userRole === 'coach' && selectedClientIds.length === 0 ? (
-          <div className="flex h-64 flex-col items-center justify-center text-sm font-bold text-fg-muted">
-            <Users aria-hidden="true" className="mb-3 h-10 w-10 opacity-50" />
-            Lütfen yukarıdaki panelden en az bir danışan seçin.
-          </div>
-        ) : (
-          <>
-            {activeTab === 'stats' && (
-              <StatsTab
-                targetId={targetId}
-                userRole={userRole}
-                selectedClientIds={selectedClientIds}
-              />
-            )}
-            {activeTab === 'announcements' && (
-              <AnnouncementsTab
-                announcements={announcements}
-                userRole={userRole}
-                selectedClientIds={selectedClientIds}
-              />
-            )}
-            {activeTab === 'formCheck' && (
-              <FormCheckTab
-                targetId={tabProps.targetId}
-                currentUserId={tabProps.currentUserId}
-                userRole={tabProps.userRole}
-                selectedClientIds={tabProps.selectedClientIds}
-              />
-            )}
-            {activeTab === 'daily' && (
-              <DailyLogTab
-                targetId={tabProps.targetId}
-                currentUserId={tabProps.currentUserId}
-                userRole={tabProps.userRole}
-                selectedClientIds={tabProps.selectedClientIds}
-              />
-            )}
-            {activeTab === 'nutrition' && (
-              <NutritionTab
-                targetId={tabProps.targetId}
-                currentUserId={tabProps.currentUserId}
-                userRole={tabProps.userRole}
-                selectedClientIds={tabProps.selectedClientIds}
-                onDownloadImage={tabProps.onDownloadImage}
-              />
-            )}
-            {activeTab === 'workout' && (
-              <WorkoutTab
-                targetId={tabProps.targetId}
-                currentUserId={tabProps.currentUserId}
-                userRole={tabProps.userRole}
-                selectedClientIds={tabProps.selectedClientIds}
-                onDownloadImage={tabProps.onDownloadImage}
-              />
-            )}
-            {activeTab === 'messages' && (
-              <MessagesTab
-                targetId={tabProps.targetId}
-                currentUserId={tabProps.currentUserId}
-                userRole={tabProps.userRole}
-                selectedClientIds={tabProps.selectedClientIds}
-              />
-            )}
-          </>
+        {activeTab === 'stats' && <StatsTab {...tabProps} />}
+        {activeTab === 'announcements' && (
+          <AnnouncementsTab
+            announcements={announcements}
+            userRole={userRole}
+            selectedClientIds={[]}
+          />
         )}
+        {activeTab === 'formCheck' && <FormCheckTab {...tabProps} />}
+        {activeTab === 'daily' && <DailyLogTab {...tabProps} />}
+        {activeTab === 'nutrition' && (
+          <NutritionTab {...tabProps} onDownloadImage={onDownloadImage} />
+        )}
+        {activeTab === 'workout' && (
+          <WorkoutTab
+            targetId={targetId}
+            currentUserId={currentUserId}
+            onDownloadImage={onDownloadImage}
+          />
+        )}
+        {activeTab === 'messages' && <MessagesTab {...tabProps} />}
       </div>
     </div>
   )
