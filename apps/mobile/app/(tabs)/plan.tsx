@@ -1,8 +1,12 @@
-import { rowsToSessionExercises, useWorkoutPlanExercises } from '@repo/api-client'
+import {
+  groupPlanByDay,
+  rowsToSessionExercises,
+  useWorkoutPlanExercises,
+} from '@repo/api-client'
 import { useRouter } from 'expo-router'
 import { View } from 'react-native'
 
-import { groupPlanByDay, PlanDay } from '../../components/plan/PlanDay'
+import { PlanDay } from '../../components/plan/PlanDay'
 import {
   Button,
   EmptyState,

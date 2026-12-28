@@ -1,27 +1,11 @@
 // One day of the program: exercises with sets, reps and the target, or the coach's free text.
 
-import type { PlanExerciseRow } from '@repo/api-client'
+import type { PlanDayRows } from '@repo/api-client'
 import { targetText } from '@repo/domain'
-import { DAY_NAMES, type DayName } from '@repo/types'
 import { StyleSheet, View } from 'react-native'
 
 import { useTheme } from '../../lib/theme'
 import { Body, Heading, Mono } from '../ui'
-
-export interface PlanDayRows {
-  day: DayName
-  rows: PlanExerciseRow[]
-}
-
-/** Days that have something in them, Monday first, rows in the coach's order. */
-export function groupPlanByDay(rows: readonly PlanExerciseRow[] | undefined): PlanDayRows[] {
-  return DAY_NAMES.map((day) => ({
-    day,
-    rows: (rows ?? [])
-      .filter((row) => row.day === day && (row.name ?? row.raw_line).trim() !== '')
-      .sort((a, b) => a.position - b.position),
-  })).filter((group) => group.rows.length > 0)
-}
 
 interface PlanDayProps {
   group: PlanDayRows
