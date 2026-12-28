@@ -45,8 +45,8 @@ export const BASELINES = {
     caseInsensitive: false,
     // 2026-08-17: Faz 2 Katman B dönüşümüyle 49 -> 25'e düştü; ADR-0018 gereği
     // yeni tavan ölçülen değere indirildi (bkz. "düşürdüğünde yeni değer
-    // baseline olur, tavan asla yükselmez").
-    ceiling: 25,
+    // baseline olur, tavan asla yükselmez"). 2026-12-28: measured 0, locked at 0.
+    ceiling: 0,
     label: "`font-black` sınıfı (900 ağırlık — Faz 1.6 kapsamı dışı, Faz 2 Katman B'de dönüşür)",
   },
   'bg-gradient-to-': {
@@ -54,7 +54,8 @@ export const BASELINES = {
     literal: 'bg-gradient-to-',
     caseInsensitive: false,
     // 2026-08-17: Faz 2 Katman B dönüşümüyle 14 -> 12'ye düştü; tavan buna indirildi.
-    ceiling: 12,
+    // 2026-12-28: measured 0, locked at 0.
+    ceiling: 0,
     label: "`bg-gradient-to-*` gradyanları (Faz 2 Katman B'de dönüşür)",
   },
   'rounded-3xl': {
@@ -62,7 +63,8 @@ export const BASELINES = {
     literal: 'rounded-3xl',
     caseInsensitive: false,
     // 2026-08-17: Faz 2 Katman B dönüşümüyle 17 -> 15'e düştü; tavan buna indirildi.
-    ceiling: 15,
+    // 2026-12-28: measured 0, locked at 0.
+    ceiling: 0,
     label: "`rounded-3xl` sınıfı (Faz 2 Katman B'de dönüşür)",
   },
   '8b5cf6': {
@@ -90,6 +92,22 @@ export const BASELINES = {
     ceiling: 0,
     label:
       'ham #8b5cf6 renginin ONDALIK RGB biçimi (139, 92, 246) — hex sayaç bunu YAKALAMAZ, Faz 1.6 kapsamı, AC-1.6.2',
+  },
+  'eski-kimlik-kor-kemik': {
+    kind: 'regex',
+    // Colours (hex and decimal) and type families of the identity that ADR-0033 replaced.
+    pattern:
+      /#(?:b63d0b|ff8a4c|f5f2ec|121110)\b|\b182\b\s*,?\s*\b61\b\s*,?\s*\b11\b|bricolage|instrument[\s_-]?sans|jetbrains/gi,
+    ceiling: 0,
+    label: 'ADR-0031 kimliğinin renkleri ve yazı aileleri (ADR-0033 ile kalktı)',
+  },
+  'vurgu-dolgulu-dugme': {
+    kind: 'regex',
+    // A solid `bg-accent` under `text-accent-fg` is a filled control. In the dark theme that
+    // is light blue next to the deep blue rail, so filled controls use `bg-brand` (ADR-0033).
+    pattern: /(?<![\w-])bg-accent(?![/\w-])[^"'`\n]*text-accent-fg/g,
+    ceiling: 0,
+    label: '`bg-accent` + `text-accent-fg` dolgusu (yerine `bg-brand` + `text-brand-fg`)',
   },
   emoji: {
     kind: 'emoji',
