@@ -45,7 +45,20 @@ gösteriyordu; bu arşivlemenin yarattığı bir kırık değildir.
 
 ---
 
-## 1. Bugünkü durum (2026-08-19)
+## 0. Güncel özet (2026-12-28, v2.0.0)
+
+Üçüncü tur tamamlandı. Aşağıdaki §1 ve sonrası önceki turların kaydıdır.
+
+- **Platform:** Next.js 16.5 (Turbopack), React 19.3, Tailwind 4, Serwist, Expo SDK 58, Python 3.15.
+- **Tasarım:** "Sıra" kimliği web ve mobilde (ADR-0033). Eski kimlikten kalan ekran yok.
+- **Koç:** iş sırası, danışan sayfası, periyodizasyon, teknik videosu, kural tabanlı ağırlık önerisi
+  (ADR-0034).
+- **Danışan:** Bugün sayfası, mobil form gönderimi, hesaba bağlı çevrimdışı kuyruk.
+- **Bildirim:** kod hazır, anahtarlar girilene kadar kapalı (`docs/ops/push-notifications.md`).
+- **Barındırılan proje:** 43 migration'ın hepsi uygulandı.
+- **Açık kalanlar:** README'deki "Bilinen sınırlar" bölümü.
+
+## 1. Tur 1 ve 2 durumu (2026-08-19)
 
 - **Faz durumu:** Faz 0 → Faz 2, hosted senkronizasyonu, env koruması, **Faz 4 — İlerleme
   Takibi**, **A-05/A-14 turu** (ADR-0022), **B-036 borç turu** ve **Faz 4.5 — Monorepo ve
@@ -809,7 +822,7 @@ yatırmayacağını (Apple Developer hesabı dahil) belirtti; sıralama buna gö
    **placeholder kalır** — **GÜNCELLEME (2026-08-21):** dış görüş onayıyla kapsam
    genişledi, ikisi de gerçek ekrana döndü (**B-066** Beslenme, **B-067** Sohbet;
    ayrıntı §1, §6); (a)/(b)/(c) dilim sırası bundan etkilenmedi.
-7. **Ekran görüntülerinin tazelenmesi.** `docs/screenshots/` altındaki 4 kare
+7. **Ekran görüntülerinin tazelenmesi.** `docs/screenshots/` (2.0.0 ile kaldırıldı, yerine `docs/images/`) altındaki 4 kare
    2026-08-20'de üretildi ve o günden beri bayatlamaya başladı: kareler çekildikten
    sonra ürün adı `Sarmal` oldu (panel `<h1>`, giriş ekranı başlığı, tarayıcı sekmesi),
    ve bitiş listesindeki işler karelerde görünen yüzeyleri değiştirecek — `/users`
