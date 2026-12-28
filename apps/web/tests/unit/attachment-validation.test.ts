@@ -36,6 +36,7 @@ import {
   encodeStoragePath,
   evaluateAttachment,
   parseAttachmentPath,
+  parseUploadPath,
   parseContentRangeTotal,
   verifyAttachmentBodySchema,
 } from '@/app/api/attachments/verification-core'
@@ -174,15 +175,43 @@ describe('parseAttachmentPath', () => {
     expect(parseAttachmentPath(path)).toBeNull()
   })
 
-  it('gövde şeması yalnızca yol kabul eder, uid/tür KABUL ETMEZ', () => {
+  it('gövde şeması yalnızca bucket ve yol kabul eder, uid/tür KABUL ETMEZ', () => {
     const parsed = verifyAttachmentBodySchema.parse({
       path: `  ${VALID_PATH}  `,
       userId: 'saldirgan',
       mime: 'image/png',
     })
-    expect(parsed).toEqual({ path: VALID_PATH })
+    expect(parsed).toEqual({ bucket: 'message-attachments', path: VALID_PATH })
+    expect(verifyAttachmentBodySchema.safeParse({ bucket: 'other', path: 'x' }).success).toBe(false)
     expect(verifyAttachmentBodySchema.safeParse({}).success).toBe(false)
     expect(verifyAttachmentBodySchema.safeParse({ path: '   ' }).success).toBe(false)
+  })
+})
+
+describe('parseUploadPath', () => {
+  const FILE = 'a0000000-0000-0000-0000-00000000000a'
+
+  it.each([
+    ['message-attachments', VALID_PATH],
+    ['avatars', `${UPLOADER_ID}-${FILE}.png`],
+    ['form-checks-media', `poses/${UPLOADER_ID}-${FILE}.png`],
+    ['progress-photos', `${UPLOADER_ID}/${FILE}.png`],
+  ] as const)('%s: finds the owner and the extension', (bucket, path) => {
+    expect(parseUploadPath(bucket, path)).toMatchObject({
+      uploaderId: UPLOADER_ID,
+      extension: 'png',
+    })
+  })
+
+  it.each([
+    ['avatars', `x/${UPLOADER_ID}-${FILE}.png`],
+    ['avatars', `${UPLOADER_ID}-${FILE}/../x.png`],
+    ['form-checks-media', `${UPLOADER_ID}-${FILE}.png`],
+    ['form-checks-media', `poses/x-${UPLOADER_ID}-${FILE}.png`],
+    ['progress-photos', `${UPLOADER_ID}-${FILE}.png`],
+    ['progress-photos', `${UPLOADER_ID}/x/${FILE}.png`],
+  ] as const)('%s: refuses %s', (bucket, path) => {
+    expect(parseUploadPath(bucket, path)).toBeNull()
   })
 })
 

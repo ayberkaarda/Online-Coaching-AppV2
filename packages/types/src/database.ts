@@ -1335,6 +1335,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      upload_object_owner: {
+        Args: { p_bucket: string; p_name: string }
+        Returns: string
+      }
       workout_plan_has_history: {
         Args: { p_plan_id: string }
         Returns: boolean

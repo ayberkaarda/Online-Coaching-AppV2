@@ -2,6 +2,8 @@ import 'server-only'
 
 // B-028 — MESAJ EKİ İÇİN SUNUCU TARAFI MAGIC-BYTE DOĞRULAMASI (AC-4.6.4).
 // Veritabanı yarısı: supabase/migrations/20260819110000_attachment_magic_byte_verification.sql
+// B-059: form check photos, avatars and progress photos take the same path
+// (20261228190000_photo_upload_stamps.sql, 20261228200000_require_verified_photos.sql).
 //
 // ─────────────────────────────────────────────────────────────────────────────
 // AKIŞ
@@ -45,11 +47,10 @@ import { createRequestLogger } from '@/lib/logger'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import {
   ATTACHMENT_SNIFF_BYTES,
-  MESSAGE_ATTACHMENT_BUCKET,
   encodeStoragePath,
   evaluateAttachment,
-  parseAttachmentPath,
   parseContentRangeTotal,
+  parseUploadPath,
   verifyAttachmentBodySchema,
 } from '../verification-core'
 import type { Database } from '@repo/types'
@@ -109,8 +110,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     )
   }
 
-  const path = parsedBody.data.path
-  const parsedPath = parseAttachmentPath(path)
+  const { bucket, path } = parsedBody.data
+  const parsedPath = parseUploadPath(bucket, path)
 
   if (!parsedPath) {
     return errorResponse(400, 'INVALID_ATTACHMENT_PATH', 'Ek yolu geçersiz.', requestId)
@@ -132,7 +133,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   // ---------------------------------------------------------------------------
   const objectUrl =
     `${clientEnv.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/authenticated/` +
-    `${MESSAGE_ATTACHMENT_BUCKET}/${encodeStoragePath(path)}`
+    `${bucket}/${encodeStoragePath(path)}`
 
   let objectResponse: Response
   try {
@@ -191,12 +192,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     // # `service_role` GEREKTİRMEZ. Silme başarısız olsa bile akış değişmez —    #
     // # damga YAZILMADIĞI için o nesne hiçbir mesaja bağlanamaz (öksüz kalır).   #
     // ###########################################################################
-    const { error: removeError } = await authClient.storage
-      .from(MESSAGE_ATTACHMENT_BUCKET)
-      .remove([path])
+    const { error: removeError } = await authClient.storage.from(bucket).remove([path])
 
     logSecurityEvent('attachment_magic_byte_rejected', {
       requestId,
+      bucket,
       code: decision.code,
       removed: !removeError,
     })
@@ -235,7 +235,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   })
 
   const { error: recordError } = await admin.rpc('record_attachment_verification', {
-    p_bucket: MESSAGE_ATTACHMENT_BUCKET,
+    p_bucket: bucket,
     p_path: path,
     p_mime: decision.mime,
     p_etag: etag,
@@ -256,7 +256,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     )
   }
 
-  log.info({ event: 'attachment_verified', mime: decision.mime }, 'Ek doğrulandı')
+  log.info({ event: 'attachment_verified', bucket, mime: decision.mime }, 'Ek doğrulandı')
 
   return NextResponse.json(
     { ok: true, mime: decision.mime },

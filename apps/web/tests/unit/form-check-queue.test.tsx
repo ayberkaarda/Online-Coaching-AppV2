@@ -53,6 +53,9 @@ vi.mock('@repo/api-client/storage', () => ({
   createSignedUrls: (...args: unknown[]) => createSignedUrlsMock(...args),
 }))
 
+// The server check has its own tests (stored-image.test.ts).
+vi.mock('@repo/api-client/stored-image', () => ({ useVerifyStoredImage: () => async () => {} }))
+
 import { SupabaseClientProvider } from '@repo/api-client/context'
 import {
   usePendingFormChecks,

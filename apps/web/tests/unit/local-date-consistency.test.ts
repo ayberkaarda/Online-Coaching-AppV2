@@ -95,6 +95,9 @@ import {
 } from '@repo/api-client/hooks/useNutritionLogs'
 import { useUpsertProgressEntry as useUpsertProgressEntryDirect } from '@repo/api-client/hooks/useProgressEntries'
 import { useUploadProgressPhoto as useUploadProgressPhotoDirect } from '@repo/api-client/hooks/useProgressPhotos'
+// The server check has its own tests (stored-image.test.ts).
+vi.mock('@repo/api-client/stored-image', () => ({ useVerifyStoredImage: () => async () => {} }))
+
 import { SupabaseClientProvider } from '@repo/api-client/context'
 
 import { asSupabaseClient } from './test-utils'

@@ -24,6 +24,7 @@ import { reportFailure } from '../error-text'
 import { queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import { SIGNED_URL_STALE_TIME_MS, createSignedUrls, removeStoredObject } from '../storage'
+import { useVerifyStoredImage } from '../stored-image'
 import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
 import { assertValidImageFile } from '../upload-validation'
@@ -108,6 +109,7 @@ export interface UploadProgressPhotoInput {
 
 export function useUploadProgressPhoto() {
   const supabase = useSupabaseClient()
+  const verifyStoredImage = useVerifyStoredImage()
   const notify = useNotifier()
   const queryClient = useQueryClient()
 
@@ -132,6 +134,7 @@ export function useUploadProgressPhoto() {
         .from(PROGRESS_PHOTOS_BUCKET)
         .upload(path, file, { contentType: mime })
       if (uploadError) throw wrapSupabaseError(uploadError)
+      await verifyStoredImage(PROGRESS_PHOTOS_BUCKET, path)
 
       const { data, error } = await supabase
         .from('progress_photos')

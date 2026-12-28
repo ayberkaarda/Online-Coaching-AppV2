@@ -21,6 +21,16 @@ vi.mock('@repo/api-client/upload-validation', async (importOriginal) => ({
   })),
 }))
 
+/** Contents the fake server refuses. */
+let refused: unknown[]
+vi.mock('@repo/api-client/stored-image', () => ({
+  useVerifyStoredImage: () => async (_bucket: string, path: string) => {
+    if (!refused.includes(files.get(path))) return
+    files.delete(path)
+    throw new Error('refused')
+  },
+}))
+
 const CLIENT = '22222222-2222-2222-2222-222222222222'
 const LOST = { message: 'network', code: '' }
 
@@ -34,9 +44,9 @@ const supabase = asSupabaseClient({
   rpc: async () => ({ error: null }),
   storage: {
     from: () => ({
-      upload: async (path: string, body: unknown, options: { upsert?: boolean }) => {
-        if (fail.back && path.includes(submission.photoIds.back)) return { error: LOST }
-        if (files.has(path) && !options.upsert) return { error: { message: 'Duplicate' } }
+      upload: async (path: string, body: unknown) => {
+        if (fail.back && String(body).startsWith('back')) return { error: LOST }
+        if (files.has(path)) return { error: { message: 'Duplicate' } }
         files.set(path, body)
         return { error: null }
       },
@@ -107,6 +117,7 @@ beforeEach(() => {
   files = new Map()
   rows = new Map()
   fail = {}
+  refused = []
   submission = createFormSubmission()
 })
 
@@ -146,7 +157,7 @@ describe('useSubmitFormCheck with one submission', () => {
     expect([...files.entries()]).toEqual(before)
   })
 
-  it('reuses the first photo when only the second upload failed', async () => {
+  it('leaves no extra photo behind when only the second upload failed', async () => {
     const send = setup()
     fail = { back: 'before' }
     expect(await send()).toBe(false)
@@ -154,6 +165,15 @@ describe('useSubmitFormCheck with one submission', () => {
     fail = {}
     expect(await send()).toBe(true)
     expect(files.size).toBe(2)
+  })
+
+  it('writes no form with a photo the server refused', async () => {
+    const send = setup()
+    refused = ['back-1']
+    expect(await send()).toBe(false)
+    expect(rows.size).toBe(0)
+    expect(await send({ back: 'back-2' })).toBe(true)
+    expect([...files.values()].sort()).toEqual(['back-2', 'front-1'])
   })
 
   it('stores every photo under the folder prefix the storage policy asks for', async () => {
@@ -187,6 +207,17 @@ describe('abandonFormSubmission', () => {
     await send()
     await abandonFormSubmission(supabase, submission)
     expect(files.size).toBe(4)
+  })
+
+  it('keeps only the photos of the row when a later attempt failed', async () => {
+    const send = setup()
+    fail = { insert: 'after' }
+    await send()
+    fail = { back: 'before' }
+    expect(await send({ front: 'front-2' })).toBe(false)
+    expect(files.size).toBe(3)
+    await abandonFormSubmission(supabase, submission)
+    expect([...files.values()].sort()).toEqual(['back-1', 'front-1'])
   })
 
   it('waits for a request that is still running and cleans up when it fails', async () => {

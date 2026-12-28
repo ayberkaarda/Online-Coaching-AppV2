@@ -35,6 +35,10 @@ vi.mock('@repo/api-client/upload-validation', async (importOriginal) => ({
   assertValidImageFile: vi.fn().mockResolvedValue({ mime: 'image/png', extension: 'png' }),
 }))
 
+// The server check has its own tests (stored-image.test.ts).
+const verifyMock = vi.fn()
+vi.mock('@repo/api-client/stored-image', () => ({ useVerifyStoredImage: () => verifyMock }))
+
 import { logger } from '@repo/logger'
 import { useUploadAvatar } from '@repo/api-client/hooks/useProfile'
 import { AVATAR_BUCKET, removeStoredObject } from '@repo/api-client/storage'
@@ -88,6 +92,7 @@ beforeEach(() => {
   wireProfilesTable()
   uploadMock.mockResolvedValue({ error: null })
   removeMock.mockResolvedValue({ error: null })
+  verifyMock.mockResolvedValue(undefined)
 })
 
 describe('removeStoredObject', () => {
@@ -128,6 +133,20 @@ describe('removeStoredObject', () => {
 })
 
 describe('useUploadAvatar — yetim dosya temizliği', () => {
+  it('keeps the old avatar when the server refuses the new file', async () => {
+    mockExistingAvatarPath('uid-old.png')
+    mockProfileUpdate(null)
+    verifyMock.mockRejectedValue(new Error('refused'))
+
+    const { result } = renderHook(() => useUploadAvatar(), { wrapper: createWrapper() })
+    result.current.mutate({ userId: USER_ID, file: makeFile() })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(verifyMock).toHaveBeenCalledWith(AVATAR_BUCKET, uploadMock.mock.calls[0]?.[0])
+    expect(updateEqMock).not.toHaveBeenCalled()
+    expect(removeMock).not.toHaveBeenCalledWith(['uid-old.png'])
+  })
+
   it('yeni avatar yüklendiğinde eski dosya silinir', async () => {
     mockExistingAvatarPath('uid-old.png')
     mockProfileUpdate(null)

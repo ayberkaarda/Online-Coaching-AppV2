@@ -7,7 +7,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
 import { reportFailure, UserFacingError } from '../error-text'
-import { ApiError, apiFetch } from '../api/client'
 import { queryKeyRoots, queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import {
@@ -17,6 +16,7 @@ import {
   createSignedDownloadUrl,
   createSignedUrl,
 } from '../storage'
+import { useVerifyStoredImage } from '../stored-image'
 import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
 import { assertValidImageFile } from '../upload-validation'
@@ -246,6 +246,7 @@ interface SendMessageContext {
 
 export function useSendMessage() {
   const supabase = useSupabaseClient()
+  const verifyStoredImage = useVerifyStoredImage()
   const notify = useNotifier()
   const queryClient = useQueryClient()
 
@@ -288,46 +289,8 @@ export function useSendMessage() {
           .upload(path, file, { contentType: mime })
         if (uploadError) throw wrapSupabaseError(uploadError)
 
-        // ###################################################################
-        // # B-028 — SUNUCU TARAFI DOĞRULAMA (AC-4.6.4)                       #
-        // #                                                                  #
-        // # Yukarıdaki `assertValidImageFile` İSTEMCİ tarafı doğrulamadır ve  #
-        // # bir GÜVENLİK SINIRI DEĞİLDİR: `fetch` ile doğrudan Storage'a      #
-        // # giden bir betik onu atlar. Yükleme tamamlandıktan sonra sunucu    #
-        // # nesnenin baytlarını KENDİ okur ve kararı tekrar verir             #
-        // # (apps/web/src/app/api/attachments/verify/route.ts).               #
-        // #                                                                  #
-        // # BU ÇAĞRI "NAZİK BİR RİCA" DEĞİLDİR: veritabanındaki               #
-        // # `messages_require_verified_attachment` tetikleyicisi, sunucunun   #
-        // # bıraktığı damga olmadan EK İÇEREN SATIRI KABUL ETMEZ. Bu satır    #
-        // # silinse bile aşağıdaki INSERT 42501 ile düşerdi — kapı istemcide  #
-        // # değil, veritabanındadır.                                          #
-        // #                                                                  #
-        // # SIRA: doğrulama INSERT'ten ÖNCEDİR. Reddedilen nesneyi sunucu     #
-        // # zaten siler; burada yalnızca Türkçe hatayı yukarı taşırız ve      #
-        // # hiçbir mesaj satırı yazılmaz.                                     #
-        // ###################################################################
-        const {
-          data: { session },
-        } = await supabase.auth.getSession()
-
-        if (!session?.access_token) {
-          throw new UserFacingError('Oturumunuz sona ermiş. Lütfen tekrar giriş yapın.')
-        }
-
-        try {
-          await apiFetch<{ ok: true; mime: string }>('/api/attachments/verify', {
-            method: 'POST',
-            json: { path },
-            headers: { Authorization: `Bearer ${session.access_token}` },
-          })
-        } catch (err) {
-          // Sunucunun Türkçe mesajı kullanıcıya AYNEN gösterilir (ör. "Dosyanın
-          // içeriği bildirilen türle uyuşmuyor."); ağ hatası jenerik metne düşer.
-          if (ApiError.isApiError(err)) throw err
-          throw new UserFacingError('Fotoğraf doğrulanamadı. Lütfen tekrar deneyin.')
-        }
-
+        // Before the insert: the database refuses the row without the stamp of the server.
+        await verifyStoredImage(MESSAGE_ATTACHMENT_BUCKET, path)
         attachmentPath = path
       }
 

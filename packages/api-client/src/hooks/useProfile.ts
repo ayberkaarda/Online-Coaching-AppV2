@@ -17,6 +17,7 @@ import {
   createSignedUrls,
   removeStoredObject,
 } from '../storage'
+import { useVerifyStoredImage } from '../stored-image'
 import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
 import { assertValidImageFile } from '../upload-validation'
@@ -102,6 +103,7 @@ export interface UploadAvatarInput {
  */
 export function useUploadAvatar() {
   const supabase = useSupabaseClient()
+  const verifyStoredImage = useVerifyStoredImage()
   const notify = useNotifier()
   const queryClient = useQueryClient()
 
@@ -126,6 +128,7 @@ export function useUploadAvatar() {
         .from(AVATAR_BUCKET)
         .upload(fileName, file, { cacheControl: '3600', upsert: false, contentType: mime })
       if (uploadError) throw wrapSupabaseError(uploadError)
+      await verifyStoredImage(AVATAR_BUCKET, fileName)
 
       // (2) Profildeki yolu güncelle. Başarısız olursa aşağıdaki (3) HİÇ çalışmaz —
       // fırlatılan hata mutationFn'i burada keser.

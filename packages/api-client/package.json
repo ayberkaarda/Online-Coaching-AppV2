@@ -9,6 +9,7 @@
     "./notify": "./src/notify.tsx",
     "./error-text": "./src/error-text.ts",
     "./storage": "./src/storage.ts",
+    "./stored-image": "./src/stored-image.ts",
     "./date": "./src/date.ts",
     "./upload-validation": "./src/upload-validation.ts",
     "./api": "./src/api/index.ts",

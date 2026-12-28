@@ -63,6 +63,17 @@
 \echo '=== RLS TEST SUITE BASLIYOR ==='
 
 
+
+-- Upload and stamp a photo the way the verification route does (20261228200000). The function
+-- lives in pg_temp, so it never reaches the schema.
+create or replace function pg_temp.zz_verified_upload(p_bucket text, p_name text)
+returns void language plpgsql as $$
+begin
+  insert into storage.objects (bucket_id, name, metadata)
+  values (p_bucket, p_name, jsonb_build_object('eTag', '"' || md5(p_name) || '"'));
+  perform public.record_attachment_verification(p_bucket, p_name, 'image/jpeg', md5(p_name));
+end $$;
+
 -- =============================================================================
 -- GORUNURLUK — 1) Danışan A -> profiles satır sayısı = 2 (kendisi + koç)
 -- =============================================================================
@@ -2770,6 +2781,7 @@ rollback;
 -- sabitlemenin profil düzenlemeyi kırmadığını kanıtlar.
 -- =============================================================================
 begin;
+select pg_temp.zz_verified_upload('avatars', '22222222-2222-2222-2222-222222222222-1700000000.png');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
 do $$
@@ -4499,6 +4511,7 @@ rollback;
 -- tutuyor (yeni mesaj "okunmamis" olarak dogar).
 -- =============================================================================
 begin;
+select pg_temp.zz_verified_upload('form-checks-media', 'poses/22222222-2222-2222-2222-222222222222-96000000-0000-0000-0000-000000000096.jpg');
 do $$
 declare
   v_fc_id uuid;
@@ -4562,6 +4575,7 @@ rollback;
 -- Karari 2). Danisanin sistem mesaji "tetikleyecegi" hicbir mesru senaryo yok.
 -- =============================================================================
 begin;
+select pg_temp.zz_verified_upload('form-checks-media', 'poses/22222222-2222-2222-2222-222222222222-97000000-0000-0000-0000-000000000097.jpg');
 do $$
 declare
   v_fc_id uuid;
@@ -5510,6 +5524,8 @@ rollback;
 --   (e) KOÇ okur ama YAZAMAZ (salt-okunur), Danışan B GÖREMEZ, anon DENY
 -- =============================================================================
 begin;
+select pg_temp.zz_verified_upload('progress-photos', '22222222-2222-2222-2222-222222222222/a8000000-0000-0000-0000-0000000000a1.jpg');
+select pg_temp.zz_verified_upload('progress-photos', '22222222-2222-2222-2222-222222222222/a8000000-0000-0000-0000-0000000000c1.jpg');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
 do $$
@@ -5840,8 +5856,9 @@ begin
 
   select count(*) into v_pol from pg_policies
    where schemaname = 'storage' and tablename = 'objects' and policyname like 'progress_photos_%';
-  if v_pol <> 4 then
-    raise exception 'BASARISIZ [110e]: progress_photos storage politikasi sayisi % (beklenen 4)', v_pol;
+  -- No UPDATE policy since 20261228200000.
+  if v_pol <> 3 then
+    raise exception 'BASARISIZ [110e]: progress_photos storage politikasi sayisi % (beklenen 3)', v_pol;
   end if;
 
   -- (f)
@@ -11490,8 +11507,166 @@ rollback;
 
 
 -- =============================================================================
+-- 170) A PHOTO PATH NEEDS A CHECKED FILE (20261228200000)
+--   (a) without a stamp no table accepts a new path, neither on INSERT nor on UPDATE
+--   (b) with a stamp all three do, and the stamp works once
+--   (c) a file that changed after the check is refused
+--   (d) a stamped file of someone else is refused, also for the coach
+--   (e) other columns can be saved and a path can be cleared without a stamp
+-- =============================================================================
+begin;
+select pg_temp.zz_verified_upload(b, n) from (values
+  ('avatars',           '22222222-2222-2222-2222-222222222222-170.jpg'),
+  ('avatars',           '33333333-3333-3333-3333-333333333333-170.jpg'),
+  ('form-checks-media', 'poses/22222222-2222-2222-2222-222222222222-170f.jpg'),
+  ('form-checks-media', 'poses/22222222-2222-2222-2222-222222222222-170b.jpg'),
+  ('form-checks-media', 'poses/22222222-2222-2222-2222-222222222222-170c.jpg'),
+  ('form-checks-media', 'poses/33333333-3333-3333-3333-333333333333-170.jpg'),
+  ('progress-photos',   '22222222-2222-2222-2222-222222222222/17000000-0000-0000-0000-000000000001.jpg')
+) v(b, n);
+update storage.objects set metadata = '{"eTag": "\"changed\""}'
+ where bucket_id = 'form-checks-media' and name like '%-170c.jpg';
+-- Uploaded but never checked.
+insert into storage.objects (bucket_id, name, metadata) values
+  ('avatars',           '22222222-2222-2222-2222-222222222222-170x.jpg', '{"eTag": "x"}'),
+  ('form-checks-media', 'poses/22222222-2222-2222-2222-222222222222-170x.jpg', '{"eTag": "x"}'),
+  ('progress-photos',   '22222222-2222-2222-2222-222222222222/17000000-0000-0000-0000-00000000000f.jpg', '{"eTag": "x"}');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+do $$
+declare
+  c_me   constant uuid := '22222222-2222-2222-2222-222222222222';
+  c_pose constant text := 'poses/22222222-2222-2222-2222-222222222222-';
+  v_id   uuid;
+  v_sql  text;
+  v_n    int;
+  v_caught boolean;
+begin
+  -- (b)
+  insert into public.form_checks (client_id, current_weight, front_pose_path, back_pose_path)
+  values (c_me, 80, c_pose || '170f.jpg', c_pose || '170b.jpg') returning id into v_id;
+  update public.profiles set avatar_path = c_me || '-170.jpg' where id = c_me;
+  insert into public.progress_photos (client_id, taken_on, angle, photo_path)
+  values (c_me, date '2026-08-14', 'front', c_me || '/17000000-0000-0000-0000-000000000001.jpg');
+
+  -- (a) (b: second use) (c) (d)
+  foreach v_sql in array array[
+    format('insert into public.form_checks (client_id, current_weight, front_pose_path) values (%L, 80, %L)', c_me, c_pose || '170x.jpg'),
+    format('insert into public.form_checks (client_id, current_weight, back_pose_path) values (%L, 80, %L)', c_me, c_pose || '170x.jpg'),
+    format('update public.form_checks set front_pose_path = %L where id = %L', c_pose || '170x.jpg', v_id),
+    format('update public.profiles set avatar_path = %L where id = %L', c_me || '-170x.jpg', c_me),
+    format('insert into public.progress_photos (client_id, taken_on, angle, photo_path) values (%L, date ''2026-08-14'', ''side'', %L)', c_me, c_me || '/17000000-0000-0000-0000-00000000000f.jpg'),
+    format('update public.progress_photos set photo_path = %L where client_id = %L and photo_path like ''%%/17000000-%%'' ', c_me || '/17000000-0000-0000-0000-00000000000f.jpg', c_me),
+    format('insert into public.form_checks (client_id, current_weight, front_pose_path) values (%L, 80, %L)', c_me, c_pose || '170f.jpg'),
+    format('insert into public.form_checks (client_id, current_weight, front_pose_path) values (%L, 80, %L)', c_me, c_pose || '170c.jpg'),
+    format('insert into public.form_checks (client_id, current_weight, front_pose_path) values (%L, 80, %L)', c_me, 'poses/33333333-3333-3333-3333-333333333333-170.jpg'),
+    format('update public.profiles set avatar_path = %L where id = %L', '33333333-3333-3333-3333-333333333333-170.jpg', c_me)
+  ] loop
+    v_caught := false;
+    begin
+      execute v_sql;
+    exception when insufficient_privilege then
+      v_caught := true;
+    end;
+    if not v_caught then raise exception 'BASARISIZ [170]: dogrulanmamis fotograf KABUL edildi -> %', v_sql; end if;
+  end loop;
+
+  -- (e)
+  update public.form_checks set notes = 'zz-170', back_pose_path = null where id = v_id;
+  get diagnostics v_n = row_count;
+  if v_n <> 1 then raise exception 'BASARISIZ [170e form]: % satir', v_n; end if;
+  update public.profiles set full_name = 'zz-170', avatar_path = avatar_path where id = c_me;
+  get diagnostics v_n = row_count;
+  if v_n <> 1 then raise exception 'BASARISIZ [170e profil]: % satir', v_n; end if;
+end $$;
+
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal2"}';
+do $$
+declare v_caught boolean := false;
+begin
+  begin
+    update public.profiles set avatar_path = '33333333-3333-3333-3333-333333333333-170.jpg'
+     where id = '33333333-3333-3333-3333-333333333333';
+  exception when insufficient_privilege then
+    v_caught := true;
+  end;
+  if not v_caught then raise exception 'BASARISIZ [170d koc]: koc baskasinin dosyasini bagladi'; end if;
+  raise notice 'GECTI [170 dogrulanmamis fotograf hicbir tabloya baglanamaz, dogrulanan bir kez baglanir]';
+end $$;
+rollback;
+
+
+-- =============================================================================
+-- 171) A LINKED PHOTO IS FINAL (20261228200000)
+--   (a) its content cannot be replaced in place
+--   (b) its name cannot be uploaded again, also not by the coach
+--   (c) a new name works
+-- =============================================================================
+begin;
+update public.profiles set avatar_path = '22222222-2222-2222-2222-222222222222-171.jpg'
+ where id = '22222222-2222-2222-2222-222222222222';
+insert into public.form_checks (client_id, current_weight, front_pose_path, back_pose_path) values
+  ('22222222-2222-2222-2222-222222222222', 80,
+   'poses/22222222-2222-2222-2222-222222222222-171f.jpg',
+   'poses/22222222-2222-2222-2222-222222222222-171b.jpg');
+insert into public.progress_photos (client_id, taken_on, angle, photo_path) values
+  ('22222222-2222-2222-2222-222222222222', date '2026-08-14', 'front',
+   '22222222-2222-2222-2222-222222222222/17100000-0000-0000-0000-000000000001.jpg');
+insert into storage.objects (bucket_id, name, metadata) values
+  ('avatars', '22222222-2222-2222-2222-222222222222-171u.jpg', '{"eTag": "old"}'),
+  ('form-checks-media', 'poses/22222222-2222-2222-2222-222222222222-171u.jpg', '{"eTag": "old"}'),
+  ('progress-photos', '22222222-2222-2222-2222-222222222222/17100000-0000-0000-0000-0000000000aa.jpg', '{"eTag": "old"}');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+do $$
+declare
+  v_n int;
+  v_file text[];
+  v_who text;
+  v_caught boolean;
+begin
+  update storage.objects set metadata = '{"eTag": "new"}'
+   where name like '%-171u.jpg' or name like '%/17100000-0000-0000-0000-0000000000aa.jpg';
+  get diagnostics v_n = row_count;
+  if v_n <> 0 then raise exception 'BASARISIZ [171a]: % dosyanin icerigi DEGISTI', v_n; end if;
+
+  foreach v_who in array array[
+    '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}',
+    '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal2"}'
+  ] loop
+    perform set_config('request.jwt.claims', v_who, true);
+    foreach v_file slice 1 in array array[
+      ['avatars', '22222222-2222-2222-2222-222222222222-171.jpg'],
+      ['form-checks-media', 'poses/22222222-2222-2222-2222-222222222222-171f.jpg'],
+      ['form-checks-media', 'poses/22222222-2222-2222-2222-222222222222-171b.jpg'],
+      ['progress-photos', '22222222-2222-2222-2222-222222222222/17100000-0000-0000-0000-000000000001.jpg']
+    ] loop
+      v_caught := false;
+      begin
+        insert into storage.objects (bucket_id, name) values (v_file[1], v_file[2]);
+      exception when insufficient_privilege then
+        v_caught := true;
+      end;
+      if not v_caught then raise exception 'BASARISIZ [171b]: kullanilan ad YENIDEN yuklendi -> %', v_file[2]; end if;
+    end loop;
+  end loop;
+
+  perform set_config('request.jwt.claims',
+    '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
+  insert into storage.objects (bucket_id, name) values
+    ('avatars', '22222222-2222-2222-2222-222222222222-171n.jpg'),
+    ('form-checks-media', 'poses/22222222-2222-2222-2222-222222222222-171n.jpg'),
+    ('progress-photos', '22222222-2222-2222-2222-222222222222/17100000-0000-0000-0000-0000000000bb.jpg');
+  raise notice 'GECTI [171 bagli fotograf degismez, adi yeniden kullanilamaz, yeni ad yuklenir]';
+end $$;
+rollback;
+
+
+-- =============================================================================
 -- TOPLAM ÖZET
--- Bu noktaya yalnızca YUKARIDAKİ 169 senaryonun HEPSİ GECTI verdiyse ulaşılır --
+-- Bu noktaya yalnızca YUKARIDAKİ 171 senaryonun HEPSİ GECTI verdiyse ulaşılır --
 -- herhangi biri BASARISIZ olsaydı raise exception + ON_ERROR_STOP psql'i
 -- daha önce sıfırdan farklı çıkış koduyla durdururdu.
 --   * 1–19  : Faz 1a ve öncesi (profiles, notifications, form_checks, daily_logs,
@@ -11769,6 +11944,7 @@ rollback;
 --   * 166–167: dosyalar için ikinci faktör ve pasif hesap kapısı (20261228160000)
 --   * 168   : plan yazarı olmak erişim vermez (20261228170000)
 --   * 169   : gönderilmiş ek değişmez (20261228180000)
+--   * 170–171: fotoğraf yolu sunucu doğrulaması ister, bağlı fotoğraf değişmez (20261228200000)
 --
 -- NOT: `nutrition_logs`, `progress_entries` ve `progress_photos` ayrıca senaryo
 -- 73 (yetki) ve 74 (RLS+FORCE) tarafından DİNAMİK olarak kapsanır — o iki
@@ -11776,5 +11952,5 @@ rollback;
 -- =============================================================================
 do $$
 begin
-  raise notice 'TUM RLS TESTLERI GECTI (169 senaryo)';
+  raise notice 'TUM RLS TESTLERI GECTI (171 senaryo)';
 end $$;
