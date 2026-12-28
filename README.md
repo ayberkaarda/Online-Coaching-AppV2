@@ -1,4 +1,4 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/brand/sarmal-logo-dark.svg"><img src="apps/web/public/brand/sarmal-logo.svg" width="216" alt="sarmal logo: a single-centre rising spiral beside the lowercase sarmal logotype"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/brand/sarmal-logo-dark.svg"><img src="apps/web/public/brand/sarmal-logo.svg" width="194" alt="sarmal logo: an S drawn in one stroke that winds inward at both ends, beside the lowercase sarmal wordmark"></picture></p>
 
 **English** | [Türkçe](README.tr.md)
 
@@ -20,16 +20,16 @@ An online one-on-one fitness coaching platform: a coach manages clients' trainin
 
 _Sarmal_ is Turkish for _spiral_, and it names the thing the product is actually about. The coaching loop closes — coach assigns a plan, client trains, a report comes back, the coach responds — but a loop that closed onto itself would just be a circle, and training that returns exactly where it started is not progress. Each completed turn should start the next one a level higher. That is a spiral.
 
-The product's signature UI element is a **ring**, and it stays one: the ring on screen is a single turn of that spiral. It is governed by a single-meaning rule — the ring encodes loop state and nothing else, and decorative use (avatar frames, button ornaments, background patterns) is forbidden. The rule is written down in [ADR-0017](docs/adr/0017-imza-oge-halka.md), which also lists the exact three places a ring is allowed to appear. There is no "spiral chart" anywhere in the UI, and adding one would break the same rule.
+The logo says the same thing: an S drawn in one stroke that winds inward at both ends. An earlier version of the interface used a ring as its signature element; [ADR-0033](docs/adr/0033-sira-kurumsal-kimligi-ve-tur-3.md) retires it in favour of a plain progress line, and the remaining rings go as their screens are rebuilt.
 
 ## Brand identity
 
-The visual identity is called **Kor & Kemik** ("ember & bone"), recorded in [ADR-0031](docs/adr/0031-kor-ve-kemik-kurumsal-kimlik.md); it supersedes the earlier "Demir & Tebeşir" direction of ADR-0015 and its cool purple-and-grey panel look. The idea behind it is _"the spiral turns; the axis rises"_: progressive overload repeats the same loop, some turns deliberately curl inward (deload, rest, coming back from injury), and the long axis is still progress.
+The visual identity is called **Sıra** ("queue"), recorded in [ADR-0033](docs/adr/0033-sira-kurumsal-kimligi-ve-tur-3.md). A coach's day is a work queue: whoever has waited longest is on top, and finishing one item opens the next. The slogan is _"Sıradaki hazır."_ ("The next one is ready.")
 
-- **Symbol and logotype.** A single-centre Archimedean spiral whose outer end leaves along its tangent as a straight arm — no arrowhead, no chart, stairs or arrow "growth" imagery. It ships in three optical sizes (48 / 24 / 16) that drop turns rather than thicken the stroke, next to a lowercase `sarmal` logotype. Assets: [`apps/web/public/brand/`](apps/web/public/brand/).
-- **Colour.** Warm neutrals only — no purple, no pure grey. Light theme on **Kemik** `#F5F2EC`, dark theme on **Gece** `#121110`, and **Kor** `#B63D0B` (light) / `#FF8A4C` (dark) as the single accent: primary action, active tab, progress ring, PR moment — at most one filled Kor element per screen. A teal _Su_ (`#0E6E78` / `#4CC3CF`) is the second data series.
-- **Type.** Bricolage Grotesque for display, headings and big numbers; Instrument Sans for interface text; JetBrains Mono for data (sets, reps, kg, tables). Turkish glyphs (İ ı Ş ş Ğ ğ Ç ç Ö ö Ü ü) are checked in the delivered font files.
-- **Shape and motion.** 4px grid, 10 / 16 / 24 / 999 radii, one restrained shadow, no glassmorphism or decorative gradients, Lucide icons on both platforms. Motion describes state changes; reward motion is reserved for logged sets and personal records, and reduced-motion preferences are honoured.
+- **Symbol and wordmark.** One continuous stroke whose arc tightens as it turns in. The stroke is 4 units in a 32 unit box, exactly 2px at 16px, so a single drawing covers every size. Assets: [`apps/web/public/brand/`](apps/web/public/brand/); the icon, splash and share images are rendered from [`scripts/brand/`](scripts/brand/) with `node scripts/render-brand-assets.mjs`.
+- **Colour.** One blue on warm neutrals. Filled areas (primary button, selected row) use `#2438D8` in the light theme and `#425AEB` in the dark one; text, icons and thin strokes use `#2438D8` / `#9DB2FF`. Grounds are `#FCFCFA` and `#161615`.
+- **Type.** Atkinson Hyperlegible Next everywhere, with tabular figures for data. It draws 0 and O, 1 and l apart. Turkish glyphs (İ ı Ş ş Ğ ğ Ç ç Ö ö Ü ü) are checked in the delivered font files.
+- **Shape and motion.** 4px grid, 6px corners, no shadows and no decorative gradients, Lucide icons on both platforms. Motion describes state changes, and reduced-motion preferences are honoured.
 - **Parity.** Web and mobile share one named token contract (`apps/web/src/design/tokens.ts` ↔ `apps/mobile/lib/palette.ts`), and contrast plus web–mobile palette equality are tested.
 
 ## What it is
@@ -646,7 +646,7 @@ apps/
     src/components/activity/  ActivityConsent, ClientActivityLog, CoachActivitySummary
     src/components/progress/  ProgressPhotos, BeforeAfterSlider
     src/components/workout/   GymMode
-    src/design/tokens.ts      light/dark design tokens (ADR-0031)
+    src/design/tokens.ts      light/dark design tokens (ADR-0033)
     src/lib/                  supabase/, api/ (proxy, rate limit, quota), security/,
                               logger.ts (pino branch), notifier.ts
     src/env.{shared,server}.ts  zod env validation + the hosted target guard
