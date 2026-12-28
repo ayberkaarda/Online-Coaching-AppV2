@@ -1,10 +1,10 @@
-// What is due today, built only from data the client or the coach entered. Pure module, tested
-// with node. A value that is `undefined` is still loading (or failed) and adds no task: the
+// What is due today, built only from data the client or the coach entered. Both apps show this
+// list, so it cannot differ between phone and web. A value that is `undefined` is still loading (or failed) and adds no task: the
 // list never claims something is missing before it knows.
 
-import type { NutritionTargets, NutritionTotals } from '@repo/api-client'
+import { daysBetween, formatNumber, parseDay, relativeDay } from './calendar'
 
-import { daysBetween, formatNumber, parseDay, relativeDay } from './format'
+type Macro = 'kcal' | 'protein_g' | 'carb_g' | 'fat_g'
 
 /** A form check is due a week after the last one. */
 export const FORM_CHECK_INTERVAL_DAYS = 7
@@ -24,8 +24,8 @@ export interface TodayTask {
 export interface TodayInput {
   now: Date
   /** `null` when the coach set no targets. */
-  targets?: NutritionTargets | null
-  totals?: NutritionTotals
+  targets?: Readonly<Record<Macro, number | null>> | null
+  totals?: Readonly<Record<Macro, number>>
   unread?: { count: number; text: string | null }
   /** `null` when there is no form yet. */
   lastForm?: { createdAt: string; status: string } | null
@@ -41,16 +41,18 @@ const MACROS = [
 ] as const
 
 function mealTask(
-  targets: NutritionTargets | null | undefined,
-  totals: NutritionTotals | undefined
+  targets: Readonly<Record<Macro, number | null>> | null | undefined,
+  totals: Readonly<Record<Macro, number>> | undefined
 ): TodayTask | null {
   if (!targets || !totals) return null
   // A missing target means "not set"; zero is not something to reach either.
-  const set = MACROS.filter((macro) => (targets[macro.key] ?? 0) > 0)
+  const set = MACROS.flatMap(({ key, unit }) => {
+    const max = targets[key] ?? 0
+    return max > 0 ? [{ unit, max, value: totals[key] }] : []
+  })
   const main = set[0]
   if (!main) return null
-  const max = targets[main.key] ?? 0
-  const value = totals[main.key]
+  const { max, value } = main
   if (value >= max * FOOD_DONE_RATIO) {
     return {
       id: 'meal',
@@ -60,10 +62,7 @@ function mealTask(
   }
   const left = set
     .slice(0, 2)
-    .map((macro) => ({
-      amount: Math.max(0, (targets[macro.key] ?? 0) - totals[macro.key]),
-      unit: macro.unit,
-    }))
+    .map((macro) => ({ amount: Math.max(0, macro.max - macro.value), unit: macro.unit }))
     .filter((item) => item.amount > 0)
     .map((item) => `${formatNumber(item.amount, 0)} ${item.unit}`)
   return {
