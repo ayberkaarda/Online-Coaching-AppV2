@@ -316,3 +316,14 @@ kapının çalıştığının kanıtıdır.
 - `/profile` sayfası artık iki farklı görünüm taşıyor (tam / kilitli); karmaşıklık arttı.
 - Koç için kurtarma tamamen kullanıcının secret'ı saklamasına bağlı — secret kaybedilirse
   çözüm yalnızca doğrudan veritabanı erişimiyle faktör satırının silinmesidir.
+
+---
+
+## Addendum (2026-12-28): the gate covers files
+
+The gate of this ADR was defined on tables. Photos and attachments live in `storage.objects`, so
+the same rule now applies there, for every bucket and every command
+(`20261228160000_storage_access_gates.sql`). The gate for deactivated accounts is added in the
+same place. Evidence: scenarios 166 and 167 of `supabase/tests/rls.test.sql`.
+
+A new table or a new bucket with client data needs both gates.
