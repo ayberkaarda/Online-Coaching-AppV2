@@ -26,7 +26,7 @@
 
 import { type Page } from '@playwright/test'
 
-import { TEST_USERS, login, loginAsCoach } from './fixtures'
+import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // Testin kendi ürettiği rastgele sayı: tekrarlanan koşularda hedef değeri
@@ -36,16 +36,6 @@ const randomSuffix = (): number => Math.floor(Math.random() * 900) + 1500 // 150
 // supabase/seed.sql: client1 -> "Ahmet Yılmaz", client2 -> "Elif Demir".
 const CLIENT1_FULL_NAME = 'Ahmet Yılmaz'
 const CLIENT2_FULL_NAME = 'Elif Demir'
-
-/** Koç panelinde bir danışanı arayıp seçer (bkz. plans.spec.ts — aynı desen). */
-async function selectClient(page: Page, fullName: string): Promise<void> {
-  const firstName = fullName.split(' ')[0] as string
-  await page.getByLabel('Danışan Ara').fill(firstName)
-  await page
-    .getByRole('button', { name: `${fullName} seç` })
-    .last()
-    .click()
-}
 
 /** Aktif sekme paneli — strict-mode ihlallerini önlemek için tüm seçiciler buna kapsanır. */
 const panelOf = (page: Page) => page.getByRole('tabpanel')
@@ -115,16 +105,16 @@ test.describe('Beslenme Akışı (§4.2)', () => {
 
       // --- 1) Koç: danışanı seç, Beslenme sekmesinde günlük hedefi gir ve kaydet ---
       await loginAsCoach(page)
-      await selectClient(page, CLIENT1_FULL_NAME)
+      await openClient(page, CLIENT1_FULL_NAME)
       await page.getByRole('tab', { name: /Beslenme/ }).click()
 
       const coachPanel = panelOf(page)
-      await expect(coachPanel.getByText('Günlük Makro Hedefi')).toBeVisible()
+      await expect(coachPanel.getByText('Günlük makro hedefi', { exact: true })).toBeVisible()
 
-      const kcalInput = coachPanel.getByLabel('Günlük Kalori Hedefi (kcal)')
+      const kcalInput = coachPanel.getByLabel('Kalori (kcal)')
       await expect(kcalInput).toBeVisible()
       await kcalInput.fill(String(targetKcal))
-      await coachPanel.getByRole('button', { name: 'Hedefi Kaydet' }).click()
+      await coachPanel.getByRole('button', { name: 'Hedefi kaydet' }).click()
 
       // useNutritionLogs.ts -> useSetNutritionTargets onSuccess toast'ı.
       await expect(page.getByText('Günlük makro hedefi kaydedildi.')).toBeVisible()
@@ -132,7 +122,7 @@ test.describe('Beslenme Akışı (§4.2)', () => {
       // Koç öğün EKLEME formunu HİÇ görmez (RLS: koç nutrition_logs'a yazamaz,
       // bkz. supabase/README.md §4h) — salt-okunur geçmiş görünür.
       await expect(coachPanel.getByText('Öğün Ekle')).toHaveCount(0)
-      await expect(coachPanel.getByText('Danışanın Öğün Geçmişi (salt okunur)')).toBeVisible()
+      await expect(coachPanel.getByText('Danışanın öğün geçmişi (salt okunur)')).toBeVisible()
 
       // --- 2) Danışan: ikinci bir tarayıcı bağlamında hedefi görmeli ---
       const clientContext = await browser.newContext()
@@ -149,7 +139,7 @@ test.describe('Beslenme Akışı (§4.2)', () => {
         const baseActualKcal = await readActualKcal(clientPanel, targetKcal)
 
         // Danışan koç değildir -> hedef editörünü GÖRMEZ.
-        await expect(clientPanel.getByText('Günlük Makro Hedefi')).toHaveCount(0)
+        await expect(clientPanel.getByText('Günlük makro hedefi', { exact: true })).toHaveCount(0)
 
         // --- 3) Danışan: öğün ekler ---
         await clientPanel.getByLabel('AÇIKLAMA').fill(mealDescription)
@@ -184,22 +174,23 @@ test.describe('Beslenme Akışı (§4.2)', () => {
     }
   )
 
-  test('koç birden fazla danışan seçtiğinde hedef/dashboard paneli yerine uyarı görür', async ({
+  // Eski ekran birden çok danışan seçilince hedefi gizliyordu. Danışan sayfasında tek danışan
+  // açıktır; korunan güvence aynı: hedef yalnızca açık danışana aittir, plan ise yalnızca
+  // koçun ayrıca işaretlediği danışanlara gider.
+  test('hedef yalnızca açık danışana aittir, plan ek danışanlara ancak işaretlenince gider', async ({
     page,
   }) => {
-    // Danışan seçim butonları `aria-pressed` ile ÇOKLU seçimi destekler
-    // (bkz. src/components/DashboardTabs.tsx `selectedClientIds`) — art arda
-    // iki `{isim} seç` tıklaması ikisini de seçili bırakır (arama filtresi
-    // yalnızca GÖRÜNÜR listeyi daraltır, seçim durumunu ETKİLEMEZ).
     await loginAsCoach(page)
-    await selectClient(page, CLIENT1_FULL_NAME)
-    await selectClient(page, CLIENT2_FULL_NAME)
+    await openClient(page, CLIENT1_FULL_NAME)
 
     await page.getByRole('tab', { name: /Beslenme/ }).click()
     const coachPanel = panelOf(page)
-    await expect(
-      coachPanel.getByText('Makro hedefi ve öğün geçmişi için tek danışan seçili bırakın.')
-    ).toBeVisible()
-    await expect(coachPanel.getByText('Günlük Makro Hedefi')).toHaveCount(0)
+    await expect(coachPanel.getByText('Günlük makro hedefi', { exact: true })).toHaveCount(1)
+
+    await coachPanel.getByText('Başka danışanlara da uygula').click()
+    const other = coachPanel.getByRole('checkbox', { name: CLIENT2_FULL_NAME })
+    await expect(other).toBeVisible()
+    await expect(other).not.toBeChecked()
+    await expect(coachPanel.getByRole('checkbox', { name: CLIENT1_FULL_NAME })).toHaveCount(0)
   })
 })

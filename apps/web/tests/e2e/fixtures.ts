@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { chromium, expect, type Cookie, type Page } from '@playwright/test'
+import { chromium, expect, type Cookie, type Locator, type Page } from '@playwright/test'
 
 import { stepUpCoachSessionViaUi } from './coach-mfa'
 import { E2E_BASE_URL, TEST_USERS, type TestUser } from './e2e-env'
@@ -16,6 +16,18 @@ import { LOCK_ROOT, withResourceLock } from './resource-lock'
 // DEĞİŞMESİN diye buradan aynen yeniden dışa aktarılır.
 export { TEST_USERS }
 export type { TestUser }
+
+/** Koç bölümleri (ray ya da telefonda alt çubuk). Yalnızca koç rolü okunabildiğinde görünür. */
+export const coachNavigation = (page: Page): Locator =>
+  page.getByRole('navigation', { name: 'Koç paneli' })
+
+/** Koç olarak danışan sayfasında birini arar ve açar. */
+export async function openClient(page: Page, fullName: string): Promise<void> {
+  await page.goto('/clients')
+  await page.getByLabel('Danışan ara').fill(fullName)
+  await page.getByRole('button', { name: fullName }).first().click()
+  await expect(page.getByRole('heading', { level: 1, name: fullName })).toBeVisible()
+}
 
 /** `/login`'e gider, formu doldurup gönderir ve `/`'e yönlendirmeyi bekler. */
 export async function login(page: Page, user: TestUser): Promise<void> {
@@ -99,10 +111,10 @@ export async function createCoachAal2State(): Promise<void> {
       await stepUpCoachSessionViaUi(page)
 
       // Doğrulamanın GERÇEKTEN aal2 verdiğini ölç: `profiles` satırı `mfa_aal2_gate`
-      // politikasının içinde, yani "Koç Paneli" başlığı ancak kapı açıldığında
+      // politikasının içinde, yani koç bölümleri ancak kapı açıldığında
       // render edilir (aal1'de rol okunamaz ve panel "Danışan Paneli" olur).
       await page.goto('/')
-      await expect(page.getByText('Koç Paneli', { exact: true })).toBeVisible({ timeout: 30_000 })
+      await expect(coachNavigation(page)).toBeVisible({ timeout: 30_000 })
 
       await context.storageState({ path: COACH_STATE_PATH })
     } finally {
@@ -156,7 +168,7 @@ async function ensureCoachAal2State(force = false): Promise<SavedStorageState> {
  * ###########################################################################
  */
 export async function loginAsCoach(page: Page): Promise<void> {
-  const coachPanel = page.getByText('Koç Paneli', { exact: true })
+  const coachPanel = coachNavigation(page)
   const loginButton = page.getByRole('button', { name: 'GİRİŞ YAP' })
 
   for (const force of [false, true]) {

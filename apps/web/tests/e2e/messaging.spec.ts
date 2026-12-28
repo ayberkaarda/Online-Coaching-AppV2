@@ -8,7 +8,7 @@
 // Bu dosyadaki testler politika tekrar daralırsa (veya chatPartnerId çözümü
 // başka bir şekilde bozulursa) kırmızı vermelidir.
 
-import { TEST_USERS, login, loginAsCoach } from './fixtures'
+import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // Date.now() yerine testin kendi ürettiği rastgele sayı: paralel/tekrarlanan
@@ -75,8 +75,7 @@ test.describe('Mesajlaşma Akışı', () => {
         // TÜRKÇE İ/ı TUZAĞI: "Danışan Ara" noktasız ı içeriyor; etiket metni
         // kaynaktan (DashboardTabs.tsx sr-only label) birebir kopyalandı,
         // `/i` bayraklı regex kullanılmadı.
-        await coachPage.getByLabel('Danışan Ara').fill('Ahmet')
-        await coachPage.getByRole('button', { name: 'Ahmet Yılmaz seç' }).last().click()
+        await openClient(coachPage, 'Ahmet Yılmaz')
 
         await coachPage.getByRole('tab', { name: /sohbet/i }).click()
 
@@ -134,23 +133,10 @@ test.describe('Mesajlaşma Akışı', () => {
 
   test('koç danışan seçmeden sohbet arayüzünü kullanamıyor', async ({ page }) => {
     await loginAsCoach(page)
-    await page.getByRole('tab', { name: /sohbet/i }).click()
+    await page.goto('/clients')
+    await expect(page.getByLabel('Danışan ara')).toBeVisible()
+    await expect(page.getByRole('tab', { name: /sohbet/i })).toHaveCount(0)
 
-    // NOT (kaynağa uydurmak zorunda kalınan beklenti): MessagesTab.tsx kendi
-    // içinde `userRole === 'coach' && selectedClientIds.length !== 1` durumunda
-    // "Sohbet etmek için sadece 1 danışan seçili bırakın." metnini basıyor
-    // (bkz. src/components/tabs/MessagesTab.tsx, satır ~63-69). Ancak HİÇ
-    // danışan seçilmediğinde (length === 0) DashboardTabs.tsx bu bileşeni hiç
-    // render etmeden kendi geçiş ekranını gösteriyor (satır ~400-406) ve
-    // MessagesTab'a hiç ulaşılmıyor. Yani "sadece 1 danışan seçili bırakın"
-    // metni sadece 2+ danışan seçiliyken görünür; 0 danışan seçiliyken
-    // gerçekte görünen metin DashboardTabs kaynaklıdır. Bu test gerçek DOM
-    // davranışını doğrular.
-    await expect(
-      page.getByText('Lütfen yukarıdaki panelden en az bir danışan seçin.')
-    ).toBeVisible()
-
-    // Sohbet arayüzü (mesaj giriş alanı) hiç render edilmemiş olmalı.
     await expect(page.getByLabel('Mesajınız')).toHaveCount(0)
   })
 })
