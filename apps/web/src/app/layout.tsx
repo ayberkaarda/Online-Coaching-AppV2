@@ -9,6 +9,7 @@ import type { Metadata, Viewport } from 'next'
 import type { JSX, ReactNode } from 'react'
 
 import { Providers } from '@/app/providers'
+import { CoachFrame } from '@/components/shell/CoachFrame'
 import { tokens } from '@/design/tokens'
 import { clientEnv } from '@/env'
 
@@ -102,7 +103,9 @@ export default async function RootLayout({
         >
           İçeriğe geç
         </a>
-        <Providers nonce={nonce}>{children}</Providers>
+        <Providers nonce={nonce}>
+          <CoachFrame>{children}</CoachFrame>
+        </Providers>
       </body>
     </html>
   )
