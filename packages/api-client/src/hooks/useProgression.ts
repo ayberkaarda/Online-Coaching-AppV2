@@ -154,8 +154,26 @@ export function useProgressionSuggestions(clientId?: string) {
     [plan.data, logs.data, decisions.data, sessions.data]
   )
 
+  /** Reads all four inputs again and returns what they suggest now. Throws when one fails. */
+  async function refresh(): Promise<ExerciseSuggestion[]> {
+    const options = { throwOnError: true }
+    const [planNow, logsNow, decisionsNow, sessionsNow] = await Promise.all([
+      plan.refetch(options),
+      logs.refetch(options),
+      decisions.refetch(options),
+      sessions.refetch(options),
+    ])
+    return buildSuggestions(
+      planNow.data ?? [],
+      logsNow.data ?? [],
+      decisionsNow.data ?? [],
+      sessionsNow.data ?? []
+    )
+  }
+
   return {
     suggestions,
+    refresh,
     isLoading: plan.isLoading || logs.isLoading || decisions.isLoading || sessions.isLoading,
     error: plan.error ?? logs.error ?? decisions.error ?? sessions.error,
   }

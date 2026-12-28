@@ -20,9 +20,11 @@ import { useSession } from '@repo/api-client'
 import { ActivityConsent } from '@/components/activity/ActivityConsent'
 import { ClientActivityLog } from '@/components/activity/ClientActivityLog'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { useHydrated } from '@/lib/use-hydrated'
 
 export default function VerilerimPage(): JSX.Element {
   const router = useRouter()
+  const hydrated = useHydrated()
   const { data: session, isLoading: isSessionLoading } = useSession()
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export default function VerilerimPage(): JSX.Element {
           kapatabilmeli". `ClientActivityLog.tsx` BU turda değiştirilmiyor
           (dilim 3b'nin dosyası); üç rıza durumunu KENDİ İÇİNDE zaten anlatıyor,
           bu bileşen yalnızca gerçek AÇMA/KAPATMA eylemini ekliyor. */}
-      {session ? (
+      {hydrated && session ? (
         <div className="space-y-8">
           <ActivityConsent userId={session.user.id} />
           <ClientActivityLog userId={session.user.id} />

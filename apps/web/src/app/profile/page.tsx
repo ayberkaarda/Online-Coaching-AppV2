@@ -30,6 +30,7 @@ import {
   type BodyMetricsInput,
 } from '@/lib/body-metrics'
 import { QueryState, SkeletonCard, SkeletonText } from '@/components/ui'
+import { useHydrated } from '@/lib/use-hydrated'
 import { SecuritySection } from '@/components/security/SecuritySection'
 import { ActivityConsent } from '@/components/activity/ActivityConsent'
 import { ALLOWED_IMAGE_MIME, validateImageFile } from '@repo/api-client/upload-validation'
@@ -421,6 +422,7 @@ function DeleteAccountSection(): JSX.Element {
 
 export default function ProfilePage(): JSX.Element {
   const router = useRouter()
+  const hydrated = useHydrated()
 
   const { data: session, isLoading: isSessionLoading } = useSession()
   const userId = session?.user.id
@@ -475,7 +477,7 @@ export default function ProfilePage(): JSX.Element {
   // isSessionLoading: oturum sorgusu daha dönmedi.
   // !session: oturum yok — yukarıdaki useEffect '/login'e yönlendirecek, o tamamlanana
   // kadar nötr bir iskelet gösterilir (yönlendirme render SONRASI çalışır).
-  if (isSessionLoading || !session) {
+  if (!hydrated || isSessionLoading || !session) {
     return (
       <div className="container mx-auto max-w-4xl space-y-8 px-4 py-12">
         <SkeletonCard />

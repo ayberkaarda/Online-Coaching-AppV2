@@ -85,6 +85,28 @@ export function useMesocycles(clientId?: string) {
 }
 
 /**
+ * Id of the client's active plan version, or null without one. A new mesocycle needs it.
+ * Lives under the `mesocycles` key: publishing a plan refreshes both together.
+ */
+export function useActiveWorkoutPlanId(clientId?: string) {
+  const supabase = useSupabaseClient()
+  return useQuery({
+    queryKey: [...queryKeys.mesocycles(clientId), 'plan-id'] as const,
+    enabled: Boolean(clientId),
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase
+        .from('workout_plans')
+        .select('id')
+        .eq('client_id', clientId ?? '')
+        .eq('is_active', true)
+        .maybeSingle()
+      if (error) throw wrapSupabaseError(error, { table: 'workout_plans', op: 'select' })
+      return data?.id ?? null
+    },
+  })
+}
+
+/**
  * TEK bir mezosiklüyü kaydeder (yeni/güncelleme — `id` verilirse günceller).
  *
  * MİNİMUM koç-CRUD: tam `save_workout_plan` RPC'sindeki gibi toplu

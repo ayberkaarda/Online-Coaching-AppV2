@@ -1,154 +1,157 @@
 'use client'
 
-// Koçun tek bir danışana ya da tüm danışanlara duyuru göndermesini sağlayan form.
-// Doğrulama zod (notificationSchema) + react-hook-form ile yapılır.
+// The coach writes to one client or to all of them. Validation is `notificationSchema`.
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Megaphone } from 'lucide-react'
-import { useForm } from 'react-hook-form'
 import type { JSX } from 'react'
+import { useController, useForm } from 'react-hook-form'
 
 import { useSendNotification } from '@repo/api-client'
-import { notificationSchema, type NotificationInput } from '@repo/types/schemas'
 import type { Profile } from '@repo/types'
+import { notificationSchema, type NotificationInput } from '@repo/types/schemas'
+
+import { buttonPrimary, field, fieldLabel } from '@/components/ui'
 
 export interface NotificationFormProps {
-  clients: Profile[]
+  clients: readonly Profile[]
+  /**
+   * Client that is chosen when the form opens; everybody without one. An id that is not in the
+   * list chooses nobody, and the coach has to pick before anything can be sent.
+   */
+  initialTarget?: string
 }
 
-export function NotificationForm({ clients }: NotificationFormProps): JSX.Element {
-  const sendNotification = useSendNotification()
+const MISSING_TARGET = 'Danışan bulunamadı. Kime gideceğini seç.'
 
+export function NotificationForm({
+  clients,
+  initialTarget = 'all',
+}: NotificationFormProps): JSX.Element {
+  const sendNotification = useSendNotification()
   const {
+    control,
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<NotificationInput>({
     resolver: zodResolver(notificationSchema),
-    defaultValues: { target: 'all', title: '', message: '' },
+    defaultValues: { target: initialTarget, title: '', message: '' },
   })
 
-  const clientOptions = clients.filter((c) => c.role !== 'coach')
+  // Controlled: when the chosen client leaves the list, the browser would silently move a plain
+  // select to its first entry, and that is everybody.
+  const { field: targetField } = useController({ control, name: 'target' })
+  const recipients = clients.filter((client) => client.role !== 'coach')
+  const isKnown = (target: string): boolean =>
+    target === 'all' || recipients.some((client) => client.id === target)
+  const isTargetMissing = !isKnown(targetField.value)
 
   const onSubmit = handleSubmit(async (values) => {
-    const clientIds = values.target === 'all' ? clientOptions.map((c) => c.id) : [values.target]
-
-    // Başarı/hata toast'ları hook içinde gösteriliyor; burada tekrarlanmaz.
-    await sendNotification.mutateAsync({
-      clientIds,
-      title: values.title,
-      message: values.message,
-    })
+    if (!isKnown(values.target)) {
+      setError('target', { message: MISSING_TARGET }, { shouldFocus: true })
+      return
+    }
+    const clientIds =
+      values.target === 'all' ? recipients.map((client) => client.id) : [values.target]
+    try {
+      await sendNotification.mutateAsync({
+        clientIds,
+        title: values.title,
+        message: values.message,
+      })
+    } catch {
+      // The hook already told the coach. The text stays for another try.
+      return
+    }
     reset({ target: 'all', title: '', message: '' })
   })
 
   const isSending = isSubmitting || sendNotification.isPending
 
   return (
-    <div className="rounded-card border border-border bg-surface p-6 md:p-8">
-      <div className="mb-6 flex items-center gap-3">
-        <Megaphone aria-hidden="true" className="h-6 w-6 shrink-0 text-accent" />
-        <h3 className="text-lg font-bold text-fg">Duyuru &amp; Mesaj Gönder</h3>
-      </div>
-
-      <form onSubmit={onSubmit} className="space-y-5" noValidate>
-        <div>
-          <label
-            htmlFor="notification-target"
-            className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
-          >
-            KİME
-          </label>
-          <select
-            id="notification-target"
-            {...register('target')}
-            aria-invalid={errors.target ? 'true' : 'false'}
-            aria-describedby={errors.target ? 'notification-target-error' : undefined}
-            className="w-full rounded-control border border-border-control bg-surface-sunken p-3.5 text-sm font-medium focus:border-accent focus:outline-hidden"
-          >
-            {/* `<option>` içinde ikon render edilemez (tarayıcı yalnızca düz metin
-                gösterir), bu yüzden burada emoji ikonun yerine düz metin geçer. */}
-            <option value="all">Tüm Danışanlar</option>
-            {clientOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.full_name}
-              </option>
-            ))}
-          </select>
-          {errors.target ? (
-            <p
-              id="notification-target-error"
-              role="alert"
-              className="mt-1 text-xs font-bold text-danger"
-            >
-              {errors.target.message}
-            </p>
-          ) : null}
-        </div>
-
-        <div>
-          <label
-            htmlFor="notification-title"
-            className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
-          >
-            BAŞLIK
-          </label>
-          <input
-            id="notification-title"
-            type="text"
-            {...register('title')}
-            aria-invalid={errors.title ? 'true' : 'false'}
-            aria-describedby={errors.title ? 'notification-title-error' : undefined}
-            placeholder="Örn: Yeni Antrenman Bloklarına Geçiş"
-            className="w-full rounded-control border border-border-control bg-surface-sunken p-3.5 text-sm focus:border-accent focus:outline-hidden"
-          />
-          {errors.title ? (
-            <p
-              id="notification-title-error"
-              role="alert"
-              className="mt-1 text-xs font-bold text-danger"
-            >
-              {errors.title.message}
-            </p>
-          ) : null}
-        </div>
-
-        <div>
-          <label
-            htmlFor="notification-message"
-            className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
-          >
-            MESAJ DETAYI
-          </label>
-          <textarea
-            id="notification-message"
-            {...register('message')}
-            aria-invalid={errors.message ? 'true' : 'false'}
-            aria-describedby={errors.message ? 'notification-message-error' : undefined}
-            placeholder="Kardiyo süreleri 10 dakika artırıldı..."
-            className="h-32 w-full resize-none rounded-control border border-border-control bg-surface-sunken p-3.5 text-sm focus:border-accent focus:outline-hidden"
-          />
-          {errors.message ? (
-            <p
-              id="notification-message-error"
-              role="alert"
-              className="mt-1 text-xs font-bold text-danger"
-            >
-              {errors.message.message}
-            </p>
-          ) : null}
-        </div>
-
-        <button
-          type="submit"
-          disabled={isSending}
-          aria-busy={isSending}
-          className="w-full rounded-control bg-brand py-4 text-sm font-bold text-brand-fg transition-colors hover:bg-brand/90 disabled:opacity-50"
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <div>
+        <label htmlFor="notification-target" className={fieldLabel}>
+          Kime
+        </label>
+        <select
+          id="notification-target"
+          {...targetField}
+          aria-invalid={errors.target || isTargetMissing ? 'true' : 'false'}
+          aria-describedby={
+            errors.target || isTargetMissing ? 'notification-target-error' : undefined
+          }
+          className={field}
         >
-          {isSending ? 'Gönderiliyor...' : 'Gönder'}
-        </button>
-      </form>
-    </div>
+          {isTargetMissing ? (
+            <option value={targetField.value} disabled>
+              Danışan seç
+            </option>
+          ) : null}
+          <option value="all">Bütün danışanlar ({recipients.length})</option>
+          {recipients.map((client) => (
+            <option key={client.id} value={client.id}>
+              {client.full_name}
+            </option>
+          ))}
+        </select>
+        <FieldError
+          id="notification-target-error"
+          message={isTargetMissing ? MISSING_TARGET : errors.target?.message}
+        />
+      </div>
+      <div>
+        <label htmlFor="notification-title" className={fieldLabel}>
+          Başlık
+        </label>
+        <input
+          id="notification-title"
+          type="text"
+          {...register('title')}
+          aria-invalid={errors.title ? 'true' : 'false'}
+          aria-describedby={errors.title ? 'notification-title-error' : undefined}
+          placeholder="Örn. Bayram programı"
+          className={field}
+        />
+        <FieldError id="notification-title-error" message={errors.title?.message} />
+      </div>
+      <div>
+        <label htmlFor="notification-message" className={fieldLabel}>
+          Mesaj
+        </label>
+        <textarea
+          id="notification-message"
+          {...register('message')}
+          aria-invalid={errors.message ? 'true' : 'false'}
+          aria-describedby={errors.message ? 'notification-message-error' : undefined}
+          className={`${field} field-sizing-content max-h-96 min-h-36`}
+        />
+        <FieldError id="notification-message-error" message={errors.message?.message} />
+      </div>
+      <button
+        type="submit"
+        disabled={isSending}
+        aria-busy={isSending}
+        className={`${buttonPrimary} max-sm:w-full`}
+      >
+        {isSending ? 'Gönderiliyor...' : 'Gönder'}
+      </button>
+    </form>
   )
+}
+
+function FieldError({
+  id,
+  message,
+}: {
+  id: string
+  message: string | undefined
+}): JSX.Element | null {
+  return message ? (
+    <p id={id} role="alert" className="mt-1 text-sm font-bold text-danger">
+      {message}
+    </p>
+  ) : null
 }

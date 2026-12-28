@@ -19,7 +19,14 @@ import { useState } from 'react'
 import type { ChangeEvent, JSX } from 'react'
 import { toast } from 'sonner'
 
-import { EmptyState, QueryState, SkeletonCard } from '@/components/ui'
+import {
+  EmptyState,
+  QueryState,
+  SkeletonCard,
+  buttonPrimary,
+  field,
+  fieldLabel,
+} from '@/components/ui'
 import {
   PROGRESS_PHOTO_ANGLES,
   PROGRESS_PHOTO_ANGLE_LABELS,
@@ -144,21 +151,18 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
   return (
     <div className="space-y-6">
       {!readOnly && (
-        <div className="space-y-3 rounded-panel border border-border bg-surface p-4">
-          <h4 className="text-sm font-bold text-fg">Yeni İlerleme Fotoğrafı</h4>
+        <div className="space-y-3">
+          <h4 className="text-base font-bold text-fg">Yeni ilerleme fotoğrafı</h4>
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="sm:w-1/3">
-              <label
-                htmlFor="progress-photo-angle"
-                className="mb-1 block text-xs font-bold text-fg-muted"
-              >
-                AÇI
+              <label htmlFor="progress-photo-angle" className={fieldLabel}>
+                Açı
               </label>
               <select
                 id="progress-photo-angle"
                 value={angle}
                 onChange={(event) => setAngle(event.target.value as ProgressPhotoAngle)}
-                className="w-full rounded-control border border-border-control bg-canvas p-2.5 text-sm text-fg outline-hidden focus:border-accent"
+                className={field}
               >
                 {PROGRESS_PHOTO_ANGLES.map((value) => (
                   <option key={value} value={value}>
@@ -168,11 +172,8 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
               </select>
             </div>
             <div className="flex-1">
-              <label
-                htmlFor="progress-photo-file"
-                className="mb-1 block text-xs font-bold text-fg-muted"
-              >
-                FOTOĞRAF
+              <label htmlFor="progress-photo-file" className={fieldLabel}>
+                Fotoğraf
               </label>
               <input
                 id="progress-photo-file"
@@ -183,13 +184,13 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                 onChange={handleFileChange}
                 aria-invalid={fileError ? 'true' : 'false'}
                 aria-describedby={fileError ? 'progress-photo-file-error' : undefined}
-                className="w-full cursor-pointer text-xs text-fg-muted file:mr-3 file:rounded-control file:border-0 file:bg-accent/10 file:px-3 file:py-2 file:text-xs file:font-bold file:text-accent"
+                className="w-full cursor-pointer text-base text-fg-muted file:mr-3 file:min-h-11 file:rounded-control file:border file:border-solid file:border-border-control file:bg-transparent file:px-4 file:text-base file:font-bold file:text-fg"
               />
               {fileError ? (
                 <p
                   id="progress-photo-file-error"
                   role="alert"
-                  className="mt-1 text-xs font-bold text-danger"
+                  className="mt-1 text-sm font-bold text-danger"
                 >
                   {fileError}
                 </p>
@@ -201,10 +202,10 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
             onClick={() => void handleUpload()}
             disabled={uploadPhoto.isPending}
             aria-busy={uploadPhoto.isPending}
-            className="inline-flex items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-bold text-brand-fg disabled:opacity-50"
+            className={buttonPrimary}
           >
-            <Upload aria-hidden="true" className="h-4 w-4" />
-            {uploadPhoto.isPending ? 'Yükleniyor…' : 'Fotoğrafı Yükle'}
+            <Upload aria-hidden="true" className="h-5 w-5 shrink-0" />
+            {uploadPhoto.isPending ? 'Yükleniyor…' : 'Fotoğrafı yükle'}
           </button>
         </div>
       )}
@@ -220,9 +221,9 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
       >
         <div className="space-y-6">
           {/* --- Önce/sonra karşılaştırma --- */}
-          <div className="space-y-3 rounded-panel border border-border bg-surface p-4">
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-fg">Öncesi / Sonrası</h4>
+              <h4 className="text-base font-bold text-fg">Öncesi ve sonrası</h4>
               <div>
                 <label htmlFor="progress-photo-compare-angle" className="sr-only">
                   Karşılaştırma açısı
@@ -231,7 +232,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                   id="progress-photo-compare-angle"
                   value={compareAngle}
                   onChange={(event) => setCompareAngle(event.target.value as ProgressPhotoAngle)}
-                  className="rounded-control border border-border-control bg-canvas p-2 text-xs font-bold text-fg outline-hidden focus:border-accent"
+                  className={field}
                 >
                   {PROGRESS_PHOTO_ANGLES.map((value) => (
                     <option key={value} value={value}>
@@ -246,17 +247,14 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label
-                      htmlFor="progress-photo-before"
-                      className="mb-1 block text-xs font-bold text-fg-muted"
-                    >
-                      ÖNCESİ
+                    <label htmlFor="progress-photo-before" className={fieldLabel}>
+                      Öncesi
                     </label>
                     <select
                       id="progress-photo-before"
                       value={beforeId ?? ''}
                       onChange={(event) => setBeforeOverride(event.target.value)}
-                      className="w-full rounded-control border border-border-control bg-canvas p-2 text-xs font-bold text-fg outline-hidden"
+                      className={field}
                     >
                       {compareList.map((photo) => (
                         <option key={photo.id} value={photo.id}>
@@ -266,17 +264,14 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                     </select>
                   </div>
                   <div>
-                    <label
-                      htmlFor="progress-photo-after"
-                      className="mb-1 block text-xs font-bold text-fg-muted"
-                    >
-                      SONRASI
+                    <label htmlFor="progress-photo-after" className={fieldLabel}>
+                      Sonrası
                     </label>
                     <select
                       id="progress-photo-after"
                       value={afterId ?? ''}
                       onChange={(event) => setAfterOverride(event.target.value)}
-                      className="w-full rounded-control border border-border-control bg-canvas p-2 text-xs font-bold text-fg outline-hidden"
+                      className={field}
                     >
                       {compareList.map((photo) => (
                         <option key={photo.id} value={photo.id}>
@@ -302,7 +297,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                 )}
               </div>
             ) : (
-              <p className="text-sm text-fg-muted">
+              <p className="text-base text-fg-muted">
                 {PROGRESS_PHOTO_ANGLE_LABELS[compareAngle]} açısında karşılaştırma için en az 2
                 fotoğraf gerekli.
               </p>
@@ -314,7 +309,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
             {PROGRESS_PHOTO_ANGLES.filter((value) => photosByAngle[value].length > 0).map(
               (value) => (
                 <div key={value} className="space-y-2">
-                  <h5 className="text-xs font-bold tracking-[0.06em] text-fg-muted uppercase">
+                  <h5 className="text-base font-bold text-fg">
                     {PROGRESS_PHOTO_ANGLE_LABELS[value]}
                   </h5>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -323,7 +318,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                         key={photo.id}
                         role="group"
                         aria-label={photoAlt(photo)}
-                        className="relative aspect-[3/4] overflow-hidden rounded-card border border-border bg-canvas"
+                        className="relative aspect-[3/4] overflow-hidden rounded-card bg-surface-sunken"
                       >
                         {photo.signedUrl ? (
                           <img
@@ -340,7 +335,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                             <ImageOff className="h-6 w-6" />
                           </div>
                         )}
-                        <span className="absolute right-0 bottom-0 left-0 bg-canvas/80 px-2 py-1 text-center text-[11px] font-bold text-fg">
+                        <span className="absolute right-0 bottom-0 left-0 bg-canvas px-2 pt-1.5 text-sm text-fg-muted">
                           {formatDateTR(photo.taken_on)}
                         </span>
                         {!readOnly && (
@@ -349,9 +344,9 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                             onClick={() => handleDelete(photo)}
                             disabled={deletePhoto.isPending}
                             aria-label={`${photoAlt(photo)} fotoğrafını sil`}
-                            className="absolute top-1 right-1 rounded-control bg-canvas/80 p-1.5 text-danger disabled:opacity-50"
+                            className="absolute top-1 right-1 flex h-11 w-11 items-center justify-center rounded-control bg-canvas text-danger disabled:opacity-50"
                           >
-                            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                            <Trash2 aria-hidden="true" className="h-5 w-5" />
                           </button>
                         )}
                       </div>

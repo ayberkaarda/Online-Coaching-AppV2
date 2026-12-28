@@ -164,15 +164,7 @@ function mockWorkoutHooks(
 }
 
 function tabElement() {
-  return (
-    <WorkoutTab
-      targetId={CLIENT_ID}
-      currentUserId={CLIENT_ID}
-      userRole="client"
-      selectedClientIds={[]}
-      onDownloadImage={vi.fn()}
-    />
-  )
+  return <WorkoutTab targetId={CLIENT_ID} currentUserId={CLIENT_ID} onDownloadImage={vi.fn()} />
 }
 
 function renderTab() {
@@ -214,7 +206,7 @@ describe('WorkoutTab — Akıllı Antrenör (AI) gönderim', () => {
     await user.type(screen.getByLabelText('Kilo (kg)'), '82')
     await user.selectOptions(screen.getByLabelText('Hedef'), 'cut')
     await user.type(
-      screen.getByLabelText('ÜRETİCİYE TALİMAT VER (PROMPT)'),
+      screen.getByLabelText('Üretmeden önce belirtmek istediklerin'),
       'Sadece dumbell kullanacağım'
     )
 

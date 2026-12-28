@@ -285,8 +285,6 @@ describe('Yazma yolu 1/4 — NutritionTab -> nutrition_logs.log_date', () => {
       createElement(NutritionTab, {
         targetId: 'client-1',
         currentUserId: 'client-1',
-        userRole: 'client',
-        selectedClientIds: [],
         onDownloadImage: vi.fn(),
       })
     )
@@ -411,8 +409,8 @@ describe('Yazma yolu 4/4 — ProgressPhotos -> progress_photos.taken_on', () => 
     // Dosya doğrulaması ASENKRONDUR (magic-byte okur); kabul edilene kadar
     // "Fotoğrafı Yükle" boş state üzerinde çalışır. Bu yüzden tıklama
     // `waitFor` içinde tekrarlanır — doğrulama biter bitmez mutasyon çağrılır.
-    await user.upload(screen.getByLabelText('FOTOĞRAF'), pngFile())
-    const uploadButton = screen.getByRole('button', { name: /Fotoğrafı Yükle/ })
+    await user.upload(screen.getByLabelText('Fotoğraf'), pngFile())
+    const uploadButton = screen.getByRole('button', { name: /Fotoğrafı yükle/ })
     await waitFor(async () => {
       await user.click(uploadButton)
       expect(upload.mutateAsync).toHaveBeenCalled()

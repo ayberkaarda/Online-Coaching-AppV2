@@ -8,7 +8,7 @@
 // Bu dosyadaki testler politika tekrar daralırsa (veya chatPartnerId çözümü
 // başka bir şekilde bozulursa) kırmızı vermelidir.
 
-import { TEST_USERS, login, loginAsCoach } from './fixtures'
+import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // Date.now() yerine testin kendi ürettiği rastgele sayı: paralel/tekrarlanan
@@ -75,8 +75,7 @@ test.describe('Mesajlaşma Akışı', () => {
         // TÜRKÇE İ/ı TUZAĞI: "Danışan Ara" noktasız ı içeriyor; etiket metni
         // kaynaktan (DashboardTabs.tsx sr-only label) birebir kopyalandı,
         // `/i` bayraklı regex kullanılmadı.
-        await coachPage.getByLabel('Danışan Ara').fill('Ahmet')
-        await coachPage.getByRole('button', { name: 'Ahmet Yılmaz seç' }).last().click()
+        await openClient(coachPage, 'Ahmet Yılmaz')
 
         await coachPage.getByRole('tab', { name: /sohbet/i }).click()
 
@@ -132,25 +131,60 @@ test.describe('Mesajlaşma Akışı', () => {
     }
   )
 
+  test(
+    'an answer from the queue survives a reload in its undo window and arrives once',
+    { annotation: resource('messages:client1') },
+    async ({ page, browser }) => {
+      await login(page, TEST_USERS.client)
+      await page.getByRole('tab', { name: /sohbet/i }).click()
+      const question = `E2E soru ${randomSuffix()}`
+      await page.getByLabel('Mesajınız').fill(question)
+      await page.getByRole('tabpanel').getByRole('button', { name: 'Gönder' }).click()
+      const clientLog = page.getByRole('log', { name: 'Mesajlar' })
+      await expect(clientLog.locator('li').filter({ hasText: question })).toContainText('Sen:')
+
+      const coachContext = await browser.newContext()
+      try {
+        const coachPage = await coachContext.newPage()
+        // The page asks before it closes while an answer is on its way.
+        coachPage.on('dialog', (dialog) => void dialog.accept())
+        await loginAsCoach(coachPage)
+        await coachPage.goto('/?kind=message')
+        await coachPage
+          .getByRole('button', { name: /Ahmet Yılmaz/ })
+          .first()
+          .click()
+        await expect(coachPage.getByText(question).last()).toBeVisible()
+
+        const answer = `E2E cevap ${randomSuffix()}`
+        await coachPage.getByLabel('Ahmet için yanıtın').fill(answer)
+        await coachPage.getByRole('button', { name: 'Gönder, sıradakine geç' }).click()
+        await coachPage.reload()
+
+        const received = clientLog.locator('li').filter({ hasText: answer })
+        await expect(received).toHaveCount(1)
+        const stored = (): Promise<string[]> =>
+          coachPage.evaluate(() =>
+            Object.keys(sessionStorage).filter((key) => key.startsWith('coach-outbox:'))
+          )
+        await expect.poll(stored).toEqual([])
+        await coachPage.reload()
+        await expect(coachPage.getByRole('main').getByRole('heading').first()).toBeVisible()
+        await page.reload()
+        await page.getByRole('tab', { name: /sohbet/i }).click()
+        await expect(received).toHaveCount(1)
+      } finally {
+        await coachContext.close()
+      }
+    }
+  )
+
   test('koç danışan seçmeden sohbet arayüzünü kullanamıyor', async ({ page }) => {
     await loginAsCoach(page)
-    await page.getByRole('tab', { name: /sohbet/i }).click()
+    await page.goto('/clients')
+    await expect(page.getByLabel('Danışan ara')).toBeVisible()
+    await expect(page.getByRole('tab', { name: /sohbet/i })).toHaveCount(0)
 
-    // NOT (kaynağa uydurmak zorunda kalınan beklenti): MessagesTab.tsx kendi
-    // içinde `userRole === 'coach' && selectedClientIds.length !== 1` durumunda
-    // "Sohbet etmek için sadece 1 danışan seçili bırakın." metnini basıyor
-    // (bkz. src/components/tabs/MessagesTab.tsx, satır ~63-69). Ancak HİÇ
-    // danışan seçilmediğinde (length === 0) DashboardTabs.tsx bu bileşeni hiç
-    // render etmeden kendi geçiş ekranını gösteriyor (satır ~400-406) ve
-    // MessagesTab'a hiç ulaşılmıyor. Yani "sadece 1 danışan seçili bırakın"
-    // metni sadece 2+ danışan seçiliyken görünür; 0 danışan seçiliyken
-    // gerçekte görünen metin DashboardTabs kaynaklıdır. Bu test gerçek DOM
-    // davranışını doğrular.
-    await expect(
-      page.getByText('Lütfen yukarıdaki panelden en az bir danışan seçin.')
-    ).toBeVisible()
-
-    // Sohbet arayüzü (mesaj giriş alanı) hiç render edilmemiş olmalı.
     await expect(page.getByLabel('Mesajınız')).toHaveCount(0)
   })
 })

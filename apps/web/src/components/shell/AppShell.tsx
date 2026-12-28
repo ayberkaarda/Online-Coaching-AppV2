@@ -1,0 +1,93 @@
+'use client'
+
+// The brand-coloured navigation: a rail beside the content, a bar at the bottom on phones.
+// It knows nothing about roles; the caller passes the sections.
+
+import type { LucideIcon } from 'lucide-react'
+import Link from 'next/link'
+import type { JSX, ReactNode } from 'react'
+
+import { SarmalMark } from '@/components/brand/SarmalMark'
+import { cn } from '@/lib/utils'
+
+export interface ShellItem {
+  href: string
+  label: string
+  /** Used in the phone bar when the full label is too long for one line. */
+  shortLabel?: string
+  icon: LucideIcon
+}
+
+export interface ShellNavProps {
+  /** Accessible name of the navigation landmark. */
+  label: string
+  items: readonly ShellItem[]
+  activeHref: string
+  /** Theme and sign-out; only the rail has room for them. */
+  footer?: ReactNode
+}
+
+/** Shared by links and buttons, so everything in the rail has the same shape. */
+export const railControl =
+  'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-control px-1 py-2 text-center text-[13px] leading-tight font-bold focus-visible:outline-brand-fg'
+
+export function ShellNav({ label, items, activeHref, footer }: ShellNavProps): JSX.Element {
+  return (
+    <nav
+      aria-label={label}
+      className="fixed inset-x-0 bottom-0 z-40 flex bg-brand px-1 pb-[env(safe-area-inset-bottom)] text-brand-fg md:sticky md:inset-x-auto md:top-0 md:bottom-auto md:h-dvh md:w-24 md:shrink-0 md:flex-col md:items-stretch md:overflow-y-auto md:px-2 md:pt-5 md:pb-3"
+    >
+      <SarmalMark size={36} className="mb-6 hidden shrink-0 self-center md:block" />
+      <ul className="flex w-full justify-between md:flex-col md:gap-1">
+        {items.map((item) => {
+          const isActive = item.href === activeHref
+          return (
+            <li key={item.href} className="min-w-0 flex-1 md:flex-none">
+              <Link
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn(
+                  railControl,
+                  'max-md:px-0 max-md:text-xs',
+                  isActive
+                    ? // Forced colours drop the fill, so the current section also gets an outline.
+                      'bg-canvas text-accent focus-visible:outline-accent forced-colors:outline-2'
+                    : 'hover:bg-brand-fg/15 active:bg-brand-fg/15'
+                )}
+              >
+                <item.icon aria-hidden="true" className="h-6 w-6 shrink-0" />
+                <span className="hidden md:inline">{item.label}</span>
+                <span className="max-w-full truncate md:hidden">
+                  {item.shortLabel ?? item.label}
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+      {footer ? <div className="mt-auto hidden pt-4 md:block">{footer}</div> : null}
+    </nav>
+  )
+}
+
+export interface AppShellProps {
+  /** null renders the page alone, without changing the tree, so nothing remounts. */
+  nav: ReactNode | null
+  children: ReactNode
+}
+
+export function AppShell({ nav, children }: AppShellProps): JSX.Element {
+  return (
+    // Rows, chips and links in the shell show their own pressed state.
+    <div className={nav ? '[-webkit-tap-highlight-color:transparent] md:flex' : 'contents'}>
+      {nav}
+      <div
+        className={
+          nav ? 'min-w-0 flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0' : 'contents'
+        }
+      >
+        {children}
+      </div>
+    </div>
+  )
+}

@@ -400,6 +400,61 @@ describe('MessagesTab — mesaj gönderme', () => {
     expect(input).toHaveValue('')
   })
 
+  it('a reply of the coach marks only the messages that were there when it was sent', async () => {
+    const { sendMessage } = mockMessagesHooks({
+      messages: {
+        data: [
+          message({ id: 'old', read_at: '2026-08-17T11:00:00.000Z', is_read: true }),
+          message({ id: 'seen' }),
+          message({ id: 'mine', sender_id: COACH_ID, receiver_id: CLIENT_ID }),
+        ],
+      },
+    })
+    const markRead = mockMutation()
+    vi.mocked(useMarkConversationRead).mockReturnValue(
+      markRead as unknown as ReturnType<typeof useMarkConversationRead>
+    )
+    const props = {
+      targetId: CLIENT_ID,
+      currentUserId: COACH_ID,
+      userRole: 'coach' as const,
+      selectedClientIds: [CLIENT_ID],
+    }
+    const { rerender } = render(<MessagesTab {...props} />)
+    await userEvent.type(screen.getByLabelText('Mesajınız'), 'Tamam')
+    await userEvent.click(screen.getByRole('button', { name: 'Gönder' }))
+
+    // One more arrives while the answer is on its way.
+    vi.mocked(useMessages).mockReturnValue(
+      mockQuery({
+        data: [message({ id: 'seen' }), message({ id: 'late' })],
+      }) as unknown as ReturnType<typeof useMessages>
+    )
+    rerender(<MessagesTab {...props} />)
+    const options = sendMessage.mutate.mock.calls[0]?.[1] as { onSuccess: () => void }
+    options.onSuccess()
+    expect(markRead.mutate).toHaveBeenCalledExactlyOnceWith(['seen'])
+  })
+
+  it('koç kimliği yüklenirken liste boş sanılmaz ve gönderilemez; yazılan metin durur', async () => {
+    const { sendMessage } = mockMessagesHooks({ coachId: { data: undefined, isLoading: true } })
+    const user = userEvent.setup()
+
+    renderTab({
+      targetId: CLIENT_ID,
+      currentUserId: CLIENT_ID,
+      userRole: 'client',
+      selectedClientIds: [],
+    })
+
+    expect(screen.queryByText(/Henüz mesaj yok/)).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Mesajınız'), 'Merhaba{Enter}')
+    expect(screen.getByRole('button', { name: 'Gönder' })).toBeDisabled()
+    expect(sendMessage.mutate).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Mesajınız')).toHaveValue('Merhaba')
+  })
+
   it('sohbet partneri belirlenemezse (koç kimliği bulunamadı) gönderim toast hatası verir, mutate ÇAĞRILMAZ', async () => {
     const { sendMessage } = mockMessagesHooks({ coachId: { data: null } })
     const user = userEvent.setup()

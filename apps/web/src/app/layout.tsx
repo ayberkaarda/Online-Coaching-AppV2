@@ -9,6 +9,7 @@ import type { Metadata, Viewport } from 'next'
 import type { JSX, ReactNode } from 'react'
 
 import { Providers } from '@/app/providers'
+import { CoachFrame } from '@/components/shell/CoachFrame'
 import { tokens } from '@/design/tokens'
 import { clientEnv } from '@/env'
 
@@ -53,6 +54,8 @@ export const viewport: Viewport = {
   ],
   width: 'device-width',
   initialScale: 1,
+  // Without this every env(safe-area-inset-*) is 0 and the phone bar sits on the home indicator.
+  viewportFit: 'cover',
 }
 
 // A-14 (borç B-007) — NONCE TABANLI CSP DİNAMİK RENDER ZORUNLU KILAR.
@@ -102,7 +105,9 @@ export default async function RootLayout({
         >
           İçeriğe geç
         </a>
-        <Providers nonce={nonce}>{children}</Providers>
+        <Providers nonce={nonce}>
+          <CoachFrame>{children}</CoachFrame>
+        </Providers>
       </body>
     </html>
   )

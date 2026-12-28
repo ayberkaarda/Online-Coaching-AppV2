@@ -44,6 +44,20 @@ vi.mock('recharts', async (importOriginal) => {
   }
 })
 
+// The open account lives in the URL; outside the app router plain state does the same.
+vi.mock('@/lib/url-params', async () => {
+  const { useState } = await import('react')
+  return {
+    useUrlParams: () => {
+      const [params, setParams] = useState<Record<string, string | null>>({})
+      return [
+        { get: (key: string) => params[key] ?? null },
+        (patch: Record<string, string | null>) => setParams((prev) => ({ ...prev, ...patch })),
+      ]
+    },
+  }
+})
+
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 // Faz 4.8 §7c dilim 3b: drawer'a eklenen "Etkinlik Özeti" bölümü kendi hook'larını
@@ -67,26 +81,24 @@ vi.mock('@repo/api-client', async (importOriginal) => {
     ...actual,
     useDailyLogs: vi.fn(),
     useFormChecks: vi.fn(),
+    useInviteClient: vi.fn(),
     useLastCheckins: vi.fn(),
-    usePendingFormChecks: vi.fn(),
+    useProfiles: vi.fn(),
     useProgressTrend: vi.fn(),
-    useReviewFormCheck: vi.fn(),
     useSendNotification: vi.fn(),
-    useSession: vi.fn(),
     useSetClientActiveState: vi.fn(),
   }
 })
 
-import { CoachUserManagement } from '@/components/CoachUserManagement'
+import { UsersScreen } from '@/components/users/UsersScreen'
 import {
   useDailyLogs,
   useFormChecks,
+  useInviteClient,
   useLastCheckins,
-  usePendingFormChecks,
+  useProfiles,
   useProgressTrend,
-  useReviewFormCheck,
   useSendNotification,
-  useSession,
   useSetClientActiveState,
 } from '@repo/api-client'
 import {
@@ -104,6 +116,7 @@ const CLIENT = {
   full_name: 'Ahmet Yılmaz',
   email: 'ahmet@example.com',
   role: 'client',
+  is_active: true,
   avatarSignedUrl: null,
 } as unknown as ProfileWithAvatar
 
@@ -177,6 +190,12 @@ beforeEach(() => {
     data: [formCheck()],
     isLoading: false,
   } as unknown as ReturnType<typeof useFormChecks>)
+  vi.mocked(useInviteClient).mockReturnValue({
+    mutate: vi.fn(),
+    isPending: false,
+    isSuccess: false,
+    error: null,
+  } as unknown as ReturnType<typeof useInviteClient>)
   vi.mocked(useDailyLogs).mockReturnValue({
     data: [],
     isLoading: false,
@@ -184,20 +203,18 @@ beforeEach(() => {
   vi.mocked(useLastCheckins).mockReturnValue({
     data: {},
   } as unknown as ReturnType<typeof useLastCheckins>)
-  vi.mocked(usePendingFormChecks).mockReturnValue({
-    data: [],
-  } as unknown as ReturnType<typeof usePendingFormChecks>)
-  vi.mocked(useReviewFormCheck).mockReturnValue({
-    mutate: vi.fn(),
-    isPending: false,
-  } as unknown as ReturnType<typeof useReviewFormCheck>)
+  vi.mocked(useProfiles).mockReturnValue({
+    data: [CLIENT],
+    isLoading: false,
+    isError: false,
+    isSuccess: true,
+    error: null,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useProfiles>)
   vi.mocked(useSendNotification).mockReturnValue({
     mutate: vi.fn(),
     isPending: false,
   } as unknown as ReturnType<typeof useSendNotification>)
-  vi.mocked(useSession).mockReturnValue({
-    data: { user: { id: 'coach-1' } },
-  } as unknown as ReturnType<typeof useSession>)
   vi.mocked(useSetClientActiveState).mockReturnValue({
     mutate: vi.fn(),
     isPending: false,
@@ -212,9 +229,9 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-/** Danışan kartına tıklayıp analiz çekmecesini açar. */
+/** Listeden danışanı seçip hesap ayrıntısını açar. */
 async function openDrawer(): Promise<HTMLElement> {
-  const { container } = render(<CoachUserManagement clients={[CLIENT]} />)
+  const { container } = render(<UsersScreen />)
   await userEvent.click(screen.getByRole('button', { name: /Ahmet Yılmaz/ }))
   return container
 }

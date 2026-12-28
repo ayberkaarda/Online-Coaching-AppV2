@@ -90,7 +90,7 @@ describe('DashboardTabs', () => {
   it('sekme listesi role="tablist", her sekme role="tab" ve aktif sekmede aria-selected="true" olur', () => {
     setupDefaultHooks()
 
-    render(<DashboardTabs currentUserId="std-1" userRole="client" clients={[]} />)
+    render(<DashboardTabs currentUserId="std-1" userRole="client" />)
 
     expect(screen.getByRole('tablist')).toBeInTheDocument()
     const tabs = screen.getAllByRole('tab')
@@ -109,7 +109,7 @@ describe('DashboardTabs', () => {
   it('sekmeye tıklayınca ilgili tabpanel içeriği değişir', () => {
     setupDefaultHooks()
 
-    render(<DashboardTabs currentUserId="std-1" userRole="client" clients={[]} />)
+    render(<DashboardTabs currentUserId="std-1" userRole="client" />)
 
     expect(screen.getByText('FORM_CHECK_TAB')).toBeInTheDocument()
     expect(screen.queryByText('DAILY_LOG_TAB')).not.toBeInTheDocument()
@@ -126,7 +126,7 @@ describe('DashboardTabs', () => {
   it('klavye navigasyonu: ArrowRight/ArrowLeft/Home/End ile aktif sekme ve odak değişir', () => {
     setupDefaultHooks()
 
-    render(<DashboardTabs currentUserId="std-1" userRole="client" clients={[]} />)
+    render(<DashboardTabs currentUserId="std-1" userRole="client" />)
 
     const tablist = screen.getByRole('tablist')
 
@@ -152,24 +152,13 @@ describe('DashboardTabs', () => {
     expect(messagesTab).toHaveFocus()
   })
 
-  it('userRole="coach" ve hiç danışan seçili değilken uyarı mesajı görünür', () => {
-    setupDefaultHooks()
-
-    render(<DashboardTabs currentUserId="coach-1" userRole="coach" clients={[]} />)
-
-    expect(
-      screen.getByText('Lütfen yukarıdaki panelden en az bir danışan seçin.')
-    ).toBeInTheDocument()
-    expect(screen.queryByText('FORM_CHECK_TAB')).not.toBeInTheDocument()
-  })
-
   it('userRole="client" iken streak başlığı görünür', () => {
     vi.mocked(useProfile).mockReturnValue(
       mockProfileQuery({ data: makeProfile({ current_streak: 9 }) })
     )
     vi.mocked(useNotifications).mockReturnValue(mockNotificationsQuery())
 
-    render(<DashboardTabs currentUserId="std-1" userRole="client" clients={[]} />)
+    render(<DashboardTabs currentUserId="std-1" userRole="client" />)
 
     expect(screen.getByText(/GÜNLÜK SERİ/)).toBeInTheDocument()
     expect(screen.getByText('9 GÜN')).toBeInTheDocument()

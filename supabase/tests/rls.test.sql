@@ -6273,10 +6273,9 @@ rollback;
 -- # politikası DEVREDE OLMAZDI -> danışan kendi programını kendi onaylardı.   #
 -- # Fonksiyon bilerek `SECURITY INVOKER`dır; bu senaryo bunun SONUCUNU ölçer. #
 -- #                                                                           #
--- # AYRICA: danışan `save_workout_plan()` adımını GEÇEBİLİR (workout_plans_insert
--- # politikası `client_id = auth.uid()` dalını içerir), yani plan GERÇEKTEN   #
--- # yazılır ve ancak ONDAN SONRA onay adımı reddedilir. Reddin ardından planın #
--- # ORTADA OLMAMASI, gövdenin tek transaksiyon olduğunun kanıtıdır.           #
+-- # SINCE 20261228140000 the approval is taken before the plan is saved, so the #
+-- # client is refused before anything is written. The checks below stay: no plan #
+-- # row may exist afterwards, whichever step refuses.                           #
 -- ############################################################################
 -- =============================================================================
 begin;
@@ -6449,16 +6448,9 @@ rollback;
 --
 -- ############################################################################
 -- # ÖLÇÜLEN ŞEY                                                              #
--- # `approve_program()` gövdesinde plan yazımı ONAY ADIMINDAN ÖNCE gelir      #
--- # (sıra bilinçli korundu, bkz. 20260819090000 §1b). Var olmayan bir         #
--- # `p_approval_id` ile çağrıldığında:                                        #
--- #   1) `save_workout_plan()` GERÇEKTEN çalışır ve plan satırlarını YAZAR,    #
--- #   2) ardından onay probu satırı bulamaz ve P0002 ile PATLAR.               #
--- # Eğer gövde tek transaksiyon DEĞİLSE 1. adımın yazdığı satırlar ORTADA      #
--- # KALIR — tam olarak eski üç-çağrılı akışın bıraktığı yarım durum.          #
--- #                                                                           #
--- # Bu yüzden "hiçbir yan etki yok" iddiası burada BOŞ BİR YEŞİL DEĞİLDİR:     #
--- # başarısız adım, yazma adımından SONRA gelir.                              #
+-- # Var olmayan bir `p_approval_id` P0002 ile reddedilir ve iz bırakmaz.        #
+-- # SINCE 20261228140000 the approval is checked before the plan is saved. That #
+-- # a failure AFTER a write rolls everything back is measured by scenario 163c. #
 -- #                                                                           #
 -- # Üç eksende ölçülür: plan satırı, AKTİF PLAN VERSİYONU (yayınlama sayacı   #
 -- # şişmemeli) ve bildirim sayısı.                                             #
@@ -11139,8 +11131,80 @@ rollback;
 
 
 -- =============================================================================
+-- 163) APPROVE ONLY WHAT IS PENDING (20261228140000)
+--   a) the first approval works, the second one stops with PT409 and writes neither a plan
+--      version nor a notification
+--   b) a rejected program cannot be approved
+--   c) the approval is taken before the plan is saved, so a plan that cannot be saved must
+--      leave the approval pending: the function is still one transaction
+-- =============================================================================
+begin;
+insert into public.program_approvals (id, client_id, workout_data, status) values
+  ('b0000000-0000-0000-0000-000000000163', '22222222-2222-2222-2222-222222222222', '{"Pazartesi":"1. zz-163 Squat - 5x5"}', 'pending'),
+  ('b0000000-0000-0000-0000-000000001632', '22222222-2222-2222-2222-222222222222', '{"Pazartesi":"1. zz-163 Squat - 5x5"}', 'pending'),
+  ('b0000000-0000-0000-0000-000000001633', '22222222-2222-2222-2222-222222222222', '{"Pazartesi":"1. zz-163 Squat - 5x5"}', 'pending');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal2"}';
+do $$
+declare
+  c_a constant uuid := '22222222-2222-2222-2222-222222222222';
+  v_plans  bigint;
+  v_notes  bigint;
+  v_now    bigint;
+  v_status public.approval_status;
+  v_caught boolean;
+begin
+  perform public.approve_program('b0000000-0000-0000-0000-000000000163', c_a, '{"Pazartesi":"1. zz-163 Squat - 5x5"}');
+  select status into v_status from public.program_approvals where id = 'b0000000-0000-0000-0000-000000000163';
+  if v_status is distinct from 'approved' then
+    raise exception 'BASARISIZ [163a]: ilk onay islenmedi (%)', v_status;
+  end if;
+
+  update public.program_approvals set status = 'rejected' where id = 'b0000000-0000-0000-0000-000000001632';
+  select count(*) into v_plans from public.workout_plans where client_id = c_a;
+  select count(*) into v_notes from public.notifications where client_id = c_a;
+
+  v_caught := false;
+  begin
+    perform public.approve_program('b0000000-0000-0000-0000-000000000163', c_a, '{"Pazartesi":"1. zz-163 ikinci kez - 5x5"}');
+  exception when sqlstate 'PT409' then v_caught := true;
+  end;
+  if not v_caught then raise exception 'BASARISIZ [163a]: onaylanmis program IKINCI KEZ onaylandi'; end if;
+
+  v_caught := false;
+  begin
+    perform public.approve_program('b0000000-0000-0000-0000-000000001632', c_a, '{"Pazartesi":"1. zz-163 ikinci kez - 5x5"}');
+  exception when sqlstate 'PT409' then v_caught := true;
+  end;
+  if not v_caught then raise exception 'BASARISIZ [163b]: reddedilmis program onaylandi'; end if;
+
+  v_caught := false;
+  begin
+    perform public.approve_program('b0000000-0000-0000-0000-000000001633', c_a, '{"Funday":"1. zz-163 gecersiz gun"}');
+  exception when invalid_parameter_value then v_caught := true;
+  end;
+  if not v_caught then raise exception 'BASARISIZ [163c]: gecersiz plan onaylandi'; end if;
+  select status into v_status from public.program_approvals where id = 'b0000000-0000-0000-0000-000000001633';
+  if v_status is distinct from 'pending' then
+    raise exception 'BASARISIZ [163c ATOMIKLIK]: plan yazilamadi ama onay % oldu', v_status;
+  end if;
+
+  select count(*) into v_now from public.workout_plans where client_id = c_a;
+  if v_now <> v_plans then raise exception 'BASARISIZ [163 plan]: reddedilen cagrilar % plan surumu yazdi', v_now - v_plans; end if;
+  select count(*) into v_now from public.workout_plan_exercises where raw_line like '%zz-163 ikinci kez%';
+  if v_now <> 0 then raise exception 'BASARISIZ [163 plan icerigi]: reddedilen cagri plani degistirdi'; end if;
+  select count(*) into v_now from public.notifications where client_id = c_a;
+  if v_now <> v_notes then raise exception 'BASARISIZ [163 bildirim]: reddedilen cagrilar % bildirim yazdi', v_now - v_notes; end if;
+
+  raise notice 'GECTI [163 yalniz bekleyen program onaylanir, ikinci cagri PT409 alir ve iz birakmaz]';
+end $$;
+rollback;
+
+
+-- =============================================================================
 -- TOPLAM ÖZET
--- Bu noktaya yalnızca YUKARIDAKİ 162 senaryonun HEPSİ GECTI verdiyse ulaşılır --
+-- Bu noktaya yalnızca YUKARIDAKİ 163 senaryonun HEPSİ GECTI verdiyse ulaşılır --
 -- herhangi biri BASARISIZ olsaydı raise exception + ON_ERROR_STOP psql'i
 -- daha önce sıfırdan farklı çıkış koduyla durdururdu.
 --   * 1–19  : Faz 1a ve öncesi (profiles, notifications, form_checks, daily_logs,
@@ -11413,6 +11477,7 @@ rollback;
 --             önerisi kararı yalnızca aal2 koçundur ve geçmişi değişmez (160);
 --             koç sırası (161); push adresleri ve metinsiz push isteği (162).
 --             İki kapı 18 -> 20 (131 / 152c), silme dökümü 17 -> 21 (143)
+--   * 163   : approve_program yalnızca bekleyen kaydı onaylar (20261228140000)
 --
 -- NOT: `nutrition_logs`, `progress_entries` ve `progress_photos` ayrıca senaryo
 -- 73 (yetki) ve 74 (RLS+FORCE) tarafından DİNAMİK olarak kapsanır — o iki
@@ -11420,5 +11485,5 @@ rollback;
 -- =============================================================================
 do $$
 begin
-  raise notice 'TUM RLS TESTLERI GECTI (162 senaryo)';
+  raise notice 'TUM RLS TESTLERI GECTI (163 senaryo)';
 end $$;

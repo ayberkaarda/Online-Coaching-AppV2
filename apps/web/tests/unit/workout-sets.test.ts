@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { parseDayPlan } from '@/components/tabs/WorkoutTab'
+import { parseDayPlan } from '@/lib/workout-plan'
 import { toEmbedUrl } from '@/components/workout/GymMode'
 import {
   buildWorkoutLogRows,
