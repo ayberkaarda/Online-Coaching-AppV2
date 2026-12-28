@@ -8,6 +8,7 @@ import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import {
+  describeError,
   useDecideProgression,
   useProgressionSuggestions,
   type DecideProgressionInput,
@@ -162,7 +163,7 @@ function SuggestionRow({
         </div>
         {decide.isError ? (
           <p role="alert" className="max-w-xs text-sm text-danger">
-            {decide.error.message}{' '}
+            {describeError(decide.error)}{' '}
             <button
               type="button"
               onClick={() =>

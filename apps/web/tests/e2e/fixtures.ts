@@ -21,6 +21,16 @@ export type { TestUser }
 export const coachNavigation = (page: Page): Locator =>
   page.getByRole('navigation', { name: 'Koç paneli' })
 
+/** Danışan bölümleri. Telefonda beş yer vardır, geri kalanı Bugün ekranından açılır. */
+export const clientNavigation = (page: Page): Locator =>
+  page.getByRole('navigation', { name: 'Danışan paneli' })
+
+/** Opens a section of the client's home by its address, the same for a phone and a desktop. */
+export async function openSection(page: Page, tab: string, section?: string): Promise<void> {
+  await page.goto(`/?tab=${tab}${section ? `&section=${section}` : ''}`)
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
+}
+
 /** Koç olarak danışan sayfasında birini arar ve açar. */
 export async function openClient(page: Page, fullName: string): Promise<void> {
   await page.goto('/clients')
@@ -32,16 +42,9 @@ export async function openClient(page: Page, fullName: string): Promise<void> {
 /** `/login`'e gider, formu doldurup gönderir ve `/`'e yönlendirmeyi bekler. */
 export async function login(page: Page, user: TestUser): Promise<void> {
   await page.goto('/login')
-  await page.getByLabel(/e-posta/i).fill(user.email)
-  // "ŞİFRE" etiketi noktalı büyük İ (U+0130) içerir. JS'in case-insensitive regex
-  // motoru İ'yi düz "i" ile eşleştirmez (ECMAScript Canonicalize, Türkçe'ye özgü
-  // İ/i - I/ı eşlemesini bilmez), bu yüzden /şifre/i HİÇBİR ZAMAN eşleşmez.
-  // Kaynaktaki metin birebir (aynı harf biçimiyle) kullanılır.
-  await page.getByLabel('ŞİFRE').fill(user.password)
-  // Not: buton metni tamamı büyük harf Türkçe "GİRİŞ YAP" içerir (noktalı büyük İ).
-  // Case-insensitive regex'te büyük/küçük İ/I dönüşümü güvenilir olmadığından
-  // kaynaktaki metin birebir (aynı harf biçimiyle) kullanılır.
-  await page.getByRole('button', { name: 'GİRİŞ YAP' }).click()
+  await page.getByLabel('E-posta').fill(user.email)
+  await page.getByLabel('Şifre', { exact: true }).fill(user.password)
+  await page.getByRole('button', { name: 'Giriş yap', exact: true }).click()
   await page.waitForURL('/')
 }
 
@@ -169,7 +172,7 @@ async function ensureCoachAal2State(force = false): Promise<SavedStorageState> {
  */
 export async function loginAsCoach(page: Page): Promise<void> {
   const coachPanel = coachNavigation(page)
-  const loginButton = page.getByRole('button', { name: 'GİRİŞ YAP' })
+  const loginButton = page.getByRole('button', { name: 'Giriş yap', exact: true })
 
   for (const force of [false, true]) {
     const state = await ensureCoachAal2State(force)
@@ -192,8 +195,10 @@ export async function loginAsCoach(page: Page): Promise<void> {
   )
 }
 
-/** "Çıkış Yap" butonuna tıklar ve `/login`'e yönlendirmeyi bekler. */
+/** "Çıkış yap" butonuna tıklar ve `/login`'e yönlendirmeyi bekler. */
 export async function logout(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /çıkış yap/i }).click()
+  // On a phone the button is on the account page, on a desktop always in the rail.
+  await page.goto('/profile')
+  await page.getByRole('button', { name: 'Çıkış yap' }).click()
   await page.waitForURL('/login')
 }

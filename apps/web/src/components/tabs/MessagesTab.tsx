@@ -31,7 +31,6 @@ export interface MessagesTabProps {
   targetId: string | undefined
   currentUserId: string | undefined
   userRole: UserRole | null | undefined
-  selectedClientIds: string[]
   /** `fill` takes the height of its container instead of drawing its own box. */
   layout?: 'card' | 'fill'
 }
@@ -40,7 +39,6 @@ export default function MessagesTab({
   targetId,
   currentUserId,
   userRole,
-  selectedClientIds,
   layout = 'card',
 }: MessagesTabProps): JSX.Element {
   const [newMessage, setNewMessage] = useState('')
@@ -48,6 +46,9 @@ export default function MessagesTab({
   const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState<string | null>(null)
   const messageListRef = useRef<HTMLDivElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  // The last message that did not go out. Sending the same thing again uses the same id, so a
+  // lost answer never leaves it in the chat twice.
+  const failedRef = useRef<{ id: string; text: string; file: File | undefined } | null>(null)
 
   const coachIdQuery = useCoachId()
   const coachId = coachIdQuery.data
@@ -87,11 +88,9 @@ export default function MessagesTab({
   // tetiklenir. İkinci koşul olmadan "sohbet DOM'da mounted ama pencere
   // arka planda" durumu yanlışlıkla "görüldü" sayılırdı.
   //
-  // Mutation zaten TOPLU çalışır (tüm konuşmanın okunmamışlarını tek istekte
-  // işaretler, bkz. useMarkConversationRead) ve sunucuda `.is('read_at', null)`
-  // ile filtrelenir; bu yüzden birden fazla balon aynı anda görünür
-  // olduğunda/kaydırma sırasında tekrar tetiklenmesi ZARARSIZDIR (idempotent,
-  // 0 satır güncellenince `onSuccess` sayaç sorgusunu bile invalidate etmez).
+  // Only the bubbles that were on the screen are named, so a message that arrives in between
+  // or was never scrolled to stays unread. Naming one twice is harmless: the server skips
+  // messages that already have a read time.
   // ---------------------------------------------------------------------------
   const observerRef = useRef<IntersectionObserver | null>(null)
   const intersectingUnreadRef = useRef<Set<string>>(new Set())
@@ -113,7 +112,7 @@ export default function MessagesTab({
           else intersecting.delete(id)
         }
         if (intersecting.size > 0 && document.visibilityState === 'visible') {
-          markConversationRead.mutate()
+          markConversationRead.mutate([...intersecting])
         }
       },
       { root, threshold: 0.6 }
@@ -132,7 +131,7 @@ export default function MessagesTab({
   useEffect(() => {
     const handleVisibilityChange = (): void => {
       if (document.visibilityState === 'visible' && intersectingUnreadRef.current.size > 0) {
-        markConversationRead.mutate()
+        markConversationRead.mutate([...intersectingUnreadRef.current])
       }
     }
     document.addEventListener('visibilitychange', handleVisibilityChange)
@@ -196,12 +195,16 @@ export default function MessagesTab({
       .filter((message) => message.receiver_id === currentUserId && message.read_at === null)
       .map((message) => message.id)
 
-    setNewMessage('')
     const file = attachmentFile ?? undefined
+    const failed = failedRef.current
+    const id = failed?.text === text && failed.file === file ? failed.id : crypto.randomUUID()
+    failedRef.current = null
+    setNewMessage('')
     clearAttachment()
     // Optimistic güncelleme ve hata toast'ı hook içinde yapılır.
     sendMessage.mutate(
       {
+        id,
         senderId: currentUserId,
         receiverId: chatPartnerId,
         message: text,
@@ -215,18 +218,21 @@ export default function MessagesTab({
           recordActivityEvent('message_sent')
           if (!marksReadOnView && seenIds.length > 0) markConversationRead.mutate(seenIds)
         },
+        onError: () => {
+          failedRef.current = { id, text, file }
+          // Whatever was typed in the meantime is not replaced.
+          setNewMessage((current) => (current.trim() === '' ? text : `${text}\n${current}`))
+          if (file) {
+            setAttachmentFile((current) => current ?? file)
+            setAttachmentPreviewUrl((current) => current ?? URL.createObjectURL(file))
+          }
+        },
       }
     )
   }
 
-  if (userRole === 'coach' && selectedClientIds.length !== 1) {
-    return (
-      <p className="py-10 text-center text-sm font-bold text-accent">
-        Sohbet etmek için sadece 1 danışan seçili bırakın.
-      </p>
-    )
-  }
-
+  // The client's chat is a page of its own; the coach's sits inside the client page.
+  const Title = userRole === 'coach' ? 'h2' : 'h1'
   const presence = (
     <div className="flex items-center gap-1.5" role="status" aria-live="polite">
       <span
@@ -255,13 +261,13 @@ export default function MessagesTab({
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-2">
         <div>
           <div className="flex items-center gap-2">
-            <h4 className="text-base font-bold text-fg">
-              {layout === 'fill'
-                ? 'Sohbet'
-                : userRole === 'coach'
-                  ? 'Danışan ile Sohbet'
-                  : 'Koç ile Sohbet'}
-            </h4>
+            <Title className={userRole === 'coach' ? 'text-base font-bold' : 'text-20 font-bold'}>
+              {userRole === 'coach'
+                ? layout === 'fill'
+                  ? 'Sohbet'
+                  : 'Danışan ile sohbet'
+                : 'Koçunla sohbet'}
+            </Title>
             {unreadCount > 0 && (
               <span
                 className="rounded-control bg-brand px-2 py-0.5 font-mono text-xs font-bold text-brand-fg"

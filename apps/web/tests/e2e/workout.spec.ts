@@ -10,13 +10,20 @@
 // `exact: true` verilir — böylece eşleşme birebir dizedir, katlama yapılmaz.
 //
 // Kaynaklar (metinler birebir buradan alındı, tahmin yürütülmedi):
-//   src/components/tabs/WorkoutTab.tsx
+//   src/components/client/training/*.tsx
 //   src/components/workout/GymMode.tsx
 //   packages/api-client/src/hooks/useWorkoutLogs.ts (toast metinleri)
 
 import { type Page } from '@playwright/test'
 
-import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
+import {
+  TEST_USERS,
+  clientNavigation,
+  login,
+  loginAsCoach,
+  openClient,
+  openSection,
+} from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // src/lib/utils.ts `getTodayName()` ile AYNI eşleme (0 = Pazar).
@@ -49,9 +56,8 @@ const workoutDayField = (page: Page, day: string) =>
 /**
  * Bekleyen program onaylarını temizler.
  *
- * GEREKÇE: seed her danışan için bir 'pending' onay bırakır; o kayıt dururken
- * danışanın "BUGÜNÜ BAŞLAT" butonu HİÇ render edilmez (WorkoutTab
- * `isWaitingMyApproval`) ve senaryo başlayamaz. `toPass` döngüsü, önceki yarım
+ * GEREKÇE: seed her danışan için bir 'pending' onay bırakır; danışan o dururken yeni taslak
+ * gönderemez ve koçun kaydettiği plan onaylanan taslağın altında kalabilir. `toPass` döngüsü, önceki yarım
  * kalmış koşulardan birden çok bekleyen kayıt kalmışsa hepsini tüketir.
  */
 async function clearPendingApprovals(coachPage: Page): Promise<void> {
@@ -130,60 +136,68 @@ test.describe('Antrenman akışı (AC-2.1 — antrenman yarısı)', () => {
       try {
         const clientPage = await clientContext.newPage()
         await login(clientPage, TEST_USERS.client)
-        await clientPage.getByRole('tab', { name: /Antrenman/ }).click()
+        const main = clientPage.getByRole('main')
 
-        await expect(workoutDayField(clientPage, day)).toHaveValue(planLine)
+        // Bugün ekranı burada denetlenmez: aynı gün ikinci koşuda antrenman bitmiş sayılır ve
+        // hareket listesi yerine "bitti" satırı çıkar (bkz. tests/unit/client/today.test.tsx).
+        await openSection(clientPage, 'workout')
+        await expect(
+          main
+            .getByRole('region', { name: `Bugün, ${day}` })
+            .getByRole('heading', { name: exerciseName, exact: true })
+        ).toBeVisible()
 
-        const startButton = clientPage.getByRole('button', { name: 'BUGÜNÜ BAŞLAT', exact: true })
-        await expect(startButton).toBeEnabled()
-        await startButton.click()
+        await clientPage.getByRole('button', { name: 'Antrenmana başla', exact: true }).click()
 
         // Gym modu açıldı: hareket adı ve set sayacı görünür.
         await expect(
           clientPage.getByRole('heading', { name: exerciseName, exact: true })
         ).toBeVisible()
 
-        const weightField = clientPage.getByLabel('KİLO (KG)', { exact: true })
-        const repsField = clientPage.getByLabel('TEKRAR', { exact: true })
+        const weightField = clientPage.getByLabel('Kilo (kg)', { exact: true })
+        const repsField = clientPage.getByLabel('Tekrar', { exact: true })
 
         // --- Set 1/2 ---
         await weightField.fill('40')
         await repsField.fill('5')
-        await clientPage.getByRole('button', { name: 'Seti Tamamla', exact: true }).click()
+        await clientPage.getByRole('button', { name: 'Seti tamamla', exact: true }).click()
 
-        // DİNLENME HALKASI (ADR-0017): dolgu state'ten gelen bir `progressbar`tır.
-        const restRing = clientPage.getByRole('progressbar', {
-          name: 'Dinlenme döngüsü',
-          exact: true,
-        })
-        await expect(restRing).toBeVisible()
-        await clientPage.getByRole('button', { name: 'Süreyi Atla', exact: true }).click()
+        await expect(
+          clientPage.getByRole('progressbar', { name: 'Dinlenme', exact: true })
+        ).toBeVisible()
+
+        // A look at another section does not lose the running workout.
+        const nav = clientNavigation(clientPage)
+        await nav.getByRole('link', { name: /Beslenme/ }).click()
+        await expect(main.getByRole('heading', { level: 1, name: 'Beslenme' })).toBeVisible()
+        await nav.getByRole('link', { name: /Antrenman/ }).click()
+        await clientPage.getByRole('button', { name: 'Dinlenmeyi atla', exact: true }).click()
 
         // --- Set 2/2 (son set) ---
         await weightField.fill('42.5')
         await repsField.fill('5')
-        await clientPage.getByRole('button', { name: 'Son Seti Tamamla', exact: true }).click()
+        await clientPage.getByRole('button', { name: 'Son seti tamamla', exact: true }).click()
 
-        // KUTLAMA: halka kapanır (LoopRing, Kapanış yeşili) — emoji YOK.
-        await expect(clientPage.getByText('DÖNGÜ KAPANDI', { exact: true })).toBeVisible()
         await expect(
-          clientPage.getByRole('progressbar', { name: 'Antrenman döngüsü', exact: true })
+          clientPage.getByRole('heading', { name: 'Antrenman tamam', exact: true })
         ).toBeVisible()
+        await expect(
+          clientPage.getByRole('progressbar', { name: 'Antrenman ilerlemesi', exact: true })
+        ).toHaveAttribute('aria-valuetext', '2 / 2 set')
 
-        await clientPage
-          .getByRole('button', { name: 'Antrenmanı Kaydet ve Bitir', exact: true })
-          .click()
+        await clientPage.getByRole('button', { name: 'Kaydet ve bitir', exact: true }).click()
 
         // useWorkoutLogs.ts -> useCreateWorkoutLogs onSuccess toast'ı.
         await expect(clientPage.getByText(/Antrenmanın başarıyla kaydedildi\./)).toBeVisible()
 
         // --- 3) Danışan kendi kayıt listesinde iki seti görmeli ---------------
-        const clientLogEntries = panelOf(clientPage).getByText(exerciseName, { exact: true })
-        await expect(clientLogEntries).toHaveCount(2)
+        await openSection(clientPage, 'workout', 'log')
+        const ownSession = main.getByRole('listitem').filter({ hasText: exerciseName })
+        await expect(ownSession.getByText(exerciseName, { exact: true })).toHaveCount(1)
+        await expect(ownSession.getByText('40 × 5', { exact: true })).toBeVisible()
+        await expect(ownSession.getByText('42,5 × 5', { exact: true })).toBeVisible()
         // Tüm setler girildiği için oturum `completed_at` damgası aldı.
-        await expect(
-          panelOf(clientPage).getByText('Tamamlandı', { exact: true }).first()
-        ).toBeVisible()
+        await expect(ownSession.getByText(/2 set, tamamlandı/)).toBeVisible()
 
         // --- 4) Koç aynı logu görmeli (AC-2.1'in kapanışı) --------------------
         // Reload gerekli: koç sayfası zaten açıkken workout_logs sorgusu

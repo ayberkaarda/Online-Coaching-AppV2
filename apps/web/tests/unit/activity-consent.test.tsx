@@ -81,7 +81,7 @@ describe('ActivityConsent — rıza VER paneli (undecided)', () => {
 
     const checkbox = await screen.findByRole('checkbox')
     const submitButton = screen.getByRole('button', {
-      name: 'Rızamı Ver ve Aktivite Kaydını Aç',
+      name: 'Rızamı ver ve aktivite kaydını aç',
     })
 
     expect(checkbox).not.toBeChecked()
@@ -98,7 +98,7 @@ describe('ActivityConsent — rıza VER paneli (undecided)', () => {
     renderWithProviders(<ActivityConsent userId={USER_ID} />, { supabaseClient: client })
 
     const submitButton = await screen.findByRole('button', {
-      name: 'Rızamı Ver ve Aktivite Kaydını Aç',
+      name: 'Rızamı ver ve aktivite kaydını aç',
     })
     // `disabled` düğmeye tıklama tarayıcıda hiçbir olay üretmez; yine de burada
     // AÇIKÇA doğrulanıyor — davranış disabled niteliğine değil gerçek çağrı
@@ -120,7 +120,7 @@ describe('ActivityConsent — rıza verme akışı', () => {
     renderWithProviders(<ActivityConsent userId={USER_ID} />, { supabaseClient: client })
 
     await user.click(await screen.findByRole('checkbox'))
-    await user.click(screen.getByRole('button', { name: 'Rızamı Ver ve Aktivite Kaydını Aç' }))
+    await user.click(screen.getByRole('button', { name: 'Rızamı ver ve aktivite kaydını aç' }))
 
     await waitFor(() => expect(grantActivityConsentMock).toHaveBeenCalledTimes(1))
     expect(grantActivityConsentMock).toHaveBeenCalledWith(ACTIVITY_CONSENT_VERSION, {
@@ -146,7 +146,7 @@ describe('ActivityConsent — rıza VER paneli (revoked)', () => {
       screen.queryByText('Aktivite kaydı için henüz bir karar vermediniz.')
     ).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox')).not.toBeChecked()
-    expect(screen.getByRole('button', { name: 'Rızamı Tekrar Ver ve Aç' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Rızamı tekrar ver ve aç' })).toBeDisabled()
   })
 })
 
@@ -155,19 +155,19 @@ describe('ActivityConsent — rıza VER paneli (revoked)', () => {
 // ---------------------------------------------------------------------------
 
 describe('ActivityConsent — rıza geri çekme akışı (granted)', () => {
-  it('"Aktivite Kaydını Kapat" tıklanınca HEMEN silmez — önce bir onay adımı ve "silinir" uyarısı gösterir', async () => {
+  it('"Aktivite kaydını kapat" tıklanınca HEMEN silmez — önce bir onay adımı ve "silinir" uyarısı gösterir', async () => {
     const { client } = buildSupabaseMock('granted')
     const user = userEvent.setup()
 
     renderWithProviders(<ActivityConsent userId={USER_ID} />, { supabaseClient: client })
 
-    await user.click(await screen.findByRole('button', { name: 'Aktivite Kaydını Kapat' }))
+    await user.click(await screen.findByRole('button', { name: 'Aktivite kaydını kapat' }))
 
     // Onay adımına düşülür; asıl mutasyon HENÜZ tetiklenmemiştir.
     expect(revokeActivityConsentMock).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent(/ANINDA kalıcı olarak silinir/)
     expect(
-      screen.getByRole('button', { name: 'Evet, Kapat ve Verilerimi Sil' })
+      screen.getByRole('button', { name: 'Evet, kapat ve verilerimi sil' })
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Vazgeç' })).toBeInTheDocument()
   })
@@ -178,21 +178,21 @@ describe('ActivityConsent — rıza geri çekme akışı (granted)', () => {
 
     renderWithProviders(<ActivityConsent userId={USER_ID} />, { supabaseClient: client })
 
-    await user.click(await screen.findByRole('button', { name: 'Aktivite Kaydını Kapat' }))
+    await user.click(await screen.findByRole('button', { name: 'Aktivite kaydını kapat' }))
     await user.click(screen.getByRole('button', { name: 'Vazgeç' }))
 
-    expect(screen.getByRole('button', { name: 'Aktivite Kaydını Kapat' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Aktivite kaydını kapat' })).toBeInTheDocument()
     expect(revokeActivityConsentMock).not.toHaveBeenCalled()
   })
 
-  it('onay adımından SONRA "Evet, Kapat ve Verilerimi Sil" -> revokeActivityConsent doğru token ile çağrılır; duyuru yayınlanır', async () => {
+  it('onay adımından SONRA "Evet, kapat ve verilerimi sil" -> revokeActivityConsent doğru token ile çağrılır; duyuru yayınlanır', async () => {
     const { client } = buildSupabaseMock('granted')
     const user = userEvent.setup()
 
     renderWithProviders(<ActivityConsent userId={USER_ID} />, { supabaseClient: client })
 
-    await user.click(await screen.findByRole('button', { name: 'Aktivite Kaydını Kapat' }))
-    await user.click(screen.getByRole('button', { name: 'Evet, Kapat ve Verilerimi Sil' }))
+    await user.click(await screen.findByRole('button', { name: 'Aktivite kaydını kapat' }))
+    await user.click(screen.getByRole('button', { name: 'Evet, kapat ve verilerimi sil' }))
 
     await waitFor(() => expect(revokeActivityConsentMock).toHaveBeenCalledTimes(1))
     expect(revokeActivityConsentMock).toHaveBeenCalledWith({ accessToken: ACCESS_TOKEN })

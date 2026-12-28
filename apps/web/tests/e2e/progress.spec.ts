@@ -20,7 +20,7 @@
 
 import { type Locator, type Page } from '@playwright/test'
 
-import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
+import { TEST_USERS, login, loginAsCoach, openClient, openSection } from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // supabase/seed.sql: client1 -> "Ahmet Yılmaz".
@@ -49,7 +49,7 @@ async function readMeasuredDays(panel: Locator): Promise<number> {
   return Number(match[1])
 }
 
-/** Aktif sekme paneli — strict-mode ihlallerini önlemek için tüm seçiciler buna kapsanır. */
+/** Koçun açık sekme paneli — strict-mode ihlallerini önlemek için tüm seçiciler buna kapsanır. */
 const panelOf = (page: Page): Locator => page.getByRole('tabpanel')
 
 test.describe('İlerleme Takibi (§6)', () => {
@@ -61,15 +61,15 @@ test.describe('İlerleme Takibi (§6)', () => {
       let secondWeight = randomWeight()
       while (secondWeight === firstWeight) secondWeight = randomWeight()
 
-      // --- 1) Danışan: İstatistikler sekmesinde ilk ölçümü girer ---
+      // --- 1) Danışan: İlerleme bölümünde ilk ölçümü girer ---
       await login(page, TEST_USERS.client)
-      await page.getByRole('tab', { name: 'İstatistikler' }).click()
+      await openSection(page, 'stats')
 
-      const panel = panelOf(page)
-      await expect(panel.getByText('Ölçüm Girişi', { exact: true })).toBeVisible()
+      const panel = page.getByRole('main')
+      await expect(panel.getByLabel('Ölçüm tarihi')).toBeVisible()
 
       await panel.getByLabel('Kilo (kg)', { exact: true }).fill(firstWeight)
-      await panel.getByRole('button', { name: 'Ölçümü Kaydet' }).click()
+      await panel.getByRole('button', { name: 'Ölçümü kaydet' }).click()
 
       // useProgressEntries.ts -> useUpsertProgressEntry onSuccess toast'ı.
       await expect(page.getByText('Ölçüm kaydedildi.').first()).toBeVisible()
@@ -81,7 +81,7 @@ test.describe('İlerleme Takibi (§6)', () => {
 
       // --- 3) AYNI GÜNE ikinci giriş (AC-4.1) ---
       await panel.getByLabel('Kilo (kg)', { exact: true }).fill(secondWeight)
-      await panel.getByRole('button', { name: 'Ölçümü Kaydet' }).click()
+      await panel.getByRole('button', { name: 'Ölçümü kaydet' }).click()
 
       // Değer GÜNCELLENDİ...
       await expect(panel.getByText(lastMeasurementRe(secondWeight))).toBeVisible()
@@ -109,8 +109,8 @@ test.describe('İlerleme Takibi (§6)', () => {
 
         // Yazma yüzeyi HİÇ render edilmez (RLS zaten 42501 ile reddeder,
         // ama arayüz eylemi TEKLİF bile etmez).
-        await expect(coachPanel.getByText('Ölçüm Girişi', { exact: true })).toHaveCount(0)
-        await expect(coachPanel.getByRole('button', { name: 'Ölçümü Kaydet' })).toHaveCount(0)
+        await expect(coachPanel.getByLabel('Ölçüm tarihi')).toHaveCount(0)
+        await expect(coachPanel.getByRole('button', { name: 'Ölçümü kaydet' })).toHaveCount(0)
         await expect(coachPanel.getByLabel('Kilo (kg)', { exact: true })).toHaveCount(0)
       } finally {
         await coachContext.close()
@@ -122,9 +122,9 @@ test.describe('İlerleme Takibi (§6)', () => {
     // SALT OKUNUR: hiçbir satır yazılmaz -> kaynak kilidi ALINMAZ, test tam
     // paralel koşar (tests/e2e/README.md kuralı).
     await login(page, TEST_USERS.client)
-    await page.getByRole('tab', { name: 'İstatistikler' }).click()
+    await openSection(page, 'stats')
 
-    const panel = panelOf(page)
+    const panel = page.getByRole('main')
     await expect(panel.getByRole('button', { name: '30 gün' })).toHaveAttribute(
       'aria-pressed',
       'true'

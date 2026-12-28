@@ -1,7 +1,6 @@
 'use client'
 
-// Sağ alt köşede sabit duran açık/koyu tema anahtarı.
-// Hidrasyon uyuşmazlığını önlemek için mount olana kadar hiçbir şey render etmez.
+// The light and dark switch.
 
 import { Moon, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -26,30 +25,22 @@ export function useThemeSwitch(): ThemeSwitch {
   return { mounted, isDark, toggle: () => setTheme(isDark ? 'light' : 'dark') }
 }
 
-export function ThemeToggle(): JSX.Element | null {
+/** Theme button of the pages without a menu. Keeps its place until the theme is known. */
+export function ThemeToggle(): JSX.Element {
   const { mounted, isDark, toggle } = useThemeSwitch()
+  if (!mounted) return <span className="h-11 w-11" />
 
-  if (!mounted) return null
-
+  const label = isDark ? 'Açık temaya geç' : 'Koyu temaya geç'
+  const Icon = isDark ? Sun : Moon
   return (
     <button
       type="button"
       onClick={toggle}
-      className="group fixed right-6 bottom-6 z-50 flex items-center justify-center rounded-full border border-border bg-surface-raised p-4 shadow-raised transition-colors duration-fast ease-standard"
-      title="Temayı Değiştir"
-      aria-label={isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
+      title={label}
+      aria-label={label}
+      className="flex h-11 w-11 items-center justify-center rounded-control text-fg-muted transition-colors duration-fast hover:bg-surface-sunken hover:text-fg"
     >
-      {isDark ? (
-        <Sun
-          aria-hidden="true"
-          className="h-6 w-6 transition-colors duration-base group-hover:text-accent"
-        />
-      ) : (
-        <Moon
-          aria-hidden="true"
-          className="h-6 w-6 transition-colors duration-base group-hover:text-accent"
-        />
-      )}
+      <Icon aria-hidden="true" className="h-5 w-5" />
     </button>
   )
 }

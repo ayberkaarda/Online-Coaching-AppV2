@@ -5,8 +5,8 @@
 
 import { useMutation } from '@tanstack/react-query'
 
+import { reportFailure } from '../error-text'
 import { generateDietPlan, generateWorkoutPlan, getRecommendations } from '../api/ai'
-import { ApiError } from '../api/client'
 import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
 import type {
@@ -18,12 +18,6 @@ import type {
   WorkoutGenerateResult,
 } from '../api/types'
 
-function toUserMessage(error: unknown): string {
-  if (ApiError.isApiError(error)) return error.message
-  if (error instanceof Error && error.message) return error.message
-  return 'Beklenmeyen bir hata oluştu.'
-}
-
 export function useGenerateWorkout() {
   const supabase = useSupabaseClient()
   const notify = useNotifier()
@@ -34,7 +28,7 @@ export function useGenerateWorkout() {
       notify.success('Antrenman programı oluşturuldu.')
     },
     onError: (error) => {
-      notify.error(`Program oluşturulamadı: ${toUserMessage(error)}`)
+      reportFailure(notify, 'Program oluşturulamadı', error)
     },
   })
 }
@@ -49,7 +43,7 @@ export function useGenerateDiet() {
       notify.success('Beslenme programı oluşturuldu.')
     },
     onError: (error) => {
-      notify.error(`Beslenme programı oluşturulamadı: ${toUserMessage(error)}`)
+      reportFailure(notify, 'Beslenme programı oluşturulamadı', error)
     },
   })
 }
@@ -64,7 +58,7 @@ export function useRecommendations() {
       notify.success('Öneriler güncellendi.')
     },
     onError: (error) => {
-      notify.error(`Öneriler alınamadı: ${toUserMessage(error)}`)
+      reportFailure(notify, 'Öneriler alınamadı', error)
     },
   })
 }

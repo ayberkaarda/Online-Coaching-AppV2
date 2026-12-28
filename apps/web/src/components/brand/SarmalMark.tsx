@@ -59,7 +59,7 @@ export interface SarmalLogoProps {
 export function SarmalLogo({ fontSize = 32, className }: SarmalLogoProps): JSX.Element {
   return (
     <span
-      className={`inline-flex items-center font-extrabold text-accent ${className ?? ''}`}
+      className={`inline-flex items-center font-extrabold ${className ?? 'text-accent'}`}
       style={{
         fontSize,
         letterSpacing: '-0.02em',

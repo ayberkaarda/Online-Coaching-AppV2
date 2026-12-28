@@ -8,12 +8,9 @@
 // `CoachActivitySummary.tsx`) BU bileşene UYGULANMAZ — burada saat/dakika
 // BİLEREK render edilir.
 //
-// Rıza VER/GERİ ÇEK düğmesi BİLEREK YOK: dilim 2'nin uçları
-// (`grant_activity_consent`/`revoke_activity_consent`) henüz kurulmadı
-// (yalnızca `service_role`e açık, tarayıcı çağıramaz). Bu bileşen SALT OKUR;
-// üç rıza durumunu ayrı ayrı ANLATIR ama hiçbirini DEĞİŞTİRMEZ.
+// Bu bileşen SALT OKUR; üç rıza durumunu ayrı ayrı ANLATIR, açma ve kapatma
+// `ActivityConsent.tsx`in işidir.
 
-import { CalendarClock, CircleHelp, Lock } from 'lucide-react'
 import type { JSX } from 'react'
 
 import {
@@ -28,46 +25,81 @@ import {
   type ActivitySession,
 } from '@repo/api-client'
 
-import { EmptyState, QueryState, SkeletonCard } from '@/components/ui'
-import { formatDateTimeTR } from '@/lib/utils'
+import { AccountSection } from '@/components/account/AccountSection'
+import { Notice, QueryState, Skeleton } from '@/components/ui'
+import { formatClock, formatDayMonth } from '@/lib/format'
 
 export interface ClientActivityLogProps {
   userId?: string
 }
 
-function SessionRow({ session }: { session: ActivitySession }): JSX.Element {
-  const durationLabel = formatDurationLabel(sessionDurationSec(session))
+/** "11 Ocak 08:20"; the exact time is the point of this page. */
+const stamp = (iso: string): string => `${formatDayMonth(iso)} ${formatClock(iso)}`
+
+/** "11 Ocak 08:20 - 08:52", with the day repeated only when the session crossed midnight. */
+function sessionRange(session: ActivitySession): string {
+  const isSameDay =
+    new Date(session.started_at).toDateString() === new Date(session.last_seen_at).toDateString()
+  const end = isSameDay ? formatClock(session.last_seen_at) : stamp(session.last_seen_at)
+  return `${stamp(session.started_at)} - ${end}`
+}
+
+function Row({
+  title,
+  detail,
+  duration,
+}: {
+  title: string
+  detail: string
+  duration: string | null
+}): JSX.Element {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface px-4 py-3">
+    <li className="flex items-baseline justify-between gap-4 py-2.5">
       <div className="min-w-0">
-        <p className="text-sm font-bold text-fg">
-          {formatDateTimeTR(session.started_at)} — {formatDateTimeTR(session.last_seen_at)}
-        </p>
-        <p className="text-xs text-fg-muted">{activityPlatformLabel(session.platform)}</p>
+        <p className="text-base font-bold break-words text-fg">{title}</p>
+        <p className="text-sm text-fg-muted">{detail}</p>
       </div>
-      <span className="rounded-control bg-accent/10 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-accent">
-        {durationLabel}
-      </span>
+      {duration ? (
+        <span className="shrink-0 font-mono text-base whitespace-nowrap text-fg">{duration}</span>
+      ) : null}
     </li>
   )
 }
 
-function EventRow({ event }: { event: ActivityEvent }): JSX.Element {
+/** The stored keys belong to both apps and both roles. An unknown one is shown as it is. */
+const TAB_LABELS: Record<string, string> = {
+  today: 'Bugün',
+  overview: 'Özet',
+  workout: 'Antrenman',
+  nutrition: 'Beslenme',
+  stats: 'İlerleme',
+  formCheck: 'Form check',
+  daily: 'Günlük',
+  announcements: 'Bildirimler',
+  messages: 'Sohbet',
+}
+
+function eventDetail(event: ActivityEvent): string {
+  const when = stamp(event.occurred_at)
+  return event.tab ? `${when}, ${TAB_LABELS[event.tab] ?? event.tab}` : when
+}
+
+function RowList({
+  empty,
+  children,
+}: {
+  empty: string | null
+  children: JSX.Element[]
+}): JSX.Element {
+  if (empty) return <p className="text-base text-fg-muted">{empty}</p>
+  return <ul className="divide-y divide-border">{children}</ul>
+}
+
+function NoRecord({ children }: { children: string }): JSX.Element {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border bg-surface px-4 py-3">
-      <div className="min-w-0">
-        <p className="text-sm font-bold text-fg">{activityEventLabel(event.event)}</p>
-        <p className="text-xs text-fg-muted">
-          {formatDateTimeTR(event.occurred_at)}
-          {event.tab ? ` · ${event.tab}` : ''}
-        </p>
-      </div>
-      {event.duration_sec !== null && (
-        <span className="rounded-control bg-accent/10 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-accent">
-          {formatDurationLabel(event.duration_sec)}
-        </span>
-      )}
-    </li>
+    <AccountSection headingId="client-activity-none-heading" title="Kayıtlar">
+      <p className="text-base text-fg-muted">{children}</p>
+    </AccountSection>
   )
 }
 
@@ -79,102 +111,77 @@ export function ClientActivityLog({ userId }: ClientActivityLogProps): JSX.Eleme
   const sessionsQuery = useActivitySessions(userId, { enabled: dataEnabled })
   const eventsQuery = useActivityEvents(userId, { enabled: dataEnabled })
 
-  if (consentQuery.isLoading) return <SkeletonCard />
+  if (consentQuery.isLoading) return <Skeleton className="h-60" />
 
   if (consentQuery.isError) {
-    return (
-      <div
-        role="alert"
-        className="rounded-panel border border-danger/30 bg-danger/5 p-5 text-sm text-danger"
-      >
-        Rıza durumu okunamadı. Lütfen sayfayı yenileyin.
-      </div>
-    )
+    return <Notice tone="error">Rıza durumu okunamadı. Lütfen sayfayı yenileyin.</Notice>
   }
 
-  // Üç durum AYRI AYRI ele alınır: her biri kendi `case`inde, farklı bir metin
-  // üretir (`revoked` ile `undecided` KASITLI OLARAK aynı metne DÜŞMEZ —
-  // ikisi farklı gerçekleri anlatır). `default` yalnızca `userId` henüz
-  // gelmediği (sorgu `enabled: false`) ara durumu karşılar.
+  // Three states, three texts: "closed" and "not decided yet" are different facts.
   switch (consentState) {
     case 'undecided':
       return (
-        <EmptyState
-          icon={<CircleHelp aria-hidden="true" className="h-7 w-7 text-fg-muted" />}
-          title="Aktivite kaydı için henüz bir karar vermediniz."
-          description="Rıza ekranı yakında burada olacak. Karar verene kadar davranış verisi (sekme görüntüleme, oturum açma/kapama gibi) toplanmaz."
-        />
+        <NoRecord>
+          Kayıt yok. Karar verene kadar davranış verisi (sekme görüntüleme, oturum açma ve kapama
+          gibi) toplanmaz.
+        </NoRecord>
       )
     case 'revoked':
       return (
-        <EmptyState
-          icon={<Lock aria-hidden="true" className="h-7 w-7 text-fg-muted" />}
-          title="Aktivite kaydınızı kapattınız."
-          description="Kapatma anında geçmiş kayıtlarınız da kalıcı olarak silindi (KVKK m.7) — gösterilecek bir kayıt yok."
-        />
+        <NoRecord>
+          Kayıt yok. Aktivite kaydını kapattığında geçmiş kayıtların da kalıcı olarak silindi (KVKK
+          m.7).
+        </NoRecord>
       )
     case 'granted':
       break
     default:
-      return <SkeletonCard />
+      return <Skeleton className="h-60" />
   }
 
   const sessions = sessionsQuery.data ?? []
   const events = eventsQuery.data ?? []
-  const isEmpty = sessions.length === 0 && events.length === 0
 
   return (
-    <div className="space-y-8">
-      <QueryState
-        isLoading={sessionsQuery.isLoading || eventsQuery.isLoading}
-        isError={sessionsQuery.isError || eventsQuery.isError}
-        error={sessionsQuery.error ?? eventsQuery.error}
-        isEmpty={isEmpty}
-        emptyMessage="Henüz bir etkinlik kaydınız yok."
-        onRetry={() => {
-          void sessionsQuery.refetch()
-          void eventsQuery.refetch()
-        }}
-      >
-        <div className="space-y-8">
-          <section aria-labelledby="client-activity-sessions-heading">
-            <h3
-              id="client-activity-sessions-heading"
-              className="mb-3 flex items-center gap-2 text-sm font-bold text-fg-muted"
-            >
-              <CalendarClock aria-hidden="true" className="h-4 w-4 shrink-0" />
-              Oturumlar
-            </h3>
-            {sessions.length === 0 ? (
-              <p className="text-sm text-fg-muted">Kayıtlı oturum yok.</p>
-            ) : (
-              <ul className="space-y-2">
-                {sessions.map((session) => (
-                  <SessionRow key={session.id} session={session} />
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section aria-labelledby="client-activity-events-heading">
-            <h3
-              id="client-activity-events-heading"
-              className="mb-3 text-sm font-bold text-fg-muted"
-            >
-              Olaylar
-            </h3>
-            {events.length === 0 ? (
-              <p className="text-sm text-fg-muted">Kayıtlı olay yok.</p>
-            ) : (
-              <ul className="space-y-2">
-                {events.map((event) => (
-                  <EventRow key={event.id} event={event} />
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      </QueryState>
-    </div>
+    <QueryState
+      isLoading={sessionsQuery.isLoading || eventsQuery.isLoading}
+      isError={sessionsQuery.isError || eventsQuery.isError}
+      error={sessionsQuery.error ?? eventsQuery.error}
+      isEmpty={sessions.length === 0 && events.length === 0}
+      emptyMessage="Henüz bir etkinlik kaydınız yok."
+      onRetry={() => {
+        void sessionsQuery.refetch()
+        void eventsQuery.refetch()
+      }}
+    >
+      <>
+        <AccountSection headingId="client-activity-sessions-heading" title="Oturumlar">
+          <RowList empty={sessions.length === 0 ? 'Kayıtlı oturum yok.' : null}>
+            {sessions.map((session) => (
+              <Row
+                key={session.id}
+                title={sessionRange(session)}
+                detail={activityPlatformLabel(session.platform)}
+                duration={formatDurationLabel(sessionDurationSec(session))}
+              />
+            ))}
+          </RowList>
+        </AccountSection>
+        <AccountSection headingId="client-activity-events-heading" title="Olaylar">
+          <RowList empty={events.length === 0 ? 'Kayıtlı olay yok.' : null}>
+            {events.map((event) => (
+              <Row
+                key={event.id}
+                title={activityEventLabel(event.event)}
+                detail={eventDetail(event)}
+                duration={
+                  event.duration_sec === null ? null : formatDurationLabel(event.duration_sec)
+                }
+              />
+            ))}
+          </RowList>
+        </AccountSection>
+      </>
+    </QueryState>
   )
 }

@@ -1,10 +1,10 @@
 // Seven squares, Monday to Sunday. A square is filled when something was logged that day.
 
+import type { WeekDay } from '@repo/domain'
 import { View } from 'react-native'
 
 import { formatNumber } from '../../lib/format'
 import { useTheme } from '../../lib/theme'
-import type { WeekDay } from '../../lib/today'
 import { Body } from '../ui'
 
 interface WeekStripProps {

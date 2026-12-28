@@ -260,12 +260,12 @@ describe('ClientActivityLog — danışanın KENDİ kaydı (tam ayrıntı)', () 
   it('üç rıza durumu ÜÇ FARKLI metin üretir', () => {
     mockConsent('undecided')
     const undecided = render(<ClientActivityLog userId="client-1" />)
-    expect(screen.getByText('Aktivite kaydı için henüz bir karar vermediniz.')).toBeInTheDocument()
+    expect(screen.getByText(/Karar verene kadar davranış verisi/)).toBeInTheDocument()
     undecided.unmount()
 
     mockConsent('revoked')
     const revoked = render(<ClientActivityLog userId="client-1" />)
-    expect(screen.getByText('Aktivite kaydınızı kapattınız.')).toBeInTheDocument()
+    expect(screen.getByText(/geçmiş kayıtların da kalıcı olarak silindi/)).toBeInTheDocument()
     // Yanlış bilgi üreten ifade HİÇBİR yerde geçmemeli.
     expect(screen.queryByText(/hiç açmadı/i)).not.toBeInTheDocument()
     revoked.unmount()

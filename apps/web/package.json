@@ -22,6 +22,7 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.36",
     "@repo/api-client": "workspace:*",
+    "@repo/domain": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/types": "workspace:*",
     "@serwist/turbopack": "^9.6.0",

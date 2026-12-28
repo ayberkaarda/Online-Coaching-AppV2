@@ -8,14 +8,14 @@
 //   1) Koç birden fazla/sıfır danışan seçtiğinde sohbet yerine uyarı gösterilir.
 //   2) Boş durum ("Henüz mesaj yok").
 //   3) Mesaj listesi: kendi/karşı balonu, sistem mesajı, iletildi/görüldü ikonları.
-//   4) Yükleniyor / hata (+ "Tekrar Dene" -> refetch) durumları.
+//   4) Yükleniyor / hata (+ "Yeniden dene" -> refetch) durumları.
 //   5) Mesaj gönderme: metin submit edilince `sendMessage.mutate` DOĞRU payload'la çağrılır,
 //      input temizlenir; boş metin gönderilemez (buton disabled).
 //   6) Sohbet partneri belirlenemediğinde (`useCoachId` null) gönderim toast hatası verir.
 //   7) Ek dosya seçimi: geçersiz dosya `toast.error` ile reddedilir; geçerli dosya önizleme gösterir.
 //   8) Çevrimiçi/çevrimdışı göstergesi ve okunmamış rozet.
 
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -143,7 +143,6 @@ function renderTab(props: {
   targetId: string | undefined
   currentUserId: string | undefined
   userRole: 'coach' | 'client' | null
-  selectedClientIds: string[]
 }) {
   return render(<MessagesTab {...props} />)
 }
@@ -164,24 +163,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('MessagesTab — koç danışan seçimi', () => {
-  it('koç sıfır veya birden fazla danışan seçtiğinde sohbet yerine uyarı gösterir, hook hiç sorgulanmaz', () => {
-    mockMessagesHooks()
-
-    renderTab({
-      targetId: CLIENT_ID,
-      currentUserId: COACH_ID,
-      userRole: 'coach',
-      selectedClientIds: [CLIENT_ID, 'client-3'],
-    })
-
-    expect(
-      screen.getByText('Sohbet etmek için sadece 1 danışan seçili bırakın.')
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('log')).not.toBeInTheDocument()
-  })
-})
-
 describe('MessagesTab — boş durum', () => {
   it('hiç mesaj yokken "Henüz mesaj yok" metnini gösterir', () => {
     mockMessagesHooks({ messages: { data: [] } })
@@ -190,7 +171,6 @@ describe('MessagesTab — boş durum', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByText('Henüz mesaj yok. İlk mesajı gönder!')).toBeInTheDocument()
@@ -218,7 +198,6 @@ describe('MessagesTab — mesaj listesi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByText('Selam!')).toBeInTheDocument()
@@ -238,7 +217,6 @@ describe('MessagesTab — mesaj listesi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByText('Form check incelendi.')).toBeInTheDocument()
@@ -269,7 +247,6 @@ describe('MessagesTab — mesaj listesi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     const image = await screen.findByAltText('Karşı taraf tarafından gönderilen fotoğraf')
@@ -305,7 +282,6 @@ describe('MessagesTab — mesaj listesi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     // `<img>` INLINE adresi korur (kırılmaması gereken yol)...
@@ -326,7 +302,6 @@ describe('MessagesTab — yükleniyor / hata durumları', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     // Sayfada çevrimiçi göstergesinin de `role="status"` bir sarmalayıcısı var; iskeleti
@@ -335,7 +310,7 @@ describe('MessagesTab — yükleniyor / hata durumları', () => {
     expect(screen.queryByText('Henüz mesaj yok. İlk mesajı gönder!')).not.toBeInTheDocument()
   })
 
-  it('hata durumunda uyarı gösterilir ve "Tekrar Dene" refetch çağırır', async () => {
+  it('hata durumunda uyarı gösterilir ve "Yeniden dene" refetch çağırır', async () => {
     const refetch = vi.fn()
     mockMessagesHooks({ messages: { isError: true, error: new Error('ağ hatası'), refetch } })
 
@@ -343,14 +318,13 @@ describe('MessagesTab — yükleniyor / hata durumları', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     const alert = screen.getByRole('alert')
     expect(alert).toBeInTheDocument()
 
     const user = userEvent.setup()
-    await user.click(within(alert).getByRole('button', { name: 'Tekrar Dene' }))
+    await user.click(within(alert).getByRole('button', { name: 'Yeniden dene' }))
     expect(refetch).toHaveBeenCalledTimes(1)
   })
 })
@@ -363,7 +337,6 @@ describe('MessagesTab — mesaj gönderme', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByRole('button', { name: 'Gönder' })).toBeDisabled()
@@ -377,7 +350,6 @@ describe('MessagesTab — mesaj gönderme', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     const input = screen.getByLabelText('Mesajınız')
@@ -389,6 +361,7 @@ describe('MessagesTab — mesaj gönderme', () => {
     // iddiası birebir korunuyor; ikinci argüman `expect.anything()` ile geçiliyor.
     expect(sendMessage.mutate).toHaveBeenCalledWith(
       {
+        id: expect.any(String),
         senderId: COACH_ID,
         receiverId: CLIENT_ID,
         message: 'Bugün nasıl geçti?',
@@ -418,7 +391,6 @@ describe('MessagesTab — mesaj gönderme', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach' as const,
-      selectedClientIds: [CLIENT_ID],
     }
     const { rerender } = render(<MessagesTab {...props} />)
     await userEvent.type(screen.getByLabelText('Mesajınız'), 'Tamam')
@@ -436,6 +408,66 @@ describe('MessagesTab — mesaj gönderme', () => {
     expect(markRead.mutate).toHaveBeenCalledExactlyOnceWith(['seen'])
   })
 
+  it('brings a failed message back and sends the same one again, never a second one', async () => {
+    const { sendMessage } = mockMessagesHooks()
+    renderTab({ targetId: CLIENT_ID, currentUserId: CLIENT_ID, userRole: 'client' })
+    const input = screen.getByLabelText('Mesajınız')
+    const send = async (): Promise<void> =>
+      userEvent.click(screen.getByRole('button', { name: 'Gönder' }))
+    const call = (index: number) =>
+      sendMessage.mutate.mock.calls[index] as [{ id: string }, { onError: () => void }]
+
+    await userEvent.type(input, 'Tamam koçum')
+    await send()
+    act(() => call(0)[1].onError())
+    expect(input).toHaveValue('Tamam koçum')
+
+    await send()
+    expect(call(1)[0].id).toBe(call(0)[0].id)
+
+    // A changed text is a new message.
+    act(() => call(1)[1].onError())
+    await userEvent.type(input, '!')
+    await send()
+    expect(call(2)[0].id).not.toBe(call(0)[0].id)
+  })
+
+  it('the client marks only the messages that are on the screen', () => {
+    let report: (entries: object[]) => void = () => undefined
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: object[]) => void) {
+          report = callback
+        }
+        observe(): void {}
+        disconnect(): void {}
+      }
+    )
+    mockMessagesHooks({
+      messages: {
+        data: [
+          message({ id: 'above', sender_id: COACH_ID, receiver_id: CLIENT_ID }),
+          message({ id: 'shown', sender_id: COACH_ID, receiver_id: CLIENT_ID }),
+        ],
+      },
+    })
+    const markRead = mockMutation()
+    vi.mocked(useMarkConversationRead).mockReturnValue(
+      markRead as unknown as ReturnType<typeof useMarkConversationRead>
+    )
+    const { container } = renderTab({
+      targetId: CLIENT_ID,
+      currentUserId: CLIENT_ID,
+      userRole: 'client',
+    })
+    const target = container.querySelector('[data-message-id="shown"]')
+    expect(target).not.toBeNull()
+    report([{ target, isIntersecting: true }])
+    expect(markRead.mutate).toHaveBeenCalledExactlyOnceWith(['shown'])
+    vi.unstubAllGlobals()
+  })
+
   it('koç kimliği yüklenirken liste boş sanılmaz ve gönderilemez; yazılan metin durur', async () => {
     const { sendMessage } = mockMessagesHooks({ coachId: { data: undefined, isLoading: true } })
     const user = userEvent.setup()
@@ -444,7 +476,6 @@ describe('MessagesTab — mesaj gönderme', () => {
       targetId: CLIENT_ID,
       currentUserId: CLIENT_ID,
       userRole: 'client',
-      selectedClientIds: [],
     })
 
     expect(screen.queryByText(/Henüz mesaj yok/)).not.toBeInTheDocument()
@@ -463,7 +494,6 @@ describe('MessagesTab — mesaj gönderme', () => {
       targetId: undefined,
       currentUserId: CLIENT_ID,
       userRole: 'client',
-      selectedClientIds: [],
     })
 
     const input = screen.getByLabelText('Mesajınız')
@@ -487,7 +517,6 @@ describe('MessagesTab — fotoğraf eki seçimi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     const fileInput = screen.getByLabelText('Fotoğraf ekle', { selector: 'input' })
@@ -509,7 +538,6 @@ describe('MessagesTab — fotoğraf eki seçimi', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     const fileInput = screen.getByLabelText('Fotoğraf ekle', { selector: 'input' })
@@ -537,7 +565,6 @@ describe('MessagesTab — çevrimiçi göstergesi ve okunmamış rozet', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByText('Çevrimiçi')).toBeInTheDocument()
@@ -550,7 +577,6 @@ describe('MessagesTab — çevrimiçi göstergesi ve okunmamış rozet', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByText('Çevrimdışı')).toBeInTheDocument()
@@ -563,7 +589,6 @@ describe('MessagesTab — çevrimiçi göstergesi ve okunmamış rozet', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.getByRole('status', { name: '3 okunmamış mesaj' })).toHaveTextContent('3')
@@ -576,7 +601,6 @@ describe('MessagesTab — çevrimiçi göstergesi ve okunmamış rozet', () => {
       targetId: CLIENT_ID,
       currentUserId: COACH_ID,
       userRole: 'coach',
-      selectedClientIds: [CLIENT_ID],
     })
 
     expect(screen.queryByText(/okunmamış mesaj/)).not.toBeInTheDocument()

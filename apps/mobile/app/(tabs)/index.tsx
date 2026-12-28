@@ -1,4 +1,5 @@
 import { useProfile } from '@repo/api-client'
+import { todayTitle, type TodayTaskId } from '@repo/domain'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -18,7 +19,6 @@ import {
   SkeletonRows,
 } from '../../components/ui'
 import { longDate } from '../../lib/format'
-import { todayTitle, type TodayTaskId } from '../../lib/today'
 import { useCurrentUserId } from '../../lib/useCurrentUserId'
 import { useRefresh } from '../../lib/useRefresh'
 import { useToday } from '../../lib/useToday'

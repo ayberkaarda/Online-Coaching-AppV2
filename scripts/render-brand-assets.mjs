@@ -1,5 +1,5 @@
 // Renders every brand PNG (app icons, splash, share image, favicon) from its SVG source in
-// `scripts/brand/`. Run it by hand after changing a source and commit the output:
+// `scripts/brand/`, plus the splash and share pictures of the README. Run it by hand after changing a source and commit the output:
 //
 //   node scripts/render-brand-assets.mjs
 //
@@ -29,7 +29,29 @@ const PNGS = [
   ['splash.svg', `${MOBILE_ICONS}/splash.png`, 1024, 1024],
   ['splash-dark.svg', `${MOBILE_ICONS}/splash-dark.png`, 1024, 1024],
   ['share-image.svg', 'apps/web/src/app/opengraph-image.png', 1200, 630],
+  ['share-image.svg', 'docs/images/design/share-image.png', 1200, 630],
 ]
+
+/** Splash screens as a phone shows them: colours and mark width come from the mobile app config. */
+const SPLASH_SCREEN = { width: 390, height: 844, scale: 2 }
+const splashScreens = () => {
+  const { expo } = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/mobile/app.json'), 'utf8'))
+  const [, splash] = expo.plugins.find((plugin) => plugin[0] === 'expo-splash-screen')
+  return [
+    [
+      'splash.svg',
+      'docs/images/design/splash-light.png',
+      splash.backgroundColor,
+      splash.imageWidth,
+    ],
+    [
+      'splash-dark.svg',
+      'docs/images/design/splash-dark.png',
+      splash.dark.backgroundColor,
+      splash.imageWidth,
+    ],
+  ]
+}
 const ICO = { source: 'favicon.svg', output: 'apps/web/src/app/favicon.ico', sizes: [16, 32, 48] }
 
 /** The share image has live text, so the page needs the real font files. */
@@ -64,6 +86,7 @@ export function packIco(images) {
 }
 
 async function main() {
+  fs.mkdirSync(path.join(ROOT, 'docs/images/design'), { recursive: true })
   const browser = await chromium.launch({ headless: true })
   const page = await browser.newPage()
 
@@ -81,6 +104,18 @@ async function main() {
     for (const [source, output, width, height] of PNGS) {
       fs.writeFileSync(path.join(ROOT, output), await render(source, width, height))
       console.log(`${source} -> ${output} (${width}x${height})`)
+    }
+    const phone = await browser.newPage({
+      viewport: { width: SPLASH_SCREEN.width, height: SPLASH_SCREEN.height },
+      deviceScaleFactor: SPLASH_SCREEN.scale,
+    })
+    for (const [source, output, background, markWidth] of splashScreens()) {
+      const svg = fs.readFileSync(path.join(SOURCES, source), 'utf8')
+      await phone.setContent(
+        `<style>body{margin:0;height:100vh;display:grid;place-items:center;background:${background}}svg{width:${markWidth}px;height:${markWidth}px}</style>${svg}`
+      )
+      fs.writeFileSync(path.join(ROOT, output), await phone.screenshot())
+      console.log(`${source} -> ${output}`)
     }
     const images = []
     for (const size of ICO.sizes) {

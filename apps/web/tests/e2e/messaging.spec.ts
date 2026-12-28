@@ -8,7 +8,7 @@
 // Bu dosyadaki testler politika tekrar daralırsa (veya chatPartnerId çözümü
 // başka bir şekilde bozulursa) kırmızı vermelidir.
 
-import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
+import { TEST_USERS, clientNavigation, login, loginAsCoach, openClient } from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // Date.now() yerine testin kendi ürettiği rastgele sayı: paralel/tekrarlanan
@@ -25,14 +25,16 @@ test.describe('Mesajlaşma Akışı', () => {
     // ölçümü kendi ikizinin gürültüsüyle bozuyordu. İDDİA (< 2 sn) AYNEN DURUYOR.
     { annotation: resource('messages:client1') },
     async ({ page, browser }) => {
-      // --- 1) Danışan olarak giriş yap ve "Sohbet" sekmesine geç ---
+      // --- 1) Danışan olarak giriş yap ve "Sohbet" bölümüne geç ---
       await login(page, TEST_USERS.client)
-      await page.getByRole('tab', { name: /sohbet/i }).click()
+      await clientNavigation(page)
+        .getByRole('link', { name: /Sohbet/ })
+        .click()
 
       // "Gönder" butonu sayfada tek başına değil: sayfa genelinde başka formlarda
       // (ör. koç tarafında bildirim formu) da aynı metinli buton olabilir, bu yüzden
-      // aktif sekme panelinin içine kapsanır (strict-mode ihlalini önler).
-      const tabPanel = page.getByRole('tabpanel')
+      // ana bölümün içine kapsanır (strict-mode ihlalini önler).
+      const tabPanel = page.getByRole('main')
       const messageInput = tabPanel.getByLabel('Mesajınız')
       const sendButton = tabPanel.getByRole('button', { name: 'Gönder' })
 
@@ -136,10 +138,12 @@ test.describe('Mesajlaşma Akışı', () => {
     { annotation: resource('messages:client1') },
     async ({ page, browser }) => {
       await login(page, TEST_USERS.client)
-      await page.getByRole('tab', { name: /sohbet/i }).click()
+      await clientNavigation(page)
+        .getByRole('link', { name: /Sohbet/ })
+        .click()
       const question = `E2E soru ${randomSuffix()}`
       await page.getByLabel('Mesajınız').fill(question)
-      await page.getByRole('tabpanel').getByRole('button', { name: 'Gönder' }).click()
+      await page.getByRole('main').getByRole('button', { name: 'Gönder' }).click()
       const clientLog = page.getByRole('log', { name: 'Mesajlar' })
       await expect(clientLog.locator('li').filter({ hasText: question })).toContainText('Sen:')
 
@@ -171,7 +175,9 @@ test.describe('Mesajlaşma Akışı', () => {
         await coachPage.reload()
         await expect(coachPage.getByRole('main').getByRole('heading').first()).toBeVisible()
         await page.reload()
-        await page.getByRole('tab', { name: /sohbet/i }).click()
+        await clientNavigation(page)
+          .getByRole('link', { name: /Sohbet/ })
+          .click()
         await expect(received).toHaveCount(1)
       } finally {
         await coachContext.close()

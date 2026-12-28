@@ -1,5 +1,5 @@
-// Veri bulunamadığında gösterilen nötr boş durum kutusu. İkon verilmezse illüstrasyon,
-// marka sembolünün ince çizgili sürümüdür (tek dekoratif motif).
+// Says that there is nothing here yet and, where possible, what to do about it. Without an icon
+// it shows the thin mark, the only decorative motif.
 
 import type { ReactNode } from 'react'
 
@@ -14,20 +14,18 @@ export interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex flex-col items-center gap-3 rounded-card border border-dashed border-border px-6 py-10 text-center"
-    >
+    <div role="status" aria-live="polite" className="flex flex-col items-start gap-3 py-6">
       {icon ? (
-        <span className="text-31" aria-hidden="true">
+        <span className="text-fg-muted" aria-hidden="true">
           {icon}
         </span>
       ) : (
-        <SarmalMark size={48} thin className="text-fg-muted" />
+        <SarmalMark size={32} thin className="text-fg-muted" />
       )}
-      <h3 className="text-base font-semibold text-fg">{title}</h3>
-      {description ? <p className="max-w-sm text-sm text-fg-muted">{description}</p> : null}
+      <div className="max-w-prose space-y-1 text-base">
+        <h3 className="font-bold text-fg">{title}</h3>
+        {description ? <p className="text-fg-muted">{description}</p> : null}
+      </div>
       {action}
     </div>
   )

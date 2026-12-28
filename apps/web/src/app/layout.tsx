@@ -9,7 +9,7 @@ import type { Metadata, Viewport } from 'next'
 import type { JSX, ReactNode } from 'react'
 
 import { Providers } from '@/app/providers'
-import { CoachFrame } from '@/components/shell/CoachFrame'
+import { SiteFrame } from '@/components/shell/SiteFrame'
 import { tokens } from '@/design/tokens'
 import { clientEnv } from '@/env'
 
@@ -98,7 +98,7 @@ export default async function RootLayout({
     <html lang="tr" suppressHydrationWarning className={atkinson.variable}>
       {/* Zemin ve metin semantik token'lardan gelir; `dark:` varyantı GEREKMEZ —
           token'ın kendisi temaya göre değişir. */}
-      <body className="min-h-screen bg-canvas font-sans text-fg antialiased transition-colors duration-base ease-standard selection:bg-accent/25">
+      <body className="min-h-dvh bg-canvas font-sans text-fg antialiased transition-colors duration-base ease-standard selection:bg-accent/25">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:m-3 focus:rounded-control focus:bg-brand focus:px-4 focus:py-2 focus:text-brand-fg"
@@ -106,7 +106,7 @@ export default async function RootLayout({
           İçeriğe geç
         </a>
         <Providers nonce={nonce}>
-          <CoachFrame>{children}</CoachFrame>
+          <SiteFrame>{children}</SiteFrame>
         </Providers>
       </body>
     </html>

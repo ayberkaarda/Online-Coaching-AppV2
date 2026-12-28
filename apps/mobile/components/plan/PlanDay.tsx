@@ -1,49 +1,11 @@
 // One day of the program: exercises with sets, reps and the target, or the coach's free text.
 
-import type { PlanExerciseRow } from '@repo/api-client'
-import { rpeToPercent } from '@repo/domain'
-import { DAY_NAMES, type DayName } from '@repo/types'
+import type { PlanDayRows } from '@repo/api-client'
+import { targetText } from '@repo/domain'
 import { StyleSheet, View } from 'react-native'
 
-import { formatNumber } from '../../lib/format'
 import { useTheme } from '../../lib/theme'
 import { Body, Heading, Mono } from '../ui'
-
-export interface PlanDayRows {
-  day: DayName
-  rows: PlanExerciseRow[]
-}
-
-/** Days that have something in them, Monday first, rows in the coach's order. */
-export function groupPlanByDay(rows: readonly PlanExerciseRow[] | undefined): PlanDayRows[] {
-  return DAY_NAMES.map((day) => ({
-    day,
-    rows: (rows ?? [])
-      .filter((row) => row.day === day && (row.name ?? row.raw_line).trim() !== '')
-      .sort((a, b) => a.position - b.position),
-  })).filter((group) => group.rows.length > 0)
-}
-
-/** "57,5 kg", "%75" or "RPE 8, yaklaşık %70"; percentages are of the one-rep maximum. */
-function targetText(row: PlanExerciseRow): string | null {
-  const parts: string[] = []
-  if (row.target_weight_kg !== null) parts.push(`${formatNumber(row.target_weight_kg)} kg`)
-  if (row.target_percent_1rm !== null) {
-    parts.push(`maksimumun %${formatNumber(row.target_percent_1rm, 0)}’i`)
-  }
-  if (row.target_rpe !== null) {
-    // `rpeToPercent` accepts 1-10 only.
-    const percent =
-      row.target_percent_1rm === null &&
-      row.target_reps !== null &&
-      row.target_rpe >= 1 &&
-      row.target_rpe <= 10
-        ? `, yaklaşık %${formatNumber(rpeToPercent(row.target_rpe, row.target_reps), 0)}`
-        : ''
-    parts.push(`RPE ${formatNumber(row.target_rpe, 1)}${percent}`)
-  }
-  return parts.length > 0 ? parts.join(', ') : null
-}
 
 interface PlanDayProps {
   group: PlanDayRows

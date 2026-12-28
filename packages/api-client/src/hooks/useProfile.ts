@@ -7,6 +7,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { reportFailure } from '../error-text'
 import { queryKeyRoots, queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import {
@@ -124,7 +125,7 @@ export function useUploadAvatar() {
       const { error: uploadError } = await supabase.storage
         .from(AVATAR_BUCKET)
         .upload(fileName, file, { cacheControl: '3600', upsert: false, contentType: mime })
-      if (uploadError) throw new Error(uploadError.message)
+      if (uploadError) throw wrapSupabaseError(uploadError)
 
       // (2) Profildeki yolu güncelle. Başarısız olursa aşağıdaki (3) HİÇ çalışmaz —
       // fırlatılan hata mutationFn'i burada keser.
@@ -150,7 +151,7 @@ export function useUploadAvatar() {
       notify.success('Profil fotoğrafı güncellendi.')
     },
     onError: (error: Error) => {
-      notify.error(`Fotoğraf yüklenemedi: ${error.message}`)
+      reportFailure(notify, 'Fotoğraf yüklenemedi', error)
     },
   })
 }
@@ -209,7 +210,7 @@ export function useUpdateBodyMetrics() {
       notify.success('Künye bilgileriniz kaydedildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Künye kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Künye kaydedilemedi', error)
     },
   })
 }

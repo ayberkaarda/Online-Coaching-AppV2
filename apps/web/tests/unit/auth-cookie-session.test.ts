@@ -59,9 +59,9 @@ const onAuthStateChangeMock = vi.fn()
 const signOutMock = vi.fn()
 const { apiFetchMock } = vi.hoisted(() => ({ apiFetchMock: vi.fn() }))
 
-vi.mock('@repo/api-client/api/client', () => ({
+vi.mock('@repo/api-client/api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@repo/api-client/api/client')>()),
   apiFetch: apiFetchMock,
-  ApiError: class ApiError extends Error {},
 }))
 
 import { POST } from '@/app/api/auth/sign-in/route'

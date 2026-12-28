@@ -10,13 +10,13 @@
 // "Danışan" ı içerir; locator'larda birebir (aynı harf biçimiyle) kullanılır.
 //
 // Kaynaklar (metinler birebir buradan alındı, tahmin yürütülmedi):
-//   src/components/tabs/FormCheckTab.tsx
+//   src/components/client/progress/FormChecks.tsx
 //   src/components/client-page/FormHistoryTab.tsx, src/components/queue/FormDetail.tsx
 //   packages/api-client/src/hooks/useFormChecks.ts (toast metinleri)
 
 import { type Page } from '@playwright/test'
 
-import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
+import { TEST_USERS, login, loginAsCoach, openClient, openSection } from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // supabase/seed.sql: client1 -> "Ahmet Yılmaz".
@@ -71,30 +71,28 @@ test.describe('Form check akışı (AC-2.3 kanıtı curl ile ayrıca doğruland�
 
       // --- 1) Danışan: Form Check sekmesine gider, kilo + poz fotoğrafı gönderir ---
       await login(clientPage, TEST_USERS.client)
-      await clientPage.getByRole('tab', { name: 'Form Check', exact: true }).click()
+      await openSection(clientPage, 'stats', 'forms')
 
-      await clientPage.getByLabel('GÜNCEL KİLO (KG)', { exact: true }).fill(uniqueWeight)
-      await clientPage.getByLabel('PODYUM FOTOĞRAFI', { exact: true }).setInputFiles({
+      await clientPage.getByLabel('Bugünkü kilon (kg)', { exact: true }).fill(uniqueWeight)
+      await clientPage.getByLabel('Önden fotoğraf', { exact: true }).setInputFiles({
         name: 'pose.png',
         mimeType: 'image/png',
         buffer: ONE_PIXEL_PNG,
       })
-      await clientPage
-        .getByRole('button', { name: 'Formu Antrenörüme Gönder', exact: true })
-        .click()
+      await clientPage.getByRole('button', { name: 'Formu gönder', exact: true }).click()
 
       await expect(clientPage.getByText('Formunuz koçunuza iletildi.')).toBeVisible()
 
-      // Yeni kayıt PENDING olarak listede görünür ("Beklemede" rozeti). Kart
+      // Yeni kayıt PENDING olarak listede görünür ("Koçun henüz yanıtlamadı."). Kart
       // `role="group"` + benzersiz `aria-label` ile hedeflenir (bkz.
-      // FormCheckTab.tsx) — metin bazlı `div`+`filter` YAKLAŞIMI aynı dosyanın koç
+      // FormHistoryTab.tsx) — metin bazlı `div`+`filter` YAKLAŞIMI aynı dosyanın koç
       // tarafındaki ilk denemede sessiz bir hang'e yol açmıştı (bkz. aşağıdaki not).
       const clientRecordCard = clientPage.getByRole('group', {
         name: `Form check kaydı, ${uniqueWeight} kg`,
         exact: true,
       })
       await expect(clientRecordCard).toBeVisible()
-      await expect(clientRecordCard.getByText('Beklemede')).toBeVisible()
+      await expect(clientRecordCard.getByText('Koçun henüz yanıtlamadı.')).toBeVisible()
 
       // --- 2) Koç: bekleyen kaydı görür, Sıra'da açar, geri bildirim yazar ---
       const coachContext = await browser.newContext()
@@ -133,14 +131,14 @@ test.describe('Form check akışı (AC-2.3 kanıtı curl ile ayrıca doğruland�
       // --- 3) Danışan: sayfayı tazeler, kaydın artık "reviewed" olduğunu ve koçun
       //        geri bildirimini gördüğünü doğrular ---
       await clientPage.reload()
-      await clientPage.getByRole('tab', { name: 'Form Check', exact: true }).click()
+      await openSection(clientPage, 'stats', 'forms')
 
       const reviewedCard = clientPage.getByRole('group', {
         name: `Form check kaydı, ${uniqueWeight} kg`,
         exact: true,
       })
       await expect(reviewedCard).toBeVisible()
-      await expect(reviewedCard.getByText('Beklemede')).toHaveCount(0)
+      await expect(reviewedCard.getByText('Koçun henüz yanıtlamadı.')).toHaveCount(0)
       await expect(reviewedCard.getByText(feedback)).toBeVisible()
     }
   )

@@ -7,6 +7,8 @@ import type { Session } from '@supabase/supabase-js'
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
+import { reportFailure, UserFacingError } from '../error-text'
+import { wrapSupabaseError } from '../query/supabase-error'
 import { ApiError, apiFetch } from '../api/client'
 import { logger } from '@repo/logger'
 import { queryKeyRoots, queryKeys } from '../query/keys'
@@ -54,7 +56,7 @@ export function useSession(): UseQueryResult<Session | null, Error> {
     queryKey: queryKeys.session(),
     queryFn: async (): Promise<Session | null> => {
       const { data, error } = await supabase.auth.getSession()
-      if (error) throw new Error(error.message)
+      if (error) throw wrapSupabaseError(error)
       return data.session
     },
     staleTime: 30_000,
@@ -108,8 +110,8 @@ export function useSignIn() {
       })
 
       const { data, error } = await supabase.auth.getSession()
-      if (error) throw new Error(error.message)
-      if (!data.session) throw new Error('Oturum başlatılamadı. Lütfen tekrar deneyin.')
+      if (error) throw wrapSupabaseError(error)
+      if (!data.session) throw new UserFacingError('Oturum başlatılamadı. Lütfen tekrar deneyin.')
       return data.session
     },
     onSuccess: (session) => {
@@ -117,8 +119,9 @@ export function useSignIn() {
       void queryClient.invalidateQueries({ queryKey: queryKeyRoots.profile })
       notify.success('Giriş başarılı.')
     },
+    // The form shows `signIn.error` next to the fields; a toast would say it twice.
     onError: (error: Error) => {
-      notify.error(`Giriş yapılamadı: ${error.message}`)
+      logger.warn({ err: error.message }, 'Giriş yapılamadı')
     },
   })
 }
@@ -150,7 +153,7 @@ export function useSignOut() {
       // # atılıyor.                                                          #
       // ######################################################################
       const { error } = await supabase.auth.signOut({ scope: 'local' })
-      if (error) throw new Error(error.message)
+      if (error) throw wrapSupabaseError(error)
     },
     onSuccess: async () => {
       queryClient.setQueryData(queryKeys.session(), null)
@@ -163,7 +166,7 @@ export function useSignOut() {
       notify.success('Çıkış yapıldı.')
     },
     onError: (error: Error) => {
-      notify.error(`Çıkış yapılamadı: ${error.message}`)
+      reportFailure(notify, 'Çıkış yapılamadı', error)
     },
   })
 }
@@ -174,13 +177,13 @@ export function useUpdatePassword() {
   return useMutation({
     mutationFn: async (password: string): Promise<void> => {
       const { error } = await supabase.auth.updateUser({ password })
-      if (error) throw new Error(error.message)
+      if (error) throw wrapSupabaseError(error)
     },
     onSuccess: () => {
       notify.success('Şifreniz başarıyla değiştirildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Şifre güncellenemedi: ${error.message}`)
+      reportFailure(notify, 'Şifre güncellenemedi', error)
     },
   })
 }
@@ -227,7 +230,7 @@ export function useRequestPasswordReset() {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         ...(resolvedRedirectTo ? { redirectTo: resolvedRedirectTo } : {}),
       })
-      if (error) throw new Error(error.message)
+      if (error) throw wrapSupabaseError(error)
     },
   })
 }
@@ -298,7 +301,7 @@ export function useCoachResetClientPassword() {
       notify.success('Danışana şifre sıfırlama bağlantısı gönderildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Şifre sıfırlama tetiklenemedi: ${error.message}`)
+      reportFailure(notify, 'Şifre sıfırlama tetiklenemedi', error)
     },
   })
 }

@@ -387,8 +387,8 @@ describe('/forgot-password — nötr mesaj (kullanıcı sayımı yok)', () => {
 
     renderWithProviders(createElement(ForgotPasswordPage), { supabaseClient })
 
-    await user.type(screen.getByLabelText('E-POSTA ADRESİ'), 'var-olan@example.com')
-    await user.click(screen.getByRole('button', { name: 'SIFIRLAMA BAĞLANTISI GÖNDER' }))
+    await user.type(screen.getByLabelText('E-posta'), 'var-olan@example.com')
+    await user.click(screen.getByRole('button', { name: 'Bağlantı gönder' }))
 
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent(NEUTRAL_MESSAGE_FRAGMENT)
@@ -406,8 +406,8 @@ describe('/forgot-password — nötr mesaj (kullanıcı sayımı yok)', () => {
 
     renderWithProviders(createElement(ForgotPasswordPage), { supabaseClient })
 
-    await user.type(screen.getByLabelText('E-POSTA ADRESİ'), 'olmayan@example.com')
-    await user.click(screen.getByRole('button', { name: 'SIFIRLAMA BAĞLANTISI GÖNDER' }))
+    await user.type(screen.getByLabelText('E-posta'), 'olmayan@example.com')
+    await user.click(screen.getByRole('button', { name: 'Bağlantı gönder' }))
 
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent(NEUTRAL_MESSAGE_FRAGMENT)
@@ -421,8 +421,8 @@ describe('/forgot-password — nötr mesaj (kullanıcı sayımı yok)', () => {
 
     renderWithProviders(createElement(ForgotPasswordPage), { supabaseClient })
 
-    await user.type(screen.getByLabelText('E-POSTA ADRESİ'), 'gecersiz-eposta')
-    await user.click(screen.getByRole('button', { name: 'SIFIRLAMA BAĞLANTISI GÖNDER' }))
+    await user.type(screen.getByLabelText('E-posta'), 'gecersiz-eposta')
+    await user.click(screen.getByRole('button', { name: 'Bağlantı gönder' }))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Geçerli bir e-posta adresi girin.')
@@ -456,8 +456,8 @@ describe('/reset-password', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('süresi dolmuş')
     })
-    expect(screen.queryByLabelText('YENİ ŞİFRE')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'YENİ BAĞLANTI İSTE' })).toHaveAttribute(
+    expect(screen.queryByLabelText('Yeni şifre')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Yeni bağlantı iste' })).toHaveAttribute(
       'href',
       '/forgot-password'
     )
@@ -478,15 +478,15 @@ describe('/reset-password', () => {
 
     renderWithProviders(createElement(ResetPasswordPage), { supabaseClient })
 
-    const passwordInput = await screen.findByLabelText('YENİ ŞİFRE')
+    const passwordInput = await screen.findByLabelText('Yeni şifre')
     await user.type(passwordInput, 'YeniSifre123')
-    await user.click(screen.getByRole('button', { name: 'ŞİFREYİ GÜNCELLE' }))
+    await user.click(screen.getByRole('button', { name: 'Şifreyi güncelle' }))
 
     await waitFor(() => {
       expect(updateUser).toHaveBeenCalledWith({ password: 'YeniSifre123' })
     })
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('Şifreniz güncellendi.')
+      expect(screen.getByRole('status')).toHaveTextContent('Şifren güncellendi.')
     })
   })
 })

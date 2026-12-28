@@ -393,7 +393,7 @@ export async function stepUpCoachSessionViaUi(page: Page): Promise<void> {
   await page.goto('/profile#guvenlik')
 
   const stepUpCode = page.locator('#mfa-stepup-code')
-  const enrollStart = page.getByRole('button', { name: 'Kurulumu Başlat' })
+  const enrollStart = page.getByRole('button', { name: 'Kurulumu başlat' })
 
   await expect(stepUpCode.or(enrollStart).first()).toBeVisible({ timeout: 30_000 })
 

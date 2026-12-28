@@ -33,7 +33,7 @@ describe('ErrorBoundary', () => {
 
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent('Bir şeyler ters gitti')
-    expect(screen.getByRole('button', { name: 'Tekrar Dene' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Yeniden dene' })).toBeInTheDocument()
     expect(onError).toHaveBeenCalledTimes(1)
     expect(onError.mock.calls[0]?.[0]).toBeInstanceOf(Error)
   })

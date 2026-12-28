@@ -271,20 +271,20 @@ test.describe('Hesap silme (KVKK)', () => {
 
     // --- 1) ARAYÜZDEN GİRİŞ + PROFİL ----------------------------------------
     await page.goto('/login')
-    await page.getByLabel(/e-posta/i).fill(user.email)
+    await page.getByLabel('E-posta').fill(user.email)
     // "ŞİFRE" / "GİRİŞ YAP" metinleri noktalı büyük İ içerir; `/i` bayraklı regex
     // Türkçe İ/i eşlemesini bilmez (bkz. fixtures.ts notu) — birebir metin kullanılır.
-    await page.getByLabel('ŞİFRE').fill(TEST_PASSWORD)
-    await page.getByRole('button', { name: 'GİRİŞ YAP' }).click()
+    await page.getByLabel('Şifre', { exact: true }).fill(TEST_PASSWORD)
+    await page.getByRole('button', { name: 'Giriş yap', exact: true }).click()
     await page.waitForURL('/')
 
     await page.goto('/profile')
 
     // --- 2) ÇİFT ONAY --------------------------------------------------------
-    // 1. adım: "Hesabımı Sil" düğmesi HİÇBİR ŞEY silmez, yalnızca paneli açar.
-    const deleteSection = page.getByRole('region', { name: 'Hesabımı Sil' })
+    // 1. adım: "Hesabımı sil" düğmesi HİÇBİR ŞEY silmez, yalnızca paneli açar.
+    const deleteSection = page.getByRole('region', { name: 'Hesabımı sil' })
     await expect(deleteSection).toBeVisible()
-    await deleteSection.getByRole('button', { name: 'Hesabımı Sil' }).click()
+    await deleteSection.getByRole('button', { name: 'Hesabımı sil' }).click()
 
     // 2. adım: onay metni yazılmadan son düğme ETKİN OLMAMALI.
     const finalButton = deleteSection.getByRole('button', {

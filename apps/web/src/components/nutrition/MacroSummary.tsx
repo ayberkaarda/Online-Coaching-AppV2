@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { sumNutritionLogsForDate, useNutritionLogs, useNutritionTargets } from '@repo/api-client'
 import { toLocalIsoDate } from '@repo/api-client/date'
 
-import { QueryState } from '@/components/ui'
+import { QueryState, Skeleton } from '@/components/ui'
 import { useNow } from '@/lib/use-now'
 
 import { MacroDashboard } from './MacroDashboard'
@@ -16,10 +16,10 @@ const NO_TARGETS = { kcal: null, protein_g: null, carb_g: null, fat_g: null }
 /** Today's intake against the targets of one client. */
 export function MacroSummary({
   clientId,
-  plain,
+  title,
 }: {
   clientId: string
-  plain?: boolean
+  title?: string
 }): JSX.Element {
   const targetsQuery = useNutritionTargets(clientId)
   const logsQuery = useNutritionLogs(clientId)
@@ -39,8 +39,9 @@ export function MacroSummary({
         void targetsQuery.refetch()
         void logsQuery.refetch()
       }}
+      skeleton={<Skeleton className="h-[13.5rem] w-full" />}
     >
-      <MacroDashboard targets={targetsQuery.data ?? NO_TARGETS} totals={totals} plain={plain} />
+      <MacroDashboard targets={targetsQuery.data ?? NO_TARGETS} totals={totals} title={title} />
     </QueryState>
   )
 }

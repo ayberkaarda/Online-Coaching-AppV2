@@ -1,5 +1,5 @@
 // Collects everything "Bugün" needs from the shared hooks and hands it to the pure rules in
-// `today.ts`.
+// `@repo/domain`.
 
 import {
   rowsToSessionExercises,
@@ -17,9 +17,9 @@ import {
   type SessionExercise,
 } from '@repo/api-client'
 import { toLocalIsoDate } from '@repo/api-client/date'
+import { buildTodayTasks, buildWeek, type TodayTask, type WeekDay } from '@repo/domain'
 
 import { dayNameOf, daysBetween, parseDay } from './format'
-import { buildTodayTasks, buildWeek, type TodayTask, type WeekDay } from './today'
 import { useActiveWorkout, useFinishedWorkout } from './workout/activeWorkout'
 import type { ActiveWorkout } from './workout/session'
 

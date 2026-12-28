@@ -95,7 +95,6 @@ export function ClientsScreen(): JSX.Element {
                 targetId={selected.id}
                 currentUserId={coachId}
                 userRole="coach"
-                selectedClientIds={[selected.id]}
                 layout="fill"
               />
             </aside>
@@ -211,12 +210,7 @@ function ClientDetail({
           <ReceivedAnnouncementsTab clientId={profile.id} now={now} />
         ) : null}
         {tab === 'messages' ? (
-          <MessagesTab
-            targetId={profile.id}
-            currentUserId={coachId}
-            userRole="coach"
-            selectedClientIds={[profile.id]}
-          />
+          <MessagesTab targetId={profile.id} currentUserId={coachId} userRole="coach" />
         ) : null}
       </div>
     </div>

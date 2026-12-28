@@ -12,7 +12,6 @@
 // `packages/api-client/src/hooks/useMfa.ts` başlık yorumu ve
 // `supabase/migrations/20260819120000_mfa_aal2_gate.sql`.
 
-import { Copy, KeyRound, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
 import type { JSX } from 'react'
 import { useState } from 'react'
 
@@ -28,7 +27,19 @@ import {
 } from '@repo/api-client'
 import type { MfaStatus } from '@repo/api-client'
 import type { Factor } from '@supabase/supabase-js'
+
+import { AccountSection } from '@/components/account/AccountSection'
 import { QueryState } from '@/components/ui'
+import {
+  buttonDanger,
+  buttonDangerFilled,
+  buttonOutline,
+  buttonPrimary,
+  field,
+  fieldLabel,
+} from '@/components/ui/controls'
+import { formatDayMonth } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 /** Secret'i panoya kopyalar; API yoksa/reddedilirse SESSİZCE yutar (jsdom'da da). */
 async function copySecretToClipboard(secret: string): Promise<void> {
@@ -40,193 +51,165 @@ async function copySecretToClipboard(secret: string): Promise<void> {
   }
 }
 
-/** Kayıt/seviye-yükseltme ortak 6 haneli kod girişi. */
-function TotpCodeInput({
+/** The six digit field with its button, for enrolment and for the second sign-in step. */
+function CodeForm({
   id,
-  code,
-  onCodeChange,
+  factorId,
+  submitLabel,
 }: {
   id: string
-  code: string
-  onCodeChange: (value: string) => void
+  factorId: string
+  submitLabel: string
 }): JSX.Element {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-bold text-fg">
-        Kimlik doğrulayıcı uygulamadaki 6 haneli kod
-      </label>
-      <input
-        id={id}
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={MFA_TOTP_CODE_LENGTH}
-        value={code}
-        onChange={(event) => onCodeChange(normalizeTotpCode(event.target.value))}
-        placeholder="123456"
-        className="w-full max-w-[12rem] rounded-control border-2 border-border-control bg-surface-sunken p-3 text-center font-mono text-lg tracking-[0.3em] focus:border-accent focus:outline-hidden"
-      />
-    </div>
-  )
-}
-
-/** (a) Doğrulanmış faktör yokken kayıt akışı: kur -> QR + secret göster -> doğrula. */
-function EnrollFlow(): JSX.Element {
-  const enrollTotp = useEnrollTotp()
   const verifyTotp = useVerifyTotp()
   const [code, setCode] = useState('')
 
+  return (
+    <form
+      noValidate
+      className="flex flex-wrap items-end gap-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!isValidTotpCode(code) || verifyTotp.isPending) return
+        verifyTotp.mutate({ factorId, code }, { onSuccess: () => setCode('') })
+      }}
+    >
+      <div className="w-full">
+        <label htmlFor={id} className={fieldLabel}>
+          Kimlik doğrulayıcı uygulamadaki 6 haneli kod
+        </label>
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={MFA_TOTP_CODE_LENGTH}
+          value={code}
+          onChange={(event) => setCode(normalizeTotpCode(event.target.value))}
+          className={cn(field, 'max-w-48 font-mono tracking-[0.25em]')}
+        />
+      </div>
+      <button
+        type="submit"
+        disabled={!isValidTotpCode(code) || verifyTotp.isPending}
+        aria-busy={verifyTotp.isPending}
+        className={buttonPrimary}
+      >
+        {verifyTotp.isPending ? 'Doğrulanıyor' : submitLabel}
+      </button>
+    </form>
+  )
+}
+
+/** (a) No verified factor yet: start, scan the QR code or type the secret, confirm. */
+function EnrollFlow(): JSX.Element {
+  const enrollTotp = useEnrollTotp()
   const enrollment = enrollTotp.data
 
-  return (
-    <div className="space-y-4">
-      <p className="text-sm leading-relaxed font-medium text-fg">
-        Hesabınıza kimlik doğrulayıcı uygulama (Google Authenticator, 1Password, Authy vb.) ile
-        ikinci bir güvenlik katmanı ekleyin.
-      </p>
-
-      {!enrollment ? (
+  if (!enrollment) {
+    return (
+      <div className="space-y-4">
+        <p className="text-base text-fg">
+          Şifrenin yanında telefonundaki bir kimlik doğrulayıcı uygulamanın kodu da istenir (Google
+          Authenticator, 1Password, Authy gibi).
+        </p>
         <button
           type="button"
           onClick={() => enrollTotp.mutate()}
           disabled={enrollTotp.isPending}
           aria-busy={enrollTotp.isPending}
-          className="inline-flex items-center gap-2 rounded-control bg-brand px-5 py-3 text-sm font-bold text-brand-fg transition-transform active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+          className={buttonPrimary}
         >
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
-          {enrollTotp.isPending ? 'Kurulum başlatılıyor...' : 'Kurulumu Başlat'}
+          {enrollTotp.isPending ? 'Kurulum başlatılıyor' : 'Kurulumu başlat'}
         </button>
-      ) : (
-        <div className="space-y-4">
-          <div className="flex flex-col items-start gap-4 sm:flex-row">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={enrollment.qrDataUrl}
-              alt="TOTP kurulum QR kodu"
-              className="h-40 w-40 shrink-0 rounded-control border-2 border-border bg-white p-2"
-            />
-            <div className="w-full space-y-2">
-              <p className="text-xs font-bold tracking-[0.06em] text-fg-muted uppercase">
-                QR okutamıyorsanız bu kodu elle girin
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <code className="rounded-lg bg-surface-sunken px-3 py-2 font-mono text-sm break-all text-fg select-all">
-                  {enrollment.secret}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => void copySecretToClipboard(enrollment.secret)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-bold text-fg transition-colors hover:bg-surface-sunken"
-                >
-                  <Copy aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                  Kopyala
-                </button>
-              </div>
-              <p className="rounded-control border-2 border-warning/40 bg-warning/10 p-3 text-xs leading-relaxed font-bold text-warning">
-                Bu kod, kurtarma yolunun TAMAMIDIR: parola kasanıza kaydedin. Bunu sıfırlayan bir
-                sunucu ucu YOKTUR — böyle bir uç, hesabınız ele geçirilirse tüm danışanlarınızın
-                ikinci faktörünü tek hamlede yok eden bir devralma yüzeyi olurdu.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-end gap-3">
-            <TotpCodeInput id="mfa-enroll-code" code={code} onCodeChange={setCode} />
-            <button
-              type="button"
-              onClick={() =>
-                verifyTotp.mutate(
-                  { factorId: enrollment.factorId, code },
-                  { onSuccess: () => setCode('') }
-                )
-              }
-              disabled={!isValidTotpCode(code) || verifyTotp.isPending}
-              aria-busy={verifyTotp.isPending}
-              className="h-fit rounded-control bg-success px-5 py-3 text-sm font-bold text-surface transition-transform active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {verifyTotp.isPending ? 'Doğrulanıyor...' : 'Doğrula ve Etkinleştir'}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** (b) Faktör var ama oturum aal1 — seviye yükseltme. */
-function StepUpFlow({ factor }: { factor: Factor }): JSX.Element {
-  const verifyTotp = useVerifyTotp()
-  const [code, setCode] = useState('')
+      </div>
+    )
+  }
 
   return (
-    <div className="space-y-4">
-      <div
-        role="alert"
-        className="flex items-start gap-2 rounded-control border-2 border-warning/40 bg-warning/10 p-3 text-sm font-bold text-warning"
-      >
-        <ShieldAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>
-          Oturumunuz doğrulanmadı. Devam etmek için kimlik doğrulayıcı uygulamadaki kodu girin.
-        </span>
+    <div className="space-y-6">
+      <div className="flex flex-col items-start gap-5 sm:flex-row">
+        {/* White in both themes: a phone camera needs a light quiet zone around the code. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={enrollment.qrDataUrl}
+          alt="TOTP kurulum QR kodu"
+          className="h-44 w-44 shrink-0 rounded-control border border-border bg-white p-2"
+        />
+        <div className="min-w-0 space-y-3">
+          <p className="text-base text-fg">
+            QR kodunu uygulamayla okut. Okutamıyorsan bu kodu elle gir.
+          </p>
+          <code className="block rounded-control bg-surface-sunken px-3 py-2 font-mono text-base break-all text-fg select-all">
+            {enrollment.secret}
+          </code>
+          <button
+            type="button"
+            onClick={() => void copySecretToClipboard(enrollment.secret)}
+            className={buttonOutline}
+          >
+            Kopyala
+          </button>
+        </div>
       </div>
-
-      <div className="flex flex-wrap items-end gap-3">
-        <TotpCodeInput id="mfa-stepup-code" code={code} onCodeChange={setCode} />
-        <button
-          type="button"
-          onClick={() =>
-            verifyTotp.mutate({ factorId: factor.id, code }, { onSuccess: () => setCode('') })
-          }
-          disabled={!isValidTotpCode(code) || verifyTotp.isPending}
-          aria-busy={verifyTotp.isPending}
-          className="h-fit rounded-control bg-success px-5 py-3 text-sm font-bold text-surface transition-transform active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {verifyTotp.isPending ? 'Doğrulanıyor...' : 'Doğrula'}
-        </button>
-      </div>
+      <p className="text-base text-fg">
+        <strong>Bu kodu parola kasana kaydet.</strong> Telefonunu kaybedersen hesabına yalnızca
+        bununla dönebilirsin. Güvenlik gereği kimse onu senin yerine sıfırlayamaz.
+      </p>
+      <CodeForm
+        id="mfa-enroll-code"
+        factorId={enrollment.factorId}
+        submitLabel="Doğrula ve etkinleştir"
+      />
     </div>
   )
 }
 
-/** (c) Oturum aal2 — kayıtlı faktör listesi + kaldırma. */
+/** (b) There is a factor but this session is still aal1. */
+function StepUpFlow({ factor }: { factor: Factor }): JSX.Element {
+  return (
+    <div className="space-y-4">
+      <p role="alert" className="text-base text-fg">
+        Bu oturum doğrulanmadı. Devam etmek için uygulamadaki kodu gir.
+      </p>
+      <CodeForm id="mfa-stepup-code" factorId={factor.id} submitLabel="Doğrula" />
+    </div>
+  )
+}
+
+/** (c) The session is aal2: the registered devices, each removable in two steps. */
 function FactorList({ factors }: { factors: Factor[] }): JSX.Element {
   const unenrollFactor = useUnenrollFactor()
   const [armedFactorId, setArmedFactorId] = useState<string | null>(null)
 
   return (
     <div className="space-y-4">
-      <ul className="space-y-3">
+      <ul className="divide-y divide-border border-y border-border">
         {factors.map((factor) => {
           const label = factor.friendly_name ?? factor.factor_type
-          const isArmed = armedFactorId === factor.id
           return (
             <li
               key={factor.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-border p-3"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
             >
-              <div className="flex items-center gap-2">
-                <KeyRound aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
-                <div>
-                  <p className="text-sm font-bold text-fg">{label}</p>
-                  <p className="text-xs font-medium text-fg-muted">
-                    Eklendi: {new Date(factor.created_at).toLocaleString('tr-TR')}
-                  </p>
-                </div>
+              <div className="min-w-0">
+                <p className="text-base font-bold break-words text-fg">{label}</p>
+                <p className="text-sm text-fg-muted">
+                  Eklendi: {formatDayMonth(factor.created_at)}
+                </p>
               </div>
-
-              {!isArmed ? (
+              {armedFactorId !== factor.id ? (
                 <button
                   type="button"
                   onClick={() => setArmedFactorId(factor.id)}
                   aria-label={`${label} faktörünü kaldır`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-danger/40 px-3 py-2 text-xs font-bold text-danger transition-colors hover:bg-danger/10"
+                  className={buttonDanger}
                 >
-                  <Trash2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                   Kaldır
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-danger">Emin misiniz?</span>
+                  <span className="text-base font-bold text-danger">Emin misin?</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -235,14 +218,14 @@ function FactorList({ factors }: { factors: Factor[] }): JSX.Element {
                     }}
                     disabled={unenrollFactor.isPending}
                     aria-busy={unenrollFactor.isPending}
-                    className="rounded-lg bg-danger px-3 py-2 text-xs font-bold text-surface transition-colors hover:bg-danger/90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className={buttonDangerFilled}
                   >
                     Evet, kaldır
                   </button>
                   <button
                     type="button"
                     onClick={() => setArmedFactorId(null)}
-                    className="rounded-lg border px-3 py-2 text-xs font-bold text-fg transition-colors hover:bg-surface-sunken"
+                    className={buttonOutline}
                   >
                     Vazgeç
                   </button>
@@ -252,10 +235,9 @@ function FactorList({ factors }: { factors: Factor[] }): JSX.Element {
           )
         })}
       </ul>
-
-      <p className="rounded-control border-2 border-warning/40 bg-warning/10 p-3 text-xs leading-relaxed font-bold text-warning">
-        Son faktörünüzü kaldırırsanız bir sonraki girişinizde koç verilerine erişemezsiniz; tekrar
-        erişim için yeniden kayıt olmanız gerekir.
+      <p className="text-base text-fg-muted">
+        Son cihazını kaldırırsan iki adımlı doğrulama kapanır. Koçlar yeniden kurana kadar verilere
+        erişemez.
       </p>
     </div>
   )
@@ -273,15 +255,7 @@ export function SecuritySection(): JSX.Element {
   const statusQuery = useMfaStatus()
 
   return (
-    <section
-      aria-labelledby="security-heading"
-      className="mt-8 rounded-card border-2 border-border bg-surface p-6"
-    >
-      <h2 id="security-heading" className="mb-3 flex items-center gap-2 text-lg font-bold text-fg">
-        <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />
-        İki Adımlı Doğrulama (TOTP)
-      </h2>
-
+    <AccountSection headingId="security-heading" title="İki adımlı doğrulama">
       <QueryState
         isLoading={statusQuery.isLoading}
         isError={statusQuery.isError}
@@ -290,6 +264,6 @@ export function SecuritySection(): JSX.Element {
       >
         <SecurityBody status={statusQuery.data ?? emptyMfaStatus()} />
       </QueryState>
-    </section>
+    </AccountSection>
   )
 }

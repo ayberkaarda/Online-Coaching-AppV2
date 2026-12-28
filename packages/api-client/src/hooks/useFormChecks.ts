@@ -12,6 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { logger } from '@repo/logger'
+import { reportFailure } from '../error-text'
 import { queryKeyRoots, queryKeys } from '../query/keys'
 import { AlreadyHandledError, wrapSupabaseError } from '../query/supabase-error'
 import { FORM_CHECK_BUCKET, SIGNED_URL_STALE_TIME_MS, createSignedUrls } from '../storage'
@@ -139,7 +140,7 @@ async function uploadPose(
     .from(FORM_CHECK_BUCKET)
     // `upsert`: a retry replaces its own photo, also when another one was picked meanwhile.
     .upload(path, body, { contentType: mime, upsert: true })
-  if (error) throw new Error(error.message)
+  if (error) throw wrapSupabaseError(error)
 
   return path
 }
@@ -303,7 +304,7 @@ export function useSubmitFormCheck() {
       notify.success('Formunuz koçunuza iletildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Form gönderilemedi: ${error.message}`)
+      reportFailure(notify, 'Form gönderilemedi', error)
     },
   })
 }
@@ -594,7 +595,7 @@ export function useReviewFormCheck() {
         notify.info(error.message)
         return
       }
-      notify.error(`Geri bildirim gönderilemedi: ${error.message}`)
+      reportFailure(notify, 'Geri bildirim gönderilemedi', error)
     },
   })
 }

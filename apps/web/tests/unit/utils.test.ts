@@ -9,16 +9,7 @@ vi.mock('sonner', () => ({
 
 import { toast } from 'sonner'
 
-import {
-  cn,
-  daysSince,
-  downloadCSV,
-  formatDateTimeTR,
-  formatDateTR,
-  formatTime,
-  getMacroPercentage,
-  getTodayName,
-} from '@/lib/utils'
+import { cn, downloadCSV, formatDateTimeTR, formatTime, getTodayName } from '@/lib/utils'
 
 // jsdom'un Blob implementasyonu `.text()` ve `.arrayBuffer()` metotlarını sağlamıyor;
 // bu yüzden Blob içeriğini FileReader üzerinden okuyoruz.
@@ -39,37 +30,6 @@ function readBlobAsText(blob: Blob): Promise<string> {
     reader.readAsText(blob, 'utf-8')
   })
 }
-
-describe('getMacroPercentage', () => {
-  it('normal dağılımda yüzdelerin toplamı 100 olur', () => {
-    const result = getMacroPercentage(30, 50, 20)
-    expect(result.p + result.c + result.f).toBeCloseTo(100)
-    expect(result.p).toBeCloseTo(30)
-    expect(result.c).toBeCloseTo(50)
-    expect(result.f).toBeCloseTo(20)
-  })
-
-  it('hepsi sıfırsa {p:0,c:0,f:0} döner', () => {
-    expect(getMacroPercentage(0, 0, 0)).toEqual({ p: 0, c: 0, f: 0 })
-  })
-
-  it('string sayısal girdileri kabul eder', () => {
-    const result = getMacroPercentage('30', '50', '20')
-    expect(result.p).toBeCloseTo(30)
-    expect(result.c).toBeCloseTo(50)
-    expect(result.f).toBeCloseTo(20)
-  })
-
-  it('null/undefined/NaN girdileri 0 olarak sayılır', () => {
-    const result = getMacroPercentage(null, undefined, NaN)
-    expect(result).toEqual({ p: 0, c: 0, f: 0 })
-  })
-
-  it('tek makro dolu ise o makro %100 olur', () => {
-    const result = getMacroPercentage(10, 0, 0)
-    expect(result).toEqual({ p: 100, c: 0, f: 0 })
-  })
-})
 
 describe('formatTime', () => {
   it('0 saniye "0:00" olur', () => {
@@ -122,20 +82,6 @@ describe('getTodayName', () => {
   })
 })
 
-describe('formatDateTR', () => {
-  it('geçerli bir tarihte boş olmayan, gün/ay/yıl içeren bir metin döner', () => {
-    const result = formatDateTR(new Date(2026, 7, 16))
-    expect(result).not.toBe('')
-    expect(result).toContain('2026')
-    expect(result).toContain('16')
-    expect(result).toContain('08')
-  })
-
-  it('geçersiz tarihte "-" döner', () => {
-    expect(formatDateTR('not-a-date')).toBe('-')
-  })
-})
-
 describe('formatDateTimeTR', () => {
   it('geçerli bir tarih+saatte boş olmayan, tarih ve saat bileşenleri içeren bir metin döner', () => {
     const result = formatDateTimeTR(new Date(2026, 7, 16, 14, 30))
@@ -146,26 +92,6 @@ describe('formatDateTimeTR', () => {
 
   it('geçersiz tarihte "-" döner', () => {
     expect(formatDateTimeTR('not-a-date')).toBe('-')
-  })
-})
-
-describe('daysSince', () => {
-  // NOT: Görev tanımı "Math.ceil davranışına göre" test yazılmasını öngörüyordu,
-  // ancak kaynak kodda `Math.floor(diffMs / 86_400_000)` kullanılıyor. Testler
-  // gerçek (Math.floor) davranışına göre yazıldı.
-  it('aynı zaman damgasında 0 döner (Math.floor davranışı)', () => {
-    const now = new Date('2026-08-16T10:00:00')
-    expect(daysSince(new Date('2026-08-16T10:00:00'), now)).toBe(0)
-  })
-
-  it('7 gün önceki bir tarih için 7 döner', () => {
-    const now = new Date('2026-08-16T00:00:00')
-    const value = new Date('2026-08-09T00:00:00')
-    expect(daysSince(value, now)).toBe(7)
-  })
-
-  it('geçersiz tarihte 0 döner', () => {
-    expect(daysSince('not-a-date')).toBe(0)
   })
 })
 

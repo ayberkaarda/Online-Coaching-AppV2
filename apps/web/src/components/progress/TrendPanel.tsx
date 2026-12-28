@@ -26,7 +26,7 @@ import {
   type TrendRangeDays,
 } from '@repo/api-client'
 
-import { ChipFilter, QueryState, SkeletonChart, field } from '@/components/ui'
+import { ChipFilter, QueryState, Skeleton, field } from '@/components/ui'
 import { chartColors, chartTooltipStyle } from '@/design/chart'
 import { formatDayMonth, formatDelta, formatNumber } from '@/lib/format'
 
@@ -86,7 +86,7 @@ function ProgressTrendChart({ clientId, rangeDays, metric }: ProgressTrendChartP
       isError={isError}
       error={error}
       isEmpty={trend !== undefined && trend.measuredDays === 0}
-      skeleton={<SkeletonChart />}
+      skeleton={<Skeleton className="h-[21.5rem] w-full sm:h-[20.25rem]" />}
       emptyMessage="Seçili aralıkta kayıtlı ölçüm yok."
       onRetry={() => void refetch()}
     >
