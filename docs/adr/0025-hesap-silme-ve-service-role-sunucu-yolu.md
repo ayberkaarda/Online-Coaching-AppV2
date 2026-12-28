@@ -321,6 +321,11 @@ tanımının kendisi, `apps/web/src/env.server.ts` (toplam sekiz dosya). Faz 4.9
 | 5   | `apps/web/src/app/api/coach/reset-client-password/route.ts`                          | Faz 4.7 dilim 3                     | `record_coach_action`                                                                            | `coach_actions` sıfır politikalı (grant var, politika yok); denetim satırı yazılamazsa müdahale (şifre sıfırlama e-postası) **hiç tetiklenmez** — iz bırakmadan yapılan müdahale, hiç yapılamayan müdahaleden daha kötü kabul edildi                                                                                    |
 | 6   | `apps/web/src/app/api/coach/invite-client/route.ts`                                  | Faz 4.9 dilim 1                     | `record_coach_action`, `link_coach_action_target` + `admin.inviteUserByEmail` (GoTrue Admin API) | Davet edilen kullanıcı HENÜZ YOKTUR — `authenticated` hiçbir bağlamda `auth.users`'a satır ekleyemez; `coach_actions` sıfır politikalıdır; ayrıca hedef profil hiç okunmadığı için `mfa_aal2_gate`'in TESADÜFİ koruması (bkz. uç #5'in altındaki not) bu uçta YOKTUR — `aal2` route içinde AÇIKÇA doğrulanır (ADR-0027) |
 
+> **Güncelleme (2026-12-28):** `resetPasswordForEmail` artık **`service_role`** istemcisiyle
+> çağrılır. CAPTCHA açıldığında kimlik sunucusu bu isteği başka hiçbir istemciden kabul etmez
+> (`docs/ops/sign-in-captcha.md`). Yanıt yine bağlantı içermez. Aşağıdaki paragrafın beşinci
+> satırla ilgili cümlesi ilk kararı anlatır.
+
 Beşinci satırda dikkat: `resetPasswordForEmail` çağrısının kendisi **anon key** ile,
 kimliksiz bir istemciyle yapılır (dosya başı yorum, "KARAR" bloğu) — `service_role` bu route'ta
 yalnızca denetim satırını yazmak için kullanılır, e-posta tetikleme adımına hiç girmez. Aynı
