@@ -78,7 +78,7 @@ describe('NotificationForm', () => {
 
     render(<NotificationForm clients={clients} />)
 
-    await user.type(screen.getByLabelText('MESAJ DETAYI'), 'Sadece mesaj dolduruldu.')
+    await user.type(screen.getByLabelText('Mesaj'), 'Sadece mesaj dolduruldu.')
     await user.click(screen.getByRole('button', { name: 'Gönder' }))
 
     const alert = await screen.findByRole('alert')
@@ -93,8 +93,8 @@ describe('NotificationForm', () => {
 
     render(<NotificationForm clients={clients} />)
 
-    await user.type(screen.getByLabelText('BAŞLIK'), 'Yeni Duyuru')
-    await user.type(screen.getByLabelText('MESAJ DETAYI'), 'Herkese mesaj.')
+    await user.type(screen.getByLabelText('Başlık'), 'Yeni Duyuru')
+    await user.type(screen.getByLabelText('Mesaj'), 'Herkese mesaj.')
     await user.click(screen.getByRole('button', { name: 'Gönder' }))
 
     await waitFor(() => expect(mutation.mutateAsync).toHaveBeenCalledTimes(1))
@@ -112,9 +112,9 @@ describe('NotificationForm', () => {
 
     render(<NotificationForm clients={clients} />)
 
-    await user.selectOptions(screen.getByLabelText('KİME'), CLIENT_1_ID)
-    await user.type(screen.getByLabelText('BAŞLIK'), 'Özel Not')
-    await user.type(screen.getByLabelText('MESAJ DETAYI'), 'Sadece sana.')
+    await user.selectOptions(screen.getByLabelText('Kime'), CLIENT_1_ID)
+    await user.type(screen.getByLabelText('Başlık'), 'Özel Not')
+    await user.type(screen.getByLabelText('Mesaj'), 'Sadece sana.')
     await user.click(screen.getByRole('button', { name: 'Gönder' }))
 
     await waitFor(() => expect(mutation.mutateAsync).toHaveBeenCalledTimes(1))
@@ -141,8 +141,8 @@ describe('NotificationForm', () => {
 
     render(<NotificationForm clients={clients} />)
 
-    expect(screen.getByLabelText('KİME')).toBeInTheDocument()
-    expect(screen.getByLabelText('BAŞLIK')).toBeInTheDocument()
-    expect(screen.getByLabelText('MESAJ DETAYI')).toBeInTheDocument()
+    expect(screen.getByLabelText('Kime')).toBeInTheDocument()
+    expect(screen.getByLabelText('Başlık')).toBeInTheDocument()
+    expect(screen.getByLabelText('Mesaj')).toBeInTheDocument()
   })
 })
