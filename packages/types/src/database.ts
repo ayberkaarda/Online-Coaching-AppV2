@@ -832,6 +832,7 @@ export type Database = {
           exercise_name: string
           from_weight_kg: number
           id: string
+          plan_exercise_ids: string[]
           to_weight_kg: number
         }
         Insert: {
@@ -843,6 +844,7 @@ export type Database = {
           exercise_name: string
           from_weight_kg: number
           id?: string
+          plan_exercise_ids: string[]
           to_weight_kg: number
         }
         Update: {
@@ -854,6 +856,7 @@ export type Database = {
           exercise_name?: string
           from_weight_kg?: number
           id?: string
+          plan_exercise_ids?: string[]
           to_weight_kg?: number
         }
         Relationships: [
