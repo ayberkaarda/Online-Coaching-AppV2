@@ -196,6 +196,11 @@ jobs:
         # workspace TS paketlerini (@repo/types, @repo/logger) symlink ardından çözüp
         # transpile edebildiğini gösterir. AC-4.5.3'ü KAPATMAZ — çalışma zamanı (boot,
         # çift-React, native modül) hâlâ kullanıcının Expo Go smoke'unu bekliyor.
+        # The web target renders every route at build time, so the client has to be created.
+        # Placeholders only: nothing is contacted.
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
         run: pnpm run mobile:export
 
   backend:
