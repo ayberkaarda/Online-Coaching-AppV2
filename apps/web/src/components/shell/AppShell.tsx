@@ -16,6 +16,10 @@ export interface ShellItem {
   /** Used in the phone bar when the full label is too long for one line. */
   shortLabel?: string
   icon: LucideIcon
+  /** Things waiting in the section; nothing is shown for 0. */
+  badge?: { count: number; label: string }
+  /** Left out of the phone bar; the caller offers another way in. */
+  railOnly?: boolean
 }
 
 export interface ShellNavProps {
@@ -25,13 +29,21 @@ export interface ShellNavProps {
   activeHref: string
   /** Theme and sign-out; only the rail has room for them. */
   footer?: ReactNode
+  /** Lets the caller switch a section inside the page, or ask before typed work is lost. */
+  onNavigate?: (href: string, event: { preventDefault: () => void }) => void
 }
 
 /** Shared by links and buttons, so everything in the rail has the same shape. */
 export const railControl =
   'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-control px-1 py-2 text-center text-[13px] leading-tight font-bold focus-visible:outline-brand-fg'
 
-export function ShellNav({ label, items, activeHref, footer }: ShellNavProps): JSX.Element {
+export function ShellNav({
+  label,
+  items,
+  activeHref,
+  footer,
+  onNavigate,
+}: ShellNavProps): JSX.Element {
   return (
     <nav
       aria-label={label}
@@ -42,9 +54,13 @@ export function ShellNav({ label, items, activeHref, footer }: ShellNavProps): J
         {items.map((item) => {
           const isActive = item.href === activeHref
           return (
-            <li key={item.href} className="min-w-0 flex-1 md:flex-none">
+            <li
+              key={item.href}
+              className={cn('min-w-0 flex-1 md:flex-none', item.railOnly && 'max-md:hidden')}
+            >
               <Link
                 href={item.href}
+                onNavigate={onNavigate ? (event) => onNavigate(item.href, event) : undefined}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   railControl,
@@ -55,7 +71,22 @@ export function ShellNav({ label, items, activeHref, footer }: ShellNavProps): J
                     : 'hover:bg-brand-fg/15 active:bg-brand-fg/15'
                 )}
               >
-                <item.icon aria-hidden="true" className="h-6 w-6 shrink-0" />
+                <span className="relative">
+                  <item.icon aria-hidden="true" className="h-6 w-6 shrink-0" />
+                  {item.badge && item.badge.count > 0 ? (
+                    <span
+                      className={cn(
+                        'absolute -top-2 left-3.5 min-w-5 rounded-pill px-1 text-center font-mono text-xs leading-5',
+                        isActive ? 'bg-brand text-brand-fg' : 'bg-brand-fg text-brand'
+                      )}
+                    >
+                      <span aria-hidden="true">
+                        {item.badge.count > 99 ? '99+' : item.badge.count}
+                      </span>
+                      <span className="sr-only">{`${item.badge.count} ${item.badge.label}, `}</span>
+                    </span>
+                  ) : null}
+                </span>
                 <span className="hidden md:inline">{item.label}</span>
                 <span className="max-w-full truncate md:hidden">
                   {item.shortLabel ?? item.label}

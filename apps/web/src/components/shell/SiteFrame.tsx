@@ -1,18 +1,21 @@
 'use client'
 
-// Puts the coach sections around the pages. It sits in the root layout, so the rail stays
-// where it is while the page beside it changes. Client pages pass through untouched.
+// Puts the sections around the pages, the coach's or the client's. It sits in the root layout,
+// so the rail stays where it is while the page beside it changes. Signed-out pages and passive
+// accounts pass through untouched.
 
-import { Inbox, LogOut, Megaphone, Moon, Sun, User, UserCog, Users } from 'lucide-react'
-import { usePathname, useRouter } from 'next/navigation'
+import { Inbox, Megaphone, User, UserCog, Users } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 import type { JSX, ReactNode } from 'react'
 import { useEffect, useRef } from 'react'
 
-import { useSession, useSignOut } from '@repo/api-client'
+import { useSession } from '@repo/api-client'
 
 import { AppShell, ShellNav, railControl, type ShellItem } from '@/components/shell/AppShell'
-import { useThemeSwitch } from '@/components/ThemeToggle'
+import { ClientNav } from '@/components/shell/ClientNav'
+import { ShellControls } from '@/components/shell/ShellControls'
 import { buttonOutline } from '@/components/ui/controls'
+import { useClientAccount } from '@/lib/client/access'
 import { useCoachAccess } from '@/lib/coach/access'
 import { flushAnswers, hasWaitingAnswers, resetQueueSession } from '@/lib/coach/queue-session'
 import { cn } from '@/lib/utils'
@@ -25,48 +28,12 @@ const COACH_ITEMS: readonly ShellItem[] = [
   { href: '/profile', label: 'Hesap', icon: User },
 ]
 
-function ShellControls({ className }: { className: string }): JSX.Element {
-  const router = useRouter()
-  const signOut = useSignOut()
-  const theme = useThemeSwitch()
+const CLIENT_PATHS: readonly string[] = ['/', '/profile', '/verilerim']
 
-  async function handleSignOut(): Promise<void> {
-    // Answers in their undo window still need the session.
-    await flushAnswers()
-    signOut.mutate(undefined, { onSuccess: () => router.push('/login') })
-  }
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={theme.toggle}
-        aria-label={theme.mounted && theme.isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
-        className={className}
-      >
-        {theme.mounted && theme.isDark ? (
-          <Sun aria-hidden="true" className="h-6 w-6 shrink-0" />
-        ) : (
-          <Moon aria-hidden="true" className="h-6 w-6 shrink-0" />
-        )}
-        {theme.mounted && theme.isDark ? 'Açık tema' : 'Koyu tema'}
-      </button>
-      <button
-        type="button"
-        onClick={() => void handleSignOut()}
-        disabled={signOut.isPending}
-        className={className}
-      >
-        <LogOut aria-hidden="true" className="h-6 w-6 shrink-0" />
-        Çıkış yap
-      </button>
-    </>
-  )
-}
-
-export function CoachFrame({ children }: { children: ReactNode }): JSX.Element {
+export function SiteFrame({ children }: { children: ReactNode }): JSX.Element {
   const pathname = usePathname()
   const access = useCoachAccess()
+  const account = useClientAccount()
   const { data: session } = useSession()
   const userId = session?.user.id
   const lastUserId = useRef(userId)
@@ -89,14 +56,12 @@ export function CoachFrame({ children }: { children: ReactNode }): JSX.Element {
 
   const isCoach = access === 'coach' || access === 'locked'
   const active = COACH_ITEMS.find((item) => item.href === pathname)
+  const footer = <ShellControls className={cn(railControl, 'hover:bg-brand-fg/15')} />
   const nav =
     isCoach && active ? (
-      <ShellNav
-        label="Koç paneli"
-        items={COACH_ITEMS}
-        activeHref={active.href}
-        footer={<ShellControls className={cn(railControl, 'hover:bg-brand-fg/15')} />}
-      />
+      <ShellNav label="Koç paneli" items={COACH_ITEMS} activeHref={active.href} footer={footer} />
+    ) : access === 'client' && account === 'active' && CLIENT_PATHS.includes(pathname) ? (
+      <ClientNav footer={footer} />
     ) : null
 
   return (

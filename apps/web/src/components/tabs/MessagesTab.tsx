@@ -31,7 +31,6 @@ export interface MessagesTabProps {
   targetId: string | undefined
   currentUserId: string | undefined
   userRole: UserRole | null | undefined
-  selectedClientIds: string[]
   /** `fill` takes the height of its container instead of drawing its own box. */
   layout?: 'card' | 'fill'
 }
@@ -40,7 +39,6 @@ export default function MessagesTab({
   targetId,
   currentUserId,
   userRole,
-  selectedClientIds,
   layout = 'card',
 }: MessagesTabProps): JSX.Element {
   const [newMessage, setNewMessage] = useState('')
@@ -214,14 +212,8 @@ export default function MessagesTab({
     )
   }
 
-  if (userRole === 'coach' && selectedClientIds.length !== 1) {
-    return (
-      <p className="py-10 text-center text-sm font-bold text-accent">
-        Sohbet etmek için sadece 1 danışan seçili bırakın.
-      </p>
-    )
-  }
-
+  // The client's chat is a page of its own; the coach's sits inside the client page.
+  const Title = userRole === 'coach' ? 'h2' : 'h1'
   const presence = (
     <div className="flex items-center gap-1.5" role="status" aria-live="polite">
       <span
@@ -250,13 +242,13 @@ export default function MessagesTab({
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-2">
         <div>
           <div className="flex items-center gap-2">
-            <h4 className="text-base font-bold text-fg">
-              {layout === 'fill'
-                ? 'Sohbet'
-                : userRole === 'coach'
-                  ? 'Danışan ile Sohbet'
-                  : 'Koç ile Sohbet'}
-            </h4>
+            <Title className={userRole === 'coach' ? 'text-base font-bold' : 'text-20 font-bold'}>
+              {userRole === 'coach'
+                ? layout === 'fill'
+                  ? 'Sohbet'
+                  : 'Danışan ile sohbet'
+                : 'Koçunla sohbet'}
+            </Title>
             {unreadCount > 0 && (
               <span
                 className="rounded-control bg-brand px-2 py-0.5 font-mono text-xs font-bold text-brand-fg"
