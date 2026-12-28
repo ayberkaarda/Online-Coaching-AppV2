@@ -29,8 +29,8 @@
 // KOÇ SALT OKUR (§6, migration KARAR 3). RLS: SELECT `client_id = auth.uid()
 // or is_coach()`, INSERT/UPDATE/DELETE yalnızca `client_id = auth.uid()`.
 // Bu dosyadaki mutasyon İSTEMCİ TARAFINDA rol kontrolü YAPMAZ — tek doğruluk
-// kaynağı RLS'tir (42501). Arayüzün koça yazma eylemini hiç SUNMAMASI
-// `StatsTab.tsx`'in görevidir (`NutritionTab` ile aynı desen).
+// kaynağı RLS'tir (42501). Koçun ilerleme ekranı yazma eylemini hiç
+// SUNMAZ (beslenme ile aynı desen).
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -165,7 +165,7 @@ export interface BuildTrendSeriesOptions {
  * #     etmemiş" olsa bile kullanıcı 10 gün boyunca düz bir çizgi      #
  * #     görür, yani SESSİZ interpolasyon.                              #
  * #  2) Grafik `connectNulls` DAVRANIŞINI KAPALI tutmalıdır            #
- * #     (`StatsTab.tsx`; recharts varsayılanı zaten `false`, ama       #
+ * #     (recharts varsayılanı zaten `false`, ama                       #
  * #     AÇIKÇA yazılır ki bir yükseltmede sessizce dönmesin).          #
  * #                                                                    #
  * # `apps/web/tests/unit/progress-trend.test.tsx` ikisini de kilitler.          #
@@ -371,7 +371,7 @@ export interface UpsertProgressEntryInput extends ProgressEntryValues {
   /**
    * `YYYY-MM-DD` — ölçümün ait olduğu YEREL gün. Arayüz varsayılanı
    * `todayIsoDate()`tir (`@repo/api-client/date`), ama kullanıcı geçmiş bir gün de
-   * seçebilir (StatsTab tarih kutusu).
+   * seçebilir (ölçüm tarihi kutusu).
    *
    * ZORUNLU (opsiyonel DEĞİL): opsiyonelken çağıran boş bırakırsa satır
    * veritabanının `default current_date` (UTC) değerini alırdı; okuma tarafı

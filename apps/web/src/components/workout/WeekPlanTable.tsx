@@ -15,8 +15,6 @@ export interface WeekPlanTableProps {
   onDropExercise?: (day: DayName, exerciseName: string) => void
   disabled?: boolean
   placeholder?: string
-  /** Rows as tall as their text instead of a fixed large box. */
-  compact?: boolean
   query: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }
 }
 
@@ -27,7 +25,6 @@ export function WeekPlanTable({
   onDropExercise,
   disabled = false,
   placeholder = '',
-  compact = false,
   query,
 }: WeekPlanTableProps): JSX.Element {
   const [dragOverDay, setDragOverDay] = useState<DayName | null>(null)
@@ -52,9 +49,9 @@ export function WeekPlanTable({
         <caption className="sr-only">
           Haftalık antrenman planı: gün ve o güne ait hareketler.
         </caption>
-        <thead className={cn('border-b border-border', !compact && 'bg-surface')}>
+        <thead className="border-b border-border">
           <tr>
-            <th scope="col" className={compact ? 'w-28 py-2 pr-3' : 'p-3'}>
+            <th scope="col" className="w-28 py-2 pr-3">
               Gün
             </th>
             <th scope="col" className="p-3">
@@ -67,10 +64,7 @@ export function WeekPlanTable({
             <tr key={day} className="border-b border-border">
               <th
                 scope="row"
-                className={cn(
-                  'text-left font-semibold text-fg',
-                  compact ? 'py-4 pr-3 align-top text-base' : 'p-3'
-                )}
+                className="py-4 pr-3 text-left align-top text-base font-semibold text-fg"
               >
                 {day}
               </th>
@@ -92,10 +86,7 @@ export function WeekPlanTable({
                   onDrop={(e) => handleDrop(e, day)}
                   placeholder={placeholder}
                   className={cn(
-                    'w-full rounded-control border bg-transparent p-2 text-fg',
-                    compact
-                      ? 'field-sizing-content min-h-11 resize-none text-base'
-                      : 'min-h-[120px]',
+                    'field-sizing-content min-h-11 w-full resize-none rounded-control border bg-transparent p-2 text-base text-fg',
                     dragOverDay === day
                       ? 'border-accent bg-accent/5 ring-2 ring-accent/50'
                       : 'border-transparent hover:border-border focus:border-accent'

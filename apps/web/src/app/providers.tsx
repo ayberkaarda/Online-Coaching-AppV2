@@ -10,10 +10,10 @@ import { ThemeProvider } from 'next-themes'
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 import type { JSX, ReactNode } from 'react'
-import { Toaster } from 'sonner'
 
 import { getQueryClient } from '@repo/api-client/query/queryClient'
 
+import { AppToaster } from '@/components/ui/AppToaster'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { ActivityTracker } from '@/lib/activity/tracker'
 import { clearLegacySupabaseAuthStorage } from '@/lib/legacy-auth-cleanup'
@@ -85,7 +85,7 @@ export function Providers({
             >
               <ErrorBoundary>{children}</ErrorBoundary>
             </SerwistProvider>
-            <Toaster richColors closeButton position="top-right" />
+            <AppToaster />
             {/* Faz 4.8 §7c dilim 2 — etkinlik heartbeat'i. `null` render eder: DOM'a,
                 layout'a veya CSS'e etkisi yok, sağlayıcı SIRASI değişmedi (mevcut
                 sağlayıcıların arasına girmez, en içteki ağaca kardeş olarak eklenir).

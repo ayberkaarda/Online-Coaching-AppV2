@@ -118,7 +118,6 @@ export function CoachTrainingTab({
                 onChangeDay={draft.setDay}
                 onDropExercise={draft.addExercise}
                 placeholder="Her satıra bir hareket: Squat - 4x8"
-                compact
                 query={draft.query}
               />
               <AlsoApplyTo

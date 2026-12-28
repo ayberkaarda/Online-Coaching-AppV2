@@ -29,9 +29,8 @@ export function ProgramGeneratorForm({
   const generateWorkout = useGenerateWorkout()
 
   // --- Otomatik program üretici (kural tabanlı backend) ------------------------
-  // B-056: yaş/hedef/kilo ARTIK SABİT DEĞİL — beslenme sekmesindeki
-  // (`NutritionTab.tsx` "AI diyetisyen" bölümü) `useForm` + `zodResolver` +
-  // `@repo/types/schemas` deseni birebir kopyalanır.
+  // B-056: yaş/hedef/kilo ARTIK SABİT DEĞİL — alanlar `useForm` + `zodResolver` +
+  // `@repo/types/schemas` ile doğrulanır.
   //
   // #########################################################################
   // # HANGİ ALAN ÖN DOLDURULUR, HANGİSİ HER SEFERİNDE SORULUR                #

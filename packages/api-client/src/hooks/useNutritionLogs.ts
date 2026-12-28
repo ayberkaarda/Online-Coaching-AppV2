@@ -173,7 +173,7 @@ export function useSetNutritionTargets() {
 // mutasyonları (`useCreateNutritionLog`, `useDeleteNutritionLog`) bu yüzden
 // `clientId` parametresi almasına rağmen İSTEMCİ TARAFINDA rol kontrolü
 // YAPMAZ — tek doğruluk kaynağı veritabanı RLS'idir (42501 ile reddeder).
-// Arayüzün koça yazma eylemini hiç SUNMAMASI `NutritionTab.tsx`'in görevidir.
+// Koçun beslenme ekranı yazma eylemini hiç SUNMAZ.
 
 /**
  * Danışanın TÜM öğün kayıtları, en yeni gün/en yeni kayıt önce.

@@ -17,10 +17,6 @@
 //   Yazma: `save_nutrition_plan(uuid[], jsonb)` RPC'si — TEK yazıcı SQL'dedir
 //          (`explode_nutrition_day`), istemcide ikinci bir yazıcı YOKTUR.
 //   `profiles.nutrition_plan` kolonu DEPRECATED'tır; buradan ne okunur ne yazılır.
-//
-// SÖZLEŞME: `src/components/tabs/**` bu cutover'da DEĞİŞMEDİ. `useNutritionPlan`
-//   eskisiyle birebir aynı şekli döndürür, `useSaveNutritionPlan` eskisiyle
-//   birebir aynı girdiyi alır ve aynı toast metinlerini üretir.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 

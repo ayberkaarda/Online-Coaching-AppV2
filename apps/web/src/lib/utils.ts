@@ -19,14 +19,6 @@ const WEEKDAY_BY_INDEX: readonly DayName[] = [
   'Cumartesi',
 ]
 
-/** Up to two initials, upper-cased with Turkish rules (`i` -> `İ`). Rendered locally: names never leave the app. */
-export function getInitials(fullName: string | null | undefined): string {
-  const words = (fullName ?? '').trim().split(/\s+/).filter(Boolean)
-  const picked = words.length > 1 ? [words[0], words[words.length - 1]] : words
-  const initials = picked.map((word) => Array.from(word ?? '')[0] ?? '').join('')
-  return initials.toLocaleUpperCase('tr-TR') || '?'
-}
-
 /** Hücre değerini CSV için metne çevirir; iç içe nesne/dizi değerler JSON olarak serileştirilir. */
 function toCsvCell(value: unknown): string {
   if (value === null || value === undefined) return ''
@@ -87,31 +79,6 @@ export function downloadCSV(
   URL.revokeObjectURL(url)
 }
 
-function toNumberOrZero(value: unknown): number {
-  const parsed = typeof value === 'number' ? value : Number.parseFloat(String(value))
-  return Number.isFinite(parsed) ? parsed || 0 : 0
-}
-
-/** Protein/karbonhidrat/yağ değerlerinin yüzdesel dağılımı (toplam 0 ise hepsi 0). */
-export function getMacroPercentage(
-  p: unknown,
-  c: unknown,
-  f: unknown
-): { p: number; c: number; f: number } {
-  const pro = toNumberOrZero(p)
-  const car = toNumberOrZero(c)
-  const fat = toNumberOrZero(f)
-  const total = pro + car + fat
-
-  if (total === 0) return { p: 0, c: 0, f: 0 }
-
-  return {
-    p: (pro / total) * 100,
-    c: (car / total) * 100,
-    f: (fat / total) * 100,
-  }
-}
-
 /** Bugünün Türkçe gün adı. `date` parametresi test edilebilirlik içindir. */
 export function getTodayName(date: Date = new Date()): DayName {
   return WEEKDAY_BY_INDEX[date.getDay()] ?? 'Pazartesi'
@@ -133,13 +100,6 @@ function toDate(value: string | Date): Date {
   return value instanceof Date ? value : new Date(value)
 }
 
-/** 16.08.2026 biçiminde tarih. */
-export function formatDateTR(value: string | Date): string {
-  const date = toDate(value)
-  if (Number.isNaN(date.getTime())) return '-'
-  return date.toLocaleDateString('tr-TR')
-}
-
 /** 16.08.2026 14:30 biçiminde tarih + saat. */
 export function formatDateTimeTR(value: string | Date): string {
   const date = toDate(value)
@@ -148,12 +108,4 @@ export function formatDateTimeTR(value: string | Date): string {
     hour: '2-digit',
     minute: '2-digit',
   })}`
-}
-
-/** Verilen tarihin üzerinden geçen tam gün sayısı. */
-export function daysSince(value: string | Date, now: Date = new Date()): number {
-  const date = toDate(value)
-  if (Number.isNaN(date.getTime())) return 0
-  const diffMs = now.getTime() - date.getTime()
-  return Math.floor(diffMs / 86_400_000)
 }

@@ -114,7 +114,6 @@ function DraftEditor({ clientId, now, onStartWorkout }: DraftSectionProps): JSX.
         plan={draft.plan}
         onChangeDay={draft.setDay}
         placeholder="Her satıra bir hareket: Squat - 4x8"
-        compact
         query={draft.query}
       />
       {canStart ? (
