@@ -154,7 +154,9 @@ describe("useReviewFormCheck — koç geri bildirimi reviewed'a çevirir", () =>
   // dönmelidir — aksi hâlde `{ error }` destructure edilirken `undefined` patlar.
   function wireReviewChain(
     returnedRow: Record<string, unknown> | null,
-    storedRow: Record<string, unknown> | null = null
+    storedRow: Record<string, unknown> | null = null,
+    /** Texts the client already got since the review. */
+    sent: { messages: string[]; notifications: string[] } = { messages: [], notifications: [] }
   ) {
     const updated = {
       eq: vi.fn(),
@@ -171,7 +173,13 @@ describe("useReviewFormCheck — koç geri bildirimi reviewed'a çevirir", () =>
 
     fromMock.mockImplementation((table: string) => {
       if (table === 'form_checks') return { update: updateMock, select: () => stored }
-      if (table === 'notifications') return { insert: notificationsInsertMock }
+      if (table === 'messages' || table === 'notifications') {
+        const rows = {
+          eq: () => rows,
+          gte: async () => ({ data: sent[table].map((message) => ({ message })), error: null }),
+        }
+        return { insert: notificationsInsertMock, select: () => rows }
+      }
       throw new Error(`beklenmeyen tablo: ${table}`)
     })
 
@@ -246,22 +254,44 @@ describe("useReviewFormCheck — koç geri bildirimi reviewed'a çevirir", () =>
     expect(logger.error).toHaveBeenCalled()
   })
 
-  const review = (storedRow: Record<string, unknown> | null) => {
-    const wired = wireReviewChain(null, storedRow)
+  const review = (
+    storedRow: Record<string, unknown> | null,
+    sent?: { messages: string[]; notifications: string[] }
+  ) => {
+    const wired = wireReviewChain(null, storedRow, sent)
+    rpcMock.mockResolvedValue({ error: null })
     const { result } = renderHook(() => useReviewFormCheck(), { wrapper: createWrapper() })
     result.current.mutate({ formCheckId: 'fc-1', clientId: CLIENT_ID, coachFeedback: 'Harika.' })
     return { ...wired, result }
   }
+  const OWN_REVIEW = {
+    id: 'fc-1',
+    client_id: CLIENT_ID,
+    status: 'reviewed',
+    coach_feedback: 'Harika.',
+    reviewed_at: '2026-08-17T12:00:00.000Z',
+  }
+  const NOTICE = 'Koçunuz form check\'inize geri bildirim yazdı: "Harika."'
 
   it('a repeated send finds its own answer and tells the client nothing twice', async () => {
-    const { result, notificationsInsertMock } = review({
-      id: 'fc-1',
-      status: 'reviewed',
-      coach_feedback: 'Harika.',
+    const { result, notificationsInsertMock } = review(OWN_REVIEW, {
+      messages: [NOTICE],
+      notifications: [NOTICE],
     })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(rpcMock).not.toHaveBeenCalled()
     expect(notificationsInsertMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['nothing went out', { messages: [], notifications: [] }, 1, 1],
+    ['only the message went out', { messages: [NOTICE], notifications: [] }, 0, 1],
+    ['the notices belong to other forms', { messages: ['"Eh."'], notifications: ['"Eh."'] }, 1, 1],
+  ])('a repeated send makes up for the notices when %s', async (_case, sent, messages, pushes) => {
+    const { result, notificationsInsertMock } = review(OWN_REVIEW, sent)
+    await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 4_000 })
+    expect(rpcMock).toHaveBeenCalledTimes(messages)
+    expect(notificationsInsertMock).toHaveBeenCalledTimes(pushes)
   })
 
   it('does not replace an answer that was given elsewhere', async () => {
