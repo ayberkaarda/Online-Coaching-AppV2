@@ -20,6 +20,7 @@ from __future__ import annotations
 import random
 from typing import Protocol, TypeVar
 
+from app.core.errors import AppError
 from app.data.constants import (
     BREAKFAST_PROTEINS,
     COTTAGE_CHEESE_GRAM_CAP_SINGLE,
@@ -43,6 +44,7 @@ from app.data.constants import (
 )
 from app.data.food_db import FOOD_DB
 from app.schemas.nutrition import MacroTargets, NutritionAnalyzeRequest
+from app.services.food_preferences import parse_food_preferences
 
 _T = TypeVar("_T")
 
@@ -56,10 +58,16 @@ class RandomLike(Protocol):
 _EGG = "Yumurta"
 _COTTAGE_CHEESE = "Lor Peyniri"
 _OLIVE_OIL = "Zeytinyağı"
-_OATS = "Yulaf"
-_CHICKEN_BREAST = "Tavuk Göğsü"
 
 _EGG_GRAMS_PER_UNIT = 50
+
+
+class NoFoodLeftError(AppError):
+    """The user excluded every food of a group, so there is no plan that respects the request."""
+
+    code = "no_food_left"
+    status_code = 422
+
 
 #: Bir öğünün içeriği: ``(besin adı, gram)`` çiftleri.
 MealItems = list[tuple[str, int]]
@@ -72,27 +80,8 @@ def apply_food_preferences(user_prompt: str) -> tuple[list[str], list[str], list
 
     Döner: ``(pref_proteins, pref_carbs, pref_fats, split_proteins)``.
     """
-    prompt = user_prompt.lower()
-
-    pref_fats = list(FOOD_DB["fats"].keys())
-    pref_carbs = list(FOOD_DB["carbs"].keys())
-    pref_proteins = list(FOOD_DB["proteins"].keys())
-
-    if "sadece zeytinyağı" in prompt or "hepsini zeytinyağı" in prompt:
-        pref_fats = [_OLIVE_OIL]
-    elif "kuruyemiş" in prompt:
-        pref_fats = ["Ceviz", "Çiğ Badem", "Fıstık Ezmesi"]
-
-    if any(word in prompt for word in ["yulaf yemem", "yulaf yok"]):
-        pref_carbs = [c for c in pref_carbs if c != _OATS]
-    if any(word in prompt for word in ["tavuk yemem", "tavuk yok"]):
-        pref_proteins = [p for p in pref_proteins if p != _CHICKEN_BREAST]
-
-    split_proteins = True
-    if any(word in prompt for word in ["bölme", "tek çeşit", "günde tek", "tek protein", "aynı protein"]):
-        split_proteins = False
-
-    return pref_proteins, pref_carbs, pref_fats, split_proteins
+    prefs = parse_food_preferences(user_prompt)
+    return prefs.proteins, prefs.carbs, prefs.fats, prefs.split_proteins
 
 
 def _pick_distinct(
@@ -419,6 +408,7 @@ def _build_daily_meals(
     split_proteins: bool,
     macro_targets: MacroTargets,
     chooser: random.Random | RandomLike,
+    oil_allowed: bool = True,
 ) -> DailyMeals:
     """Bir günün adlandırılmış öğünlerini (besin + gramaj) üretir."""
     proteins, carbs, fats = _select_foods(
@@ -458,7 +448,7 @@ def _build_daily_meals(
         fat_grams=fat_grams,
         target_fat_g=max(0.0, macro_targets.fat_g),
     )
-    if extra_oil > 0:
+    if extra_oil > 0 and oil_allowed:
         meals[FAT_MEAL_INDEXES[-1]][1].append((_OLIVE_OIL, extra_oil))
 
     return [(name, _merge_items(items)) for name, items in meals]
@@ -531,19 +521,23 @@ def generate_diet_plan(
     """
     chooser: random.Random | RandomLike = rng if rng is not None else random
 
-    pref_proteins, pref_carbs, pref_fats, split_proteins = apply_food_preferences(req.user_prompt)
+    prefs = parse_food_preferences(req.user_prompt)
+    split_proteins = prefs.split_proteins
+    if not (prefs.proteins and prefs.carbs and prefs.fats):
+        raise NoFoodLeftError("Bu kısıtlarla listede plan kuracak besin kalmadı.")
 
     diet_plan: dict[str, str] = {}
     daily_kcal: list[int] = []
 
     for day in DAYS_CAPITALIZED:
         meals = _build_daily_meals(
-            pref_proteins=pref_proteins,
-            pref_carbs=pref_carbs,
-            pref_fats=pref_fats,
+            pref_proteins=prefs.proteins,
+            pref_carbs=prefs.carbs,
+            pref_fats=prefs.fats,
             split_proteins=split_proteins,
             macro_targets=macro_targets,
             chooser=chooser,
+            oil_allowed=_OLIVE_OIL not in prefs.excluded,
         )
         diet_plan[day] = _format_daily_meals(meals, macro_targets)
         daily_kcal.append(daily_macro_totals(meals)[0])

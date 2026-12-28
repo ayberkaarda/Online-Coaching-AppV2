@@ -50,6 +50,10 @@ class NutritionAnalyzeResponse(BaseModel):
     ai_analysis: str
     diet_plan: dict[str, str]
     macro_targets: MacroTargets
+    #: Foods that were left out because of the text of the user.
+    excluded_foods: list[str] = Field(default_factory=list)
+    #: What the user has to know about this plan: a raised target, a request that was not applied.
+    notices: list[str] = Field(default_factory=list)
 
 
 # Geriye dönük uyumluluk için eski isimler de dışa açılıyor.

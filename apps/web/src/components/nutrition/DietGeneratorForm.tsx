@@ -12,6 +12,7 @@ import { DAY_NAMES, type FoodItem, type NutritionPlan } from '@repo/types'
 import { aiDietSchema } from '@repo/types/schemas'
 
 import { buttonPrimary, field, fieldLabel } from '@/components/ui'
+import { Notice } from '@/components/ui/Notice'
 import { recordActivityEvent } from '@/lib/activity/emit'
 import { formatInteger } from '@/lib/format'
 import { emptyNutritionPlan, sumPlanCalories } from '@/lib/nutrition-plan'
@@ -25,6 +26,8 @@ export function DietGeneratorForm({ foods, onGenerated }: DietGeneratorFormProps
   const generateDiet = useGenerateDiet()
   const isGenerating = generateDiet.isPending
   const [targetCalories, setTargetCalories] = useState(0)
+  const [excludedFoods, setExcludedFoods] = useState<readonly string[]>([])
+  const [notices, setNotices] = useState<readonly string[]>([])
 
   const {
     register,
@@ -44,12 +47,19 @@ export function DietGeneratorForm({ foods, onGenerated }: DietGeneratorFormProps
   })
 
   const onGenerate = handleSubmit(async (values) => {
+    // A failed request must not leave the notes of the previous plan on the screen.
+    setTargetCalories(0)
+    setExcludedFoods([])
+    setNotices([])
+
     // İstek Next.js proxy route'una gider; hata mesajları hook/proxy tarafından verilir.
     const result = await generateDiet.mutateAsync(values)
     // Faz 4.8 §7c — AI üretimi yalnızca BAŞARIDA sayılır (mutateAsync hatada fırlatır).
     recordActivityEvent('ai_generated')
 
     setTargetCalories(result.target_calories)
+    setExcludedFoods(result.excluded_foods ?? [])
+    setNotices(result.notices ?? [])
 
     const next = emptyNutritionPlan()
     for (const day of DAY_NAMES) {
@@ -149,6 +159,11 @@ export function DietGeneratorForm({ foods, onGenerated }: DietGeneratorFormProps
               <option value="cut">Definasyon (-500 kcal)</option>
               <option value="bulk">Bulk (+500 kcal)</option>
             </select>
+            {errors.goal ? (
+              <p role="alert" className="mt-1 text-sm font-bold text-danger">
+                {errors.goal.message}
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -159,9 +174,13 @@ export function DietGeneratorForm({ foods, onGenerated }: DietGeneratorFormProps
           <textarea
             id="ai-diet-prompt"
             {...register('user_prompt')}
+            aria-describedby="ai-diet-prompt-hint"
             placeholder="Örn: Yulaf ve tavuk yemem alternatif öner. Yağı zeytinyağı + kuruyemiş olarak ayarla..."
             className={`${field} min-h-[90px]`}
           />
+          <p id="ai-diet-prompt-hint" className="text-sm text-fg-muted">
+            Besin alerjin varsa yaz, planı kullanmadan önce de kendin kontrol et.
+          </p>
           <div className="flex flex-row-reverse flex-wrap items-center justify-end gap-4">
             {targetCalories > 0 && (
               <p role="status" aria-live="polite" className="text-base text-fg">
@@ -180,6 +199,16 @@ export function DietGeneratorForm({ foods, onGenerated }: DietGeneratorFormProps
               {isGenerating ? 'Hesaplanıyor' : 'Oluştur'}
             </button>
           </div>
+          {notices.length > 0 ? (
+            <Notice tone="error">
+              {notices.map((notice) => (
+                <p key={notice}>{notice}</p>
+              ))}
+            </Notice>
+          ) : null}
+          {excludedFoods.length > 0 ? (
+            <Notice tone="success">Plana konmayan besinler: {excludedFoods.join(', ')}</Notice>
+          ) : null}
         </div>
       </div>
     </form>

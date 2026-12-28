@@ -14,7 +14,6 @@ edilmeden önce ilgili ortam değişkeni (``RATE_LIMIT``) ayarlanmalı ve
 
 from __future__ import annotations
 
-import secrets
 import uuid
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, cast
@@ -26,6 +25,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from app.core.config import get_settings
+from app.core.security import api_key_matches
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -53,7 +53,7 @@ def _rate_limit_key(request: Request) -> str:
     api_key = settings.api_key
     if api_key is not None:
         provided_key = request.headers.get("X-API-Key")
-        if provided_key is not None and secrets.compare_digest(provided_key, api_key):
+        if api_key_matches(provided_key, api_key):
             user_id = request.headers.get(X_USER_ID_HEADER)
             if user_id is not None:
                 try:

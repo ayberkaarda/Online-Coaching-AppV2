@@ -45,6 +45,8 @@ import { resetRateLimit } from '@/lib/rate-limit'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { aiWorkoutSchema } from '@repo/types/schemas'
 
+import { accountQuery } from './helpers/account-query'
+
 // ---------------------------------------------------------------------------
 // Yardımcılar
 // ---------------------------------------------------------------------------
@@ -56,10 +58,11 @@ interface AuthGetUserResult {
 
 interface MockSupabaseClient {
   auth: { getUser: ReturnType<typeof vi.fn> }
+  from: ReturnType<typeof vi.fn>
 }
 
 function makeSupabaseClient(result: AuthGetUserResult): MockSupabaseClient {
-  return { auth: { getUser: vi.fn().mockResolvedValue(result) } }
+  return { auth: { getUser: vi.fn().mockResolvedValue(result) }, from: accountQuery() }
 }
 
 function setSupabaseAuthResult(result: AuthGetUserResult): MockSupabaseClient {

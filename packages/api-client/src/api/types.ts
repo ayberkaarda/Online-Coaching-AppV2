@@ -55,6 +55,10 @@ export interface DietGenerateResult {
   /** Gün adı -> "Besin:Gramaj, Besin:Gramaj" biçiminde liste. */
   diet_plan: Record<string, string>
   macro_targets?: MacroTargets
+  /** Foods left out because of `user_prompt`. */
+  excluded_foods?: string[]
+  /** What the user has to know: a raised calorie target, a request that was not applied. */
+  notices?: string[]
 }
 
 // ---------------------------------------------------------------------------

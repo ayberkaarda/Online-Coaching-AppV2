@@ -35,9 +35,19 @@ const dayEnum = z.enum(DAY_NAMES, {
 })
 
 const macroSampleSchema = z.object({
-  protein: z.coerce.number().min(0, { message: 'Protein 0’dan küçük olamaz.' }),
-  carb: z.coerce.number().min(0, { message: 'Karbonhidrat 0’dan küçük olamaz.' }),
-  fat: z.coerce.number().min(0, { message: 'Yağ 0’dan küçük olamaz.' }),
+  // The upper limits match ai_backend/app/schemas/recommendations.py.
+  protein: z.coerce
+    .number()
+    .min(0, { message: 'Protein 0’dan küçük olamaz.' })
+    .max(5000, { message: 'Protein en fazla 5000 g olabilir.' }),
+  carb: z.coerce
+    .number()
+    .min(0, { message: 'Karbonhidrat 0’dan küçük olamaz.' })
+    .max(5000, { message: 'Karbonhidrat en fazla 5000 g olabilir.' }),
+  fat: z.coerce
+    .number()
+    .min(0, { message: 'Yağ 0’dan küçük olamaz.' })
+    .max(5000, { message: 'Yağ en fazla 5000 g olabilir.' }),
 })
 
 // ---------------------------------------------------------------------------
@@ -201,31 +211,37 @@ export const aiWorkoutSchema = z.object({
 })
 export type AiWorkoutInput = z.infer<typeof aiWorkoutSchema>
 
-export const aiDietSchema = z.object({
-  age: z.coerce
-    .number({ error: 'Yaş sayı olmalıdır.' })
-    .min(10, { message: 'Yaş en az 10 olmalıdır.' })
-    .max(100, { message: 'Yaş en fazla 100 olabilir.' }),
-  height_cm: z.coerce
-    .number({ error: 'Boy sayı olmalıdır.' })
-    .min(80, { message: 'Boy en az 80 cm olmalıdır.' })
-    .max(260, { message: 'Boy en fazla 260 cm olabilir.' }),
-  weight_kg: z.coerce
-    .number({ error: 'Kilo sayı olmalıdır.' })
-    .min(20, { message: 'Kilo en az 20 kg olmalıdır.' })
-    .max(400, { message: 'Kilo en fazla 400 kg olabilir.' }),
-  gender: genderEnum,
-  steps: z.coerce
-    .number({ error: 'Adım sayısı sayı olmalıdır.' })
-    .int({ message: 'Adım sayısı tam sayı olmalıdır.' })
-    .min(0, { message: 'Adım sayısı 0’dan küçük olamaz.' })
-    .max(100_000, { message: 'Adım sayısı en fazla 100000 olabilir.' }),
-  goal: goalEnum,
-  user_prompt: z
-    .string()
-    .max(2000, { message: 'Talimat en fazla 2000 karakter olabilir.' })
-    .default(''),
-})
+export const aiDietSchema = z
+  .object({
+    age: z.coerce
+      .number({ error: 'Yaş sayı olmalıdır.' })
+      .min(10, { message: 'Yaş en az 10 olmalıdır.' })
+      .max(100, { message: 'Yaş en fazla 100 olabilir.' }),
+    height_cm: z.coerce
+      .number({ error: 'Boy sayı olmalıdır.' })
+      .min(80, { message: 'Boy en az 80 cm olmalıdır.' })
+      .max(260, { message: 'Boy en fazla 260 cm olabilir.' }),
+    weight_kg: z.coerce
+      .number({ error: 'Kilo sayı olmalıdır.' })
+      .min(20, { message: 'Kilo en az 20 kg olmalıdır.' })
+      .max(400, { message: 'Kilo en fazla 400 kg olabilir.' }),
+    gender: genderEnum,
+    steps: z.coerce
+      .number({ error: 'Adım sayısı sayı olmalıdır.' })
+      .int({ message: 'Adım sayısı tam sayı olmalıdır.' })
+      .min(0, { message: 'Adım sayısı 0’dan küçük olamaz.' })
+      .max(100_000, { message: 'Adım sayısı en fazla 100000 olabilir.' }),
+    goal: goalEnum,
+    user_prompt: z
+      .string()
+      .max(2000, { message: 'Talimat en fazla 2000 karakter olabilir.' })
+      .default(''),
+  })
+  // The backend refuses this too (MIN_WEIGHT_LOSS_AGE).
+  .refine((input) => input.goal !== 'cut' || input.age >= 18, {
+    path: ['goal'],
+    message: '18 yaş altı için kilo verme planı oluşturulmaz.',
+  })
 export type AiDietInput = z.infer<typeof aiDietSchema>
 
 export const recommendationSchema = z.object({
@@ -233,7 +249,7 @@ export const recommendationSchema = z.object({
   client_id: uuidField.optional(),
   goal: goalEnum,
   recent_weights: z
-    .array(z.coerce.number())
+    .array(z.coerce.number().min(0).max(1000))
     .max(365, { message: 'En fazla 365 kilo kaydı gönderilebilir.' })
     .default([]),
   recent_macros: z
