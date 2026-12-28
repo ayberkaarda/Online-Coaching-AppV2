@@ -361,6 +361,8 @@ rollback;
 -- MUTLAK DEĞİL, FARK (delta) ÖLÇÜLÜR: veritabanında bu bildirimden önceden
 -- (E2E koşusu, gerçek kullanım, seed) satır olabilir; test veriden BAĞIMSIZ olmalı.
 begin;
+-- One program waits at a time, and the demo data has one already.
+delete from public.program_approvals where client_id = '22222222-2222-2222-2222-222222222222' and status = 'pending';
 
 create temp table zz_notify_base as
 select count(*) as n
@@ -3189,6 +3191,7 @@ rollback;
 -- =============================================================================
 -- Senaryo 12'deki gibi FARK (delta) ölçülür — test veriden bağımsızdır.
 begin;
+delete from public.program_approvals where client_id = '22222222-2222-2222-2222-222222222222' and status = 'pending';
 
 create temp table zz_notify_base_77 as
 select
