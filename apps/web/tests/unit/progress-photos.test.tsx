@@ -47,6 +47,10 @@ vi.mock('@repo/api-client/storage', () => ({
   removeStoredObject: (...args: unknown[]) => removeStoredObjectMock(...args),
 }))
 
+// The server check has its own tests (stored-image.test.ts).
+const verifyMock = vi.fn()
+vi.mock('@repo/api-client/stored-image', () => ({ useVerifyStoredImage: () => verifyMock }))
+
 // Yükleme doğrulaması ('@repo/api-client/upload-validation') KASITLI OLARAK mock'lanmaz — bu dosyanın
 // asıl testi budur: gerçek magic-byte kontrolü reddediyor mu?
 
@@ -123,6 +127,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   createSignedUrlsMock.mockResolvedValue(new Map())
   removeStoredObjectMock.mockResolvedValue(true)
+  verifyMock.mockResolvedValue(undefined)
 })
 
 // ---------------------------------------------------------------------------
@@ -243,6 +248,21 @@ describe('useUploadProgressPhoto — insert hatasında yetim nesne telafisi (B-0
     // hâlâ insert hatasıdır (wrapSupabaseError ile sarılmış), removeStoredObject'in
     // dönüşü değil.
     expect(result.current.error?.message).toContain('insert reddedildi')
+  })
+})
+
+describe('useUploadProgressPhoto — server check', () => {
+  it('writes no row when the server refuses the file', async () => {
+    uploadMock.mockResolvedValue({ error: null })
+    verifyMock.mockRejectedValue(new Error('refused'))
+
+    const { result } = renderHook(() => useUploadProgressPhoto(), { wrapper: createWrapper() })
+    const file = makeFile(PNG_BYTES, 'photo.png', 'image/png')
+    result.current.mutate({ clientId: CLIENT_ID, angle: 'front', file, takenOn: '2026-08-17' })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(verifyMock).toHaveBeenCalledWith('progress-photos', uploadMock.mock.calls[0]?.[0])
+    expect(fromMock).not.toHaveBeenCalled()
   })
 })
 

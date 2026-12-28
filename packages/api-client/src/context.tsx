@@ -23,12 +23,19 @@ import { createContext, createElement, useContext, type ReactNode } from 'react'
 import type { Database } from '@repo/types'
 
 const SupabaseClientContext = createContext<SupabaseClient<Database> | null>(null)
+const ApiBaseUrlContext = createContext<string | null>('')
 
 export function SupabaseClientProvider({
   client,
+  apiBaseUrl = '',
   children,
 }: {
   client: SupabaseClient<Database>
+  /**
+   * Origin of the web app, whose `/api` routes the hooks call. The web app leaves it out and
+   * uses its own origin; the mobile app passes its setting, or `null` when there is none.
+   */
+  apiBaseUrl?: string | null
   /**
    * OPSİYONEL yazıldı (ADR'deki taslakta zorunluydu): `React.createElement(Provider, props,
    * ...children)` aşırı yüklemesi, props tipinde `children` ZORUNLU olduğunda eşleşmiyor —
@@ -41,7 +48,16 @@ export function SupabaseClientProvider({
   // JSX yerine `createElement`: bu dosya ham TS olarak yayınlanıyor ve JSX derlemesi tüketen
   // tarafın (Next `transpilePackages`, Metro) sorumluluğunda. `createElement` her iki tarafta
   // da ek yapılandırma gerektirmez.
-  return createElement(SupabaseClientContext.Provider, { value: client }, children)
+  return createElement(
+    SupabaseClientContext.Provider,
+    { value: client },
+    createElement(ApiBaseUrlContext.Provider, { value: apiBaseUrl }, children)
+  )
+}
+
+/** Prefix for `/api/...` paths; `null` when the app does not know the address of the web app. */
+export function useApiBaseUrl(): string | null {
+  return useContext(ApiBaseUrlContext)
 }
 
 /** Her hook'un kullandığı tek giriş noktası. Provider dışında çağrılırsa fırlatır. */

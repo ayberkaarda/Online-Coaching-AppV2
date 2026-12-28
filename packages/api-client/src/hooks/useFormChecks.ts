@@ -16,6 +16,7 @@ import { reportFailure } from '../error-text'
 import { queryKeyRoots, queryKeys } from '../query/keys'
 import { AlreadyHandledError, wrapSupabaseError } from '../query/supabase-error'
 import { FORM_CHECK_BUCKET, SIGNED_URL_STALE_TIME_MS, createSignedUrls } from '../storage'
+import { useVerifyStoredImage, type VerifyStoredImage } from '../stored-image'
 import { useSupabaseClient } from '../context'
 import { useNotifier, type Notifier } from '../notify'
 import { prepareImageUpload, type ImageBytes } from '../upload-validation'
@@ -85,12 +86,12 @@ export function useFormChecks(clientId?: string) {
 }
 
 /**
- * One form the client is sending. Kept by the caller across retries: the ids are made once, so
- * a retry writes the same row and the same photos instead of a second copy of both.
+ * One form the client is sending. Kept by the caller across retries: the id is made once, so a
+ * retry writes the same row. Photos get a new name every time, because a checked file is never
+ * replaced; the ones the row does not use are removed.
  */
 export interface FormSubmission {
   readonly id: string
-  readonly photoIds: { readonly front: string; readonly back: string }
   /** Paths that may exist in storage. Bookkeeping of this module. */
   readonly uploaded: Set<string>
   state: 'open' | 'sending' | 'sent'
@@ -100,7 +101,6 @@ export interface FormSubmission {
 export function createFormSubmission(): FormSubmission {
   return {
     id: crypto.randomUUID(),
-    photoIds: { front: crypto.randomUUID(), back: crypto.randomUUID() },
     uploaded: new Set(),
     state: 'open',
     abandoned: false,
@@ -125,22 +125,22 @@ export interface SubmitFormCheckInput {
  */
 async function uploadPose(
   client: SupabaseClient<Database>,
+  verifyStoredImage: VerifyStoredImage,
   clientId: string,
   submission: FormSubmission,
-  pose: 'front' | 'back',
   file: File | ImageBytes
 ): Promise<string> {
   // Uzantı dosya adından DEĞİL, magic-byte ile tespit edilen gerçek içerikten türetilir (A-21).
   const { body, mime, extension } = await prepareImageUpload(file)
-  const path = `poses/${clientId}-${submission.photoIds[pose]}.${extension}`
+  const path = `poses/${clientId}-${crypto.randomUUID()}.${extension}`
   // Before the request: when its answer is lost, the file may be there all the same.
   submission.uploaded.add(path)
 
   const { error } = await client.storage
     .from(FORM_CHECK_BUCKET)
-    // `upsert`: a retry replaces its own photo, also when another one was picked meanwhile.
-    .upload(path, body, { contentType: mime, upsert: true })
+    .upload(path, body, { contentType: mime })
   if (error) throw wrapSupabaseError(error)
+  await verifyStoredImage(FORM_CHECK_BUCKET, path)
 
   return path
 }
@@ -175,12 +175,12 @@ export async function abandonFormSubmission(
   if (submission.state !== 'open' || submission.uploaded.size === 0) return
   const { data, error } = await client
     .from('form_checks')
-    .select('id')
+    .select('front_pose_path, back_pose_path')
     .eq('id', submission.id)
     .maybeSingle()
   // Reopened, sent again or unknown: leave the photos alone.
-  if (error || data || !submission.abandoned || submission.state !== 'open') return
-  await removePoses(client, submission)
+  if (error || !submission.abandoned || submission.state !== 'open') return
+  await removePoses(client, submission, data ? [data.front_pose_path, data.back_pose_path] : [])
 }
 
 /**
@@ -245,6 +245,7 @@ async function writeFormCheck(
 
 export function useSubmitFormCheck() {
   const supabase = useSupabaseClient()
+  const verifyStoredImage = useVerifyStoredImage()
   const notify = useNotifier()
   const queryClient = useQueryClient()
 
@@ -265,11 +266,15 @@ export function useSubmitFormCheck() {
         const reviewed = await findReviewed(supabase, submission)
         if (reviewed) {
           submission.state = 'sent'
+          await removePoses(supabase, submission, [
+            reviewed.front_pose_path,
+            reviewed.back_pose_path,
+          ])
           return reviewed
         }
-        frontPath = await uploadPose(supabase, clientId, submission, 'front', frontFile)
+        frontPath = await uploadPose(supabase, verifyStoredImage, clientId, submission, frontFile)
         backPath = backFile
-          ? await uploadPose(supabase, clientId, submission, 'back', backFile)
+          ? await uploadPose(supabase, verifyStoredImage, clientId, submission, backFile)
           : null
         data = await writeFormCheck(supabase, submission.id, {
           client_id: clientId,
@@ -284,7 +289,7 @@ export function useSubmitFormCheck() {
         throw error
       }
       submission.state = 'sent'
-      // A photo that was uploaded in an earlier attempt and then taken out of the form.
+      // Photos of earlier attempts.
       await removePoses(supabase, submission, [frontPath, backPath])
 
       // Seri (streak) güncellemesi kritik değildir: hata akışı bozmaz, sadece loglanır.
