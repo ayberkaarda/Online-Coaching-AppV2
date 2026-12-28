@@ -31,7 +31,7 @@ export function ThemeToggle(): JSX.Element | null {
     <button
       type="button"
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className="group fixed bottom-6 right-6 z-50 flex items-center justify-center rounded-full border border-border bg-surface-raised p-4 shadow-raised transition-colors duration-fast ease-standard"
+      className="group fixed right-6 bottom-6 z-50 flex items-center justify-center rounded-full border border-border bg-surface-raised p-4 shadow-raised transition-colors duration-fast ease-standard"
       title="Temayı Değiştir"
       aria-label={isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
     >

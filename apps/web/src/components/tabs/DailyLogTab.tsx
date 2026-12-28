@@ -98,7 +98,7 @@ export default function DailyLogTab({
                 {...register('water_lt')}
                 aria-invalid={errors.water_lt ? 'true' : 'false'}
                 aria-describedby={errors.water_lt ? 'daily-water-error' : undefined}
-                className="w-full rounded-control border p-3 outline-none focus:border-accent"
+                className="w-full rounded-control border p-3 outline-hidden focus:border-accent"
               />
               {errors.water_lt ? (
                 <p
@@ -120,7 +120,7 @@ export default function DailyLogTab({
                 {...register('sodium_mg')}
                 aria-invalid={errors.sodium_mg ? 'true' : 'false'}
                 aria-describedby={errors.sodium_mg ? 'daily-sodium-error' : undefined}
-                className="w-full rounded-control border p-3 outline-none focus:border-accent"
+                className="w-full rounded-control border p-3 outline-hidden focus:border-accent"
               />
               {errors.sodium_mg ? (
                 <p
@@ -146,7 +146,7 @@ export default function DailyLogTab({
                 {...register('protein')}
                 aria-invalid={errors.protein ? 'true' : 'false'}
                 aria-describedby={errors.protein ? 'daily-protein-error' : undefined}
-                className="w-full rounded-control border p-3 outline-none"
+                className="w-full rounded-control border p-3 outline-hidden"
               />
               {errors.protein ? (
                 <p
@@ -169,7 +169,7 @@ export default function DailyLogTab({
                 {...register('carb')}
                 aria-invalid={errors.carb ? 'true' : 'false'}
                 aria-describedby={errors.carb ? 'daily-carb-error' : undefined}
-                className="w-full rounded-control border p-3 outline-none"
+                className="w-full rounded-control border p-3 outline-hidden"
               />
               {errors.carb ? (
                 <p
@@ -192,7 +192,7 @@ export default function DailyLogTab({
                 {...register('fat')}
                 aria-invalid={errors.fat ? 'true' : 'false'}
                 aria-describedby={errors.fat ? 'daily-fat-error' : undefined}
-                className="w-full rounded-control border p-3 outline-none"
+                className="w-full rounded-control border p-3 outline-hidden"
               />
               {errors.fat ? (
                 <p id="daily-fat-error" role="alert" className="mt-1 text-xs font-bold text-danger">

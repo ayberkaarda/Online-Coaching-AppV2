@@ -106,7 +106,7 @@ export function PassiveClientScreen(): JSX.Element {
           <AlertTriangle aria-hidden="true" className="h-5 w-5 shrink-0" />
           Hesabımı Sil
         </h2>
-        <p className="text-sm font-medium leading-relaxed text-danger/90">
+        <p className="text-sm leading-relaxed font-medium text-danger/90">
           Hesabınızı sildiğinizde <strong>geri dönüşü yoktur</strong>. Profiliniz, programlarınız,
           kayıtlarınız, ölçümleriniz, fotoğraflarınız ve koçunuzla olan tüm yazışmalarınız kalıcı
           olarak silinir ve kurtarılamaz.
@@ -144,7 +144,7 @@ export function PassiveClientScreen(): JSX.Element {
               autoCorrect="off"
               spellCheck={false}
               aria-describedby="passive-delete-confirmation-hint"
-              className="w-full max-w-sm rounded-control border-2 border-danger/40 bg-surface p-3 text-sm font-medium focus:border-danger focus:outline-none"
+              className="w-full max-w-sm rounded-control border-2 border-danger/40 bg-surface p-3 text-sm font-medium focus:border-danger focus:outline-hidden"
             />
             <p id="passive-delete-confirmation-hint" className="text-xs font-medium text-danger/80">
               {isPhraseCorrect

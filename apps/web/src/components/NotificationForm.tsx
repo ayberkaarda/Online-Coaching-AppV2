@@ -56,7 +56,7 @@ export function NotificationForm({ clients }: NotificationFormProps): JSX.Elemen
         <div>
           <label
             htmlFor="notification-target"
-            className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-fg-muted"
+            className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
           >
             KİME
           </label>
@@ -65,7 +65,7 @@ export function NotificationForm({ clients }: NotificationFormProps): JSX.Elemen
             {...register('target')}
             aria-invalid={errors.target ? 'true' : 'false'}
             aria-describedby={errors.target ? 'notification-target-error' : undefined}
-            className="w-full rounded-control border border-border-control bg-surface-sunken p-3.5 text-sm font-medium focus:border-accent focus:outline-none"
+            className="w-full rounded-control border border-border-control bg-surface-sunken p-3.5 text-sm font-medium focus:border-accent focus:outline-hidden"
           >
             {/* `<option>` içinde ikon render edilemez (tarayıcı yalnızca düz metin
                 gösterir), bu yüzden burada emoji ikonun yerine düz metin geçer. */}
@@ -90,7 +90,7 @@ export function NotificationForm({ clients }: NotificationFormProps): JSX.Elemen
         <div>
           <label
             htmlFor="notification-title"
-            className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-fg-muted"
+            className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
           >
             BAŞLIK
           </label>
@@ -101,7 +101,7 @@ export function NotificationForm({ clients }: NotificationFormProps): JSX.Elemen
             aria-invalid={errors.title ? 'true' : 'false'}
             aria-describedby={errors.title ? 'notification-title-error' : undefined}
             placeholder="Örn: Yeni Antrenman Bloklarına Geçiş"
-            className="w-full rounded-control border border-border-control bg-surface-sunken p-3.5 text-sm focus:border-accent focus:outline-none"
+            className="w-full rounded-control border border-border-control bg-surface-sunken p-3.5 text-sm focus:border-accent focus:outline-hidden"
           />
           {errors.title ? (
             <p
@@ -117,7 +117,7 @@ export function NotificationForm({ clients }: NotificationFormProps): JSX.Elemen
         <div>
           <label
             htmlFor="notification-message"
-            className="mb-2 block text-xs font-bold uppercase tracking-[0.06em] text-fg-muted"
+            className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
           >
             MESAJ DETAYI
           </label>
@@ -127,7 +127,7 @@ export function NotificationForm({ clients }: NotificationFormProps): JSX.Elemen
             aria-invalid={errors.message ? 'true' : 'false'}
             aria-describedby={errors.message ? 'notification-message-error' : undefined}
             placeholder="Kardiyo süreleri 10 dakika artırıldı..."
-            className="h-32 w-full resize-none rounded-control border border-border-control bg-surface-sunken p-3.5 text-sm focus:border-accent focus:outline-none"
+            className="h-32 w-full resize-none rounded-control border border-border-control bg-surface-sunken p-3.5 text-sm focus:border-accent focus:outline-hidden"
           />
           {errors.message ? (
             <p

@@ -43,7 +43,7 @@ export default function AnnouncementsTab({
               key={ann.id}
               className="relative overflow-hidden rounded-card border border-accent/20 bg-accent/5 p-5"
             >
-              <div className="absolute left-0 top-0 h-full w-1 bg-accent" aria-hidden="true" />
+              <div className="absolute top-0 left-0 h-full w-1 bg-accent" aria-hidden="true" />
               <div className="mb-3 flex items-center justify-between">
                 <span className="flex items-center gap-2 text-sm font-bold text-accent">
                   <span className="h-2 w-2 rounded-full bg-danger" aria-hidden="true" />
@@ -54,7 +54,7 @@ export default function AnnouncementsTab({
                 </span>
               </div>
               {ann.title ? <h5 className="mb-1 text-sm font-bold text-fg">{ann.title}</h5> : null}
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg">{ann.message}</p>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap text-fg">{ann.message}</p>
             </article>
           ))}
         </div>

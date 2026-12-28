@@ -45,7 +45,7 @@ function SessionRow({ session }: { session: ActivitySession }): JSX.Element {
         </p>
         <p className="text-xs text-fg-muted">{activityPlatformLabel(session.platform)}</p>
       </div>
-      <span className="whitespace-nowrap rounded-control bg-accent/10 px-2.5 py-1 text-xs font-bold text-accent">
+      <span className="rounded-control bg-accent/10 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-accent">
         {durationLabel}
       </span>
     </li>
@@ -63,7 +63,7 @@ function EventRow({ event }: { event: ActivityEvent }): JSX.Element {
         </p>
       </div>
       {event.duration_sec !== null && (
-        <span className="whitespace-nowrap rounded-control bg-accent/10 px-2.5 py-1 text-xs font-bold text-accent">
+        <span className="rounded-control bg-accent/10 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-accent">
           {formatDurationLabel(event.duration_sec)}
         </span>
       )}

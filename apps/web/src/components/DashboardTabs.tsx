@@ -178,7 +178,7 @@ export function DashboardTabs({
         <>
           {criticalClients.length > 0 && (
             <div className="mb-6 rounded-card border border-danger/30 bg-danger/10 p-4">
-              <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.06em] text-danger">
+              <h3 className="mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.06em] text-danger uppercase">
                 <span className="h-2 w-2 rounded-full bg-danger" aria-hidden="true" /> Acil
                 İlgilenilmesi Gerekenler
               </h3>
@@ -190,7 +190,7 @@ export function DashboardTabs({
                     onClick={() => toggleClient(c.id)}
                     aria-pressed={selectedClientIds.includes(c.id)}
                     aria-label={`${c.full_name ?? 'Danışan'} seç`}
-                    className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-control border border-danger/20 bg-surface px-3 py-2 text-xs font-bold text-fg transition-transform"
+                    className="flex cursor-pointer items-center gap-1.5 rounded-control border border-danger/20 bg-surface px-3 py-2 text-xs font-bold whitespace-nowrap text-fg transition-transform"
                   >
                     <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                     {(c.full_name ?? '').split(' ')[0] ?? ''}
@@ -222,14 +222,14 @@ export function DashboardTabs({
                     setSearchTerm(e.target.value)
                     setCurrentPage(0)
                   }}
-                  className="w-full rounded-control border border-border-control bg-surface-sunken py-2.5 pl-9 pr-3 text-sm transition-all focus:border-accent focus:outline-none"
+                  className="w-full rounded-control border border-border-control bg-surface-sunken py-2.5 pr-3 pl-9 text-sm transition-all focus:border-accent focus:outline-hidden"
                 />
               </div>
               <div className="flex w-full items-center justify-between gap-4 md:w-auto">
                 <button
                   type="button"
                   onClick={selectAll}
-                  className="whitespace-nowrap rounded-lg bg-surface-sunken px-3 py-1.5 text-xs font-bold text-fg-muted transition-all hover:bg-accent hover:text-accent-fg"
+                  className="rounded-lg bg-surface-sunken px-3 py-1.5 text-xs font-bold whitespace-nowrap text-fg-muted transition-all hover:bg-accent hover:text-accent-fg"
                 >
                   {selectedClientIds.length === filteredClients.length && filteredClients.length > 0
                     ? 'SEÇİMİ TEMİZLE'
@@ -265,7 +265,7 @@ export function DashboardTabs({
                 </div>
               ) : (
                 <div
-                  className="absolute left-0 top-0 flex h-full transition-transform duration-500 ease-out"
+                  className="absolute top-0 left-0 flex h-full transition-transform duration-500 ease-out"
                   style={{
                     transform: `translateX(-${currentPage * 100}%)`,
                     width: `${safeTotalPages * 100}%`,
@@ -304,7 +304,7 @@ export function DashboardTabs({
                                   {getInitials(fullName)}
                                 </span>
                                 {client.current_streak > 0 && (
-                                  <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-accent text-[9px] font-bold text-accent-fg">
+                                  <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-accent text-[9px] font-bold text-accent-fg">
                                     {client.current_streak}
                                   </span>
                                 )}
@@ -348,7 +348,7 @@ export function DashboardTabs({
               tabRefs.current[tab] = el
             }}
             onClick={() => setActiveTab(tab)}
-            className={`relative flex items-center gap-2 whitespace-nowrap pb-2 transition-all ${
+            className={`relative flex items-center gap-2 pb-2 whitespace-nowrap transition-all ${
               activeTab === tab ? 'font-bold text-accent' : 'text-fg-muted hover:text-fg'
             }`}
           >

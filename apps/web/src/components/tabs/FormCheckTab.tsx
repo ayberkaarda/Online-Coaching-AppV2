@@ -162,7 +162,7 @@ export default function FormCheckTab({
                 {...register('weight')}
                 aria-invalid={errors.weight ? 'true' : 'false'}
                 aria-describedby={errors.weight ? 'formcheck-weight-error' : undefined}
-                className="w-full rounded-control border border-border-control bg-surface-sunken p-3 text-sm focus:border-accent focus:outline-none"
+                className="w-full rounded-control border border-border-control bg-surface-sunken p-3 text-sm focus:border-accent focus:outline-hidden"
               />
               {errors.weight ? (
                 <p
@@ -241,7 +241,7 @@ export default function FormCheckTab({
                   id="formcheck-before"
                   value={beforeImageId}
                   onChange={(e) => setBeforeOverride(e.target.value)}
-                  className="w-full rounded-lg border p-2 text-xs font-bold outline-none"
+                  className="w-full rounded-lg border p-2 text-xs font-bold outline-hidden"
                 >
                   {formChecks.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -276,7 +276,7 @@ export default function FormCheckTab({
                   id="formcheck-after"
                   value={afterImageId}
                   onChange={(e) => setAfterOverride(e.target.value)}
-                  className="w-full rounded-lg border p-2 text-xs font-bold outline-none"
+                  className="w-full rounded-lg border p-2 text-xs font-bold outline-hidden"
                 >
                   {formChecks.map((c) => (
                     <option key={c.id} value={c.id}>

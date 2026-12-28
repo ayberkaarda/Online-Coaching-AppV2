@@ -158,7 +158,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                 id="progress-photo-angle"
                 value={angle}
                 onChange={(event) => setAngle(event.target.value as ProgressPhotoAngle)}
-                className="w-full rounded-control border border-border-control bg-canvas p-2.5 text-sm text-fg outline-none focus:border-accent"
+                className="w-full rounded-control border border-border-control bg-canvas p-2.5 text-sm text-fg outline-hidden focus:border-accent"
               >
                 {PROGRESS_PHOTO_ANGLES.map((value) => (
                   <option key={value} value={value}>
@@ -231,7 +231,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                   id="progress-photo-compare-angle"
                   value={compareAngle}
                   onChange={(event) => setCompareAngle(event.target.value as ProgressPhotoAngle)}
-                  className="rounded-control border border-border-control bg-canvas p-2 text-xs font-bold text-fg outline-none focus:border-accent"
+                  className="rounded-control border border-border-control bg-canvas p-2 text-xs font-bold text-fg outline-hidden focus:border-accent"
                 >
                   {PROGRESS_PHOTO_ANGLES.map((value) => (
                     <option key={value} value={value}>
@@ -256,7 +256,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                       id="progress-photo-before"
                       value={beforeId ?? ''}
                       onChange={(event) => setBeforeOverride(event.target.value)}
-                      className="w-full rounded-control border border-border-control bg-canvas p-2 text-xs font-bold text-fg outline-none"
+                      className="w-full rounded-control border border-border-control bg-canvas p-2 text-xs font-bold text-fg outline-hidden"
                     >
                       {compareList.map((photo) => (
                         <option key={photo.id} value={photo.id}>
@@ -276,7 +276,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                       id="progress-photo-after"
                       value={afterId ?? ''}
                       onChange={(event) => setAfterOverride(event.target.value)}
-                      className="w-full rounded-control border border-border-control bg-canvas p-2 text-xs font-bold text-fg outline-none"
+                      className="w-full rounded-control border border-border-control bg-canvas p-2 text-xs font-bold text-fg outline-hidden"
                     >
                       {compareList.map((photo) => (
                         <option key={photo.id} value={photo.id}>
@@ -314,7 +314,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
             {PROGRESS_PHOTO_ANGLES.filter((value) => photosByAngle[value].length > 0).map(
               (value) => (
                 <div key={value} className="space-y-2">
-                  <h5 className="text-xs font-bold uppercase tracking-[0.06em] text-fg-muted">
+                  <h5 className="text-xs font-bold tracking-[0.06em] text-fg-muted uppercase">
                     {PROGRESS_PHOTO_ANGLE_LABELS[value]}
                   </h5>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -340,7 +340,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                             <ImageOff className="h-6 w-6" />
                           </div>
                         )}
-                        <span className="absolute bottom-0 left-0 right-0 bg-canvas/80 px-2 py-1 text-center text-[11px] font-bold text-fg">
+                        <span className="absolute right-0 bottom-0 left-0 bg-canvas/80 px-2 py-1 text-center text-[11px] font-bold text-fg">
                           {formatDateTR(photo.taken_on)}
                         </span>
                         {!readOnly && (
@@ -349,7 +349,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
                             onClick={() => handleDelete(photo)}
                             disabled={deletePhoto.isPending}
                             aria-label={`${photoAlt(photo)} fotoğrafını sil`}
-                            className="absolute right-1 top-1 rounded-control bg-canvas/80 p-1.5 text-danger disabled:opacity-50"
+                            className="absolute top-1 right-1 rounded-control bg-canvas/80 p-1.5 text-danger disabled:opacity-50"
                           >
                             <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>

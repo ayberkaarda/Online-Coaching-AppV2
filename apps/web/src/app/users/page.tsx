@@ -37,8 +37,8 @@ export default function UsersPage(): JSX.Element {
   const isLoading = isSessionLoading || isProfileLoading || isClientsLoading
 
   return (
-    <main id="main-content" className="container relative mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="absolute left-4 top-4 flex gap-2">
+    <main id="main-content" className="relative container mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <div className="absolute top-4 left-4 flex gap-2">
         {/* Metin `sm` altında gizlendiği için buton mobilde YALNIZ-İKON olur;
             erişilebilir adı `aria-label` sabitler (ADR-0016 erişilebilirlik
             kuralı — dashboard'daki eşdeğer butonlarla aynı kalıp). */}
@@ -54,7 +54,7 @@ export default function UsersPage(): JSX.Element {
 
       <ThemeToggle />
 
-      <header className="mb-12 mt-12 text-center md:mt-0">
+      <header className="mt-12 mb-12 text-center md:mt-0">
         <h1 className="font-display text-3xl font-bold tracking-tight text-fg md:text-5xl">
           Kullanıcı Yönetim Merkezi
         </h1>

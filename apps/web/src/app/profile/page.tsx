@@ -54,7 +54,7 @@ function WorkoutPlanView({ plan }: { plan: WorkoutPlan }): JSX.Element {
 
   if (!hasContent) {
     return (
-      <p className="text-sm font-medium leading-relaxed text-fg">
+      <p className="text-sm leading-relaxed font-medium text-fg">
         Koçunuz henüz bir antrenman programı atamadı.
       </p>
     )
@@ -66,7 +66,7 @@ function WorkoutPlanView({ plan }: { plan: WorkoutPlan }): JSX.Element {
         <li key={day} className="text-sm">
           <span className="font-bold text-fg">{day}: </span>
           {/* Bir günün metni birden çok hareket satırı içerebilir ('\n' ile birleşik). */}
-          <span className="whitespace-pre-line font-medium text-fg">
+          <span className="font-medium whitespace-pre-line text-fg">
             {plan[day].trim() ? plan[day] : '—'}
           </span>
         </li>
@@ -89,7 +89,7 @@ function NutritionPlanView({ plan }: { plan: NutritionPlan }): JSX.Element {
 
   if (!hasContent) {
     return (
-      <p className="text-sm font-medium leading-relaxed text-fg">
+      <p className="text-sm leading-relaxed font-medium text-fg">
         Koçunuz henüz bir beslenme programı atamadı.
       </p>
     )
@@ -102,7 +102,7 @@ function NutritionPlanView({ plan }: { plan: NutritionPlan }): JSX.Element {
         return (
           <li key={day} className="text-sm">
             <span className="font-bold text-fg">{day}: </span>
-            <span className="whitespace-pre-line font-medium text-fg">
+            <span className="font-medium whitespace-pre-line text-fg">
               {entry.items.trim() ? `${entry.items} (${entry.total} kcal)` : '—'}
             </span>
           </li>
@@ -194,7 +194,7 @@ function BodyMetricsSection({ profile }: { profile: ProfileWithAvatar }): JSX.El
         Künye
       </h2>
 
-      <p className="mb-5 text-sm font-medium leading-relaxed text-fg-muted">
+      <p className="mb-5 text-sm leading-relaxed font-medium text-fg-muted">
         Doğum tarihiniz ve boyunuz, otomatik antrenman ve beslenme programı üreticilerinin girdisi
         olarak kullanılır (kalori ihtiyacı hesabı boy ve yaşa dayanır). İkisi de zorunlu değildir;
         boş bırakabilir veya sonradan temizleyebilirsiniz. Bu alanları yalnızca siz
@@ -220,7 +220,7 @@ function BodyMetricsSection({ profile }: { profile: ProfileWithAvatar }): JSX.El
                     ? 'birth-date-age'
                     : undefined
               }
-              className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm font-medium text-fg outline-none focus:border-accent"
+              className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm font-medium text-fg outline-hidden focus:border-accent"
               {...registerMetric('birth_date')}
             />
             {metricErrors.birth_date ? (
@@ -251,7 +251,7 @@ function BodyMetricsSection({ profile }: { profile: ProfileWithAvatar }): JSX.El
               autoComplete="off"
               aria-invalid={metricErrors.height_cm ? 'true' : 'false'}
               aria-describedby={metricErrors.height_cm ? 'height-cm-error' : undefined}
-              className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm font-medium text-fg outline-none focus:border-accent"
+              className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm font-medium text-fg outline-hidden focus:border-accent"
               {...registerMetric('height_cm')}
             />
             {metricErrors.height_cm ? (
@@ -344,7 +344,7 @@ function DeleteAccountSection(): JSX.Element {
         Hesabımı Sil
       </h2>
 
-      <p className="text-sm font-medium leading-relaxed text-danger">
+      <p className="text-sm leading-relaxed font-medium text-danger">
         Hesabınızı sildiğinizde <strong>geri dönüşü yoktur</strong>. Şunların tamamı kalıcı olarak
         silinir: profiliniz, antrenman ve beslenme programlarınız, antrenman ve öğün kayıtlarınız,
         günlük takipleriniz, ilerleme ölçümleriniz, form check ve ilerleme fotoğraflarınız,
@@ -382,7 +382,7 @@ function DeleteAccountSection(): JSX.Element {
             autoCorrect="off"
             spellCheck={false}
             aria-describedby="delete-confirmation-hint"
-            className="w-full max-w-sm rounded-control border-2 border-border-control bg-surface p-3 text-sm font-medium focus:border-danger focus:outline-none"
+            className="w-full max-w-sm rounded-control border-2 border-border-control bg-surface p-3 text-sm font-medium focus:border-danger focus:outline-hidden"
           />
           <p id="delete-confirmation-hint" className="text-xs font-medium text-danger">
             {isPhraseCorrect
@@ -531,7 +531,7 @@ export default function ProfilePage(): JSX.Element {
             <p className="font-bold text-warning">
               Hesabınız iki adımlı doğrulama tamamlanana kadar kilitli
             </p>
-            <p className="text-sm font-medium leading-relaxed text-warning/90">
+            <p className="text-sm leading-relaxed font-medium text-warning/90">
               Koç hesapları için iki adımlı doğrulama zorunludur. Profil bilgilerinize ve danışan
               verilerinize erişebilmek için önce aşağıdan doğrulamayı tamamlayın.
             </p>
@@ -620,7 +620,7 @@ export default function ProfilePage(): JSX.Element {
                 autoComplete="new-password"
                 aria-invalid={errors.password ? 'true' : 'false'}
                 aria-describedby={errors.password ? 'new-password-error' : undefined}
-                className="w-full rounded-control border bg-surface-sunken p-3 text-sm focus:border-accent focus:outline-none"
+                className="w-full rounded-control border bg-surface-sunken p-3 text-sm focus:border-accent focus:outline-hidden"
                 {...register('password')}
               />
               {errors.password && (
