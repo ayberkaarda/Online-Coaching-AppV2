@@ -1,6 +1,4 @@
-// Rozet — küçük durum etiketi (seri, tarih, uyarı). Ton token'dan gelir; metin tam renk,
-// zemin sunken yüzey. Köşe `radius.sm`. Durum rengi tek sinyal
-// değildir: etiket metni her zaman anlamı taşır.
+// Small status label. The text always carries the meaning; the colour only supports it.
 
 import { View, type ViewStyle } from 'react-native'
 
@@ -32,17 +30,16 @@ export function Badge({ label, tone = 'neutral', style }: BadgeProps) {
       style={[
         {
           alignSelf: 'flex-start',
+          flexShrink: 0,
           backgroundColor: theme.colors.surfaceSunken,
-          borderColor: theme.colors.border,
-          borderWidth: 1,
           borderRadius: theme.radius.sm,
           paddingHorizontal: 8,
-          paddingVertical: 3,
+          paddingVertical: 2,
         },
         style,
       ]}
     >
-      <Body variant="label" color={token}>
+      <Body variant="caption" color={token}>
         {label}
       </Body>
     </View>

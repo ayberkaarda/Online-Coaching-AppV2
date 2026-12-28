@@ -1,21 +1,17 @@
-// Kart yüzeyi — surface zemin + 1px dekoratif kenarlık + token'lı köşe.
-// Kart gölgesizdir: yüzey rengi ve 1px kenarlıkla ayrılır. Modal/sheet gibi yükselen
-// yüzeyler `surfaceRaised` kullanır.
-// İç boşluk mobilde 16.
+// Surface with a 1px border, no shadow. For a group that has to be one object (a form); lists
+// use plain rows.
 
 import type { ReactNode } from 'react'
-import { View, type ViewStyle } from 'react-native'
+import { View, type StyleProp, type ViewStyle } from 'react-native'
 
 import { useTheme } from '../../lib/theme'
 
 interface CardProps {
   children: ReactNode
-  /** panel = 24px köşe (hero bloklar); card = 16px köşe. İkisi de surface. */
-  variant?: 'card' | 'panel'
-  style?: ViewStyle
+  style?: StyleProp<ViewStyle>
 }
 
-export function Card({ children, variant = 'card', style }: CardProps) {
+export function Card({ children, style }: CardProps) {
   const theme = useTheme()
   return (
     <View
@@ -24,9 +20,9 @@ export function Card({ children, variant = 'card', style }: CardProps) {
           backgroundColor: theme.colors.surface,
           borderColor: theme.colors.border,
           borderWidth: 1,
-          borderRadius: variant === 'panel' ? theme.radius.panel : theme.radius.card,
+          borderRadius: theme.radius.card,
           padding: theme.spacing.lg,
-          gap: theme.spacing.sm,
+          gap: theme.spacing.md,
         },
         style,
       ]}

@@ -1,21 +1,34 @@
-// Ekran kabuğu — güvenli alan + tema zemini. Her danışan ekranı bununla sarılır ki
-// zemin token'dan gelsin (açık/koyu) ve içerik çentik/ev çubuğuyla çakışmasın.
+// Screen shell: theme ground, 20 px gutters, safe areas, pull to refresh. `bleed` escapes the
+// gutters for a full-width block.
 
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native'
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useTheme } from '../../lib/theme'
 
+export const GUTTER = 20
+export const bleed: ViewStyle = { marginHorizontal: -GUTTER, paddingHorizontal: GUTTER }
+
 interface ScreenProps {
   children: ReactNode
-  /** İçerik kaydırılabilir mi (uzun listeler için). Varsayılan true. */
   scroll?: boolean
-  /** İçeriği dikeyde ortala (giriş/boş durum ekranları). */
+  /** Centre the content vertically (sign-in, gate screens). */
   center?: boolean
-  contentStyle?: ViewStyle
-  /** Üst güvenli alanı uygula (başlıksız ekranlarda gerekir). Varsayılan false. */
+  contentStyle?: StyleProp<ViewStyle>
+  /** Add the top safe area; for screens without a navigator header. */
   edgeTop?: boolean
+  onRefresh?: () => void
+  refreshing?: boolean
 }
 
 export function Screen({
@@ -24,45 +37,56 @@ export function Screen({
   center = false,
   contentStyle,
   edgeTop = false,
+  onRefresh,
+  refreshing = false,
 }: ScreenProps) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
 
   const padding: ViewStyle = {
-    padding: theme.spacing.xl,
-    paddingTop: (edgeTop ? insets.top : 0) + theme.spacing.xl,
-    paddingBottom: insets.bottom + theme.spacing.xl,
-    gap: theme.spacing.lg,
+    paddingHorizontal: GUTTER,
+    paddingTop: (edgeTop ? insets.top : 0) + theme.spacing.lg,
+    paddingBottom: insets.bottom + theme.spacing.xxl,
+    gap: theme.spacing.xxl,
   }
+  const ground = { backgroundColor: theme.colors.bg }
 
-  if (scroll) {
+  if (!scroll) {
     return (
-      <ScrollView
-        style={[styles.flex, { backgroundColor: theme.colors.bg }]}
-        contentContainerStyle={[padding, center && styles.centerContent, contentStyle]}
-        keyboardShouldPersistTaps="handled"
-      >
+      <View style={[styles.flex, ground, padding, center && styles.center, contentStyle]}>
         {children}
-      </ScrollView>
+      </View>
     )
   }
 
   return (
-    <View
-      style={[
-        styles.flex,
-        { backgroundColor: theme.colors.bg },
-        padding,
-        center && styles.centerContent,
-        contentStyle,
-      ]}
+    <KeyboardAvoidingView
+      style={[styles.flex, ground]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {children}
-    </View>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[padding, center && styles.center, contentStyle]}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={theme.colors.accent}
+              colors={[theme.colors.accent]}
+              progressBackgroundColor={theme.colors.surfaceRaised}
+            />
+          ) : undefined
+        }
+      >
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
   )
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  centerContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
+  center: { flexGrow: 1, justifyContent: 'center' },
 })
