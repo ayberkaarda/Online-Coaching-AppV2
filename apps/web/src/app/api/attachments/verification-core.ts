@@ -25,7 +25,6 @@ import {
   type AllowedImageMime,
 } from '@repo/api-client/upload-validation'
 
-/** B-028 kapısının bugün kapsadığı tek bucket (bkz. migration §1 CHECK). */
 export const MESSAGE_ATTACHMENT_BUCKET = 'message-attachments'
 
 /** Sunucunun okuduğu baş bayt sayısı = istemcinin baktığı pencere. */
@@ -67,8 +66,37 @@ export function parseAttachmentPath(path: string): ParsedAttachmentPath | null {
   return { conversationId, uploaderId, extension }
 }
 
+const UID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'
+
+/** Name patterns of the other buckets, as in `upload_object_owner` (20261228190000). */
+const OWNED_PATH_RE = {
+  avatars: new RegExp(`^${UID}-[^/]+$`),
+  'form-checks-media': new RegExp(`^poses/${UID}-[^/]+$`),
+  'progress-photos': new RegExp(`^${UID}/[^/]+$`),
+} as const
+
+export const VERIFIED_BUCKETS = [
+  MESSAGE_ATTACHMENT_BUCKET,
+  'form-checks-media',
+  'avatars',
+  'progress-photos',
+] as const
+export type VerifiedBucket = (typeof VERIFIED_BUCKETS)[number]
+
+/** Owner and extension of a file in any of the buckets; `null` when the name is not valid. */
+export function parseUploadPath(
+  bucket: VerifiedBucket,
+  path: string
+): Pick<ParsedAttachmentPath, 'uploaderId' | 'extension'> | null {
+  if (bucket === MESSAGE_ATTACHMENT_BUCKET) return parseAttachmentPath(path)
+  const uploaderId = OWNED_PATH_RE[bucket].exec(path)?.[1]
+  if (!uploaderId) return null
+  const extension = /\.([^./]+)$/.exec(path)?.[1]?.toLowerCase() ?? null
+  return { uploaderId, extension }
+}
+
 /**
- * İstek gövdesi: SADECE yol.
+ * İstek gövdesi: bucket ve yol. `bucket` verilmezse mesaj ekidir.
  *
  * Kullanıcı kimliği gövdeden ALINMAZ — doğrulanmış Bearer token'dan gelir ve yolun
  * yükleyen segmentiyle karşılaştırılır (plan §5.3: "client'tan user_id kabul etme").
@@ -76,6 +104,7 @@ export function parseAttachmentPath(path: string): ParsedAttachmentPath | null {
  * kaynağı yine istemci olurdu.
  */
 export const verifyAttachmentBodySchema = z.object({
+  bucket: z.enum(VERIFIED_BUCKETS).default(MESSAGE_ATTACHMENT_BUCKET),
   path: z
     .string({ error: 'Ek yolu zorunludur.' })
     .trim()
