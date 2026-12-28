@@ -77,7 +77,7 @@ export function SiteFrame({ children }: { children: ReactNode }): JSX.Element {
 
   return (
     <AppShell nav={nav ?? (isOpening ? <ShellPlaceholder /> : null)}>
-      {nav && pathname === '/profile' ? (
+      {(nav ?? isOpening) && pathname === '/profile' ? (
         <div className="flex gap-2 px-4 pt-4 md:hidden">
           <ShellControls className={cn(buttonOutline, 'flex-1')} />
         </div>
