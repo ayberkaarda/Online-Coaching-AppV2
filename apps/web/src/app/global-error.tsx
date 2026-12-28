@@ -42,7 +42,7 @@ export default function GlobalError({
           style={{
             backgroundColor: t.surface,
             padding: '2rem',
-            borderRadius: '16px',
+            borderRadius: '6px',
             border: `1px solid ${t.border}`,
             maxWidth: '32rem',
             width: '100%',
@@ -62,7 +62,7 @@ export default function GlobalError({
                 backgroundColor: t.surfaceSunken,
                 color: t.danger,
                 padding: '1rem',
-                borderRadius: '10px',
+                borderRadius: '6px',
                 overflow: 'auto',
                 fontSize: '0.8rem',
                 marginBottom: '1.5rem',
@@ -82,10 +82,10 @@ export default function GlobalError({
             style={{
               width: '100%',
               padding: '0.75rem 1.5rem',
-              backgroundColor: t.accent,
-              color: t.accentContrast,
+              backgroundColor: t.brandSurface,
+              color: t.brandContrast,
               fontWeight: 700,
-              borderRadius: '10px',
+              borderRadius: '6px',
               border: 'none',
               cursor: 'pointer',
             }}

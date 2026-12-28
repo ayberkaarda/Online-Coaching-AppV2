@@ -1,6 +1,7 @@
 # 0017 — İmza öğe: Halka, tek anlam kuralıyla
 
-- **Durum:** Kabul edildi (uygulama Faz 2'de, `LoopRing` bileşeniyle)
+- **Durum:** Geçersiz, yerine [0033](0033-sira-kurumsal-kimligi-ve-tur-3.md) geçti (hareket azaltma kısıtı
+  çizgi için de geçerli)
 - **Tarih:** 2026-08-17
 - **Karar verenler:** Proje sahibi
 - **Güncelleme:** 2026-08-20 — ürün adı **Sarmal** oldu; karar geçerli, gerekçe genişledi

@@ -1,6 +1,6 @@
 // PWA manifest (Next metadata route → /manifest.webmanifest). Renkler tek kaynaktan:
-// zemin Kemik, tema rengi Kemik (sistem temasını izleyen `viewport.themeColor` layout'ta).
-// İkonlar: Kor zemin üstünde tek renk 48'lik sembol (public/icon-192.png, icon-512.png).
+// zemin ve tema rengi açık tema zemini (sistem temasını izleyen `viewport.themeColor` layout'ta).
+// Icons: white mark on brand blue, drawn inside the maskable safe zone.
 
 import type { MetadataRoute } from 'next'
 

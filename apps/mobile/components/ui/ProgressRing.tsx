@@ -86,7 +86,7 @@ export function ProgressRing({
     }
   }, [circumference, progress, segments, reducedMotion, dashOffset])
 
-  // Halka dolduğu AN (önceki değer <1 → şimdi 1) Success haptik (brand-proposal §6).
+  // Halka dolduğu AN (önceki değer <1 → şimdi 1) Success haptik.
   // Mount'ta zaten dolu açılan halka titreşmez; haptik azaltılmış harekette de kalır.
   const prevProgress = useRef(progress)
   useEffect(() => {

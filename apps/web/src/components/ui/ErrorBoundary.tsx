@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <button
           type="button"
           onClick={this.reset}
-          className="rounded-control bg-accent px-5 py-2.5 text-sm font-bold text-accent-fg transition-transform active:scale-[0.97]"
+          className="rounded-control bg-brand px-5 py-2.5 text-sm font-bold text-brand-fg transition-transform active:scale-[0.97]"
         >
           Tekrar Dene
         </button>

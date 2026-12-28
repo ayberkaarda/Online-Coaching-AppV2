@@ -14,7 +14,7 @@ export default function NotFound(): JSX.Element {
         <p className="text-sm font-medium text-fg-muted">Aradığınız sayfa bulunamadı.</p>
         <Link
           href="/"
-          className="inline-block w-full rounded-control bg-accent py-3 text-sm font-bold text-accent-fg transition-colors hover:bg-accent/90"
+          className="inline-block w-full rounded-control bg-brand py-3 text-sm font-bold text-brand-fg transition-colors hover:bg-brand/90"
         >
           Ana Sayfaya Dön
         </Link>

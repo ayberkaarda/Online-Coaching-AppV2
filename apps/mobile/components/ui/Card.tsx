@@ -1,6 +1,6 @@
-// Kart yüzeyi — surface zemin + 1px dekoratif kenarlık + token'lı köşe (card 16 / panel 24).
-// Kart gölgesizdir (brand-proposal §5): açık temada Kemik zemin üstünde beyaz kart, koyu temada
-// Gece üstünde #1C1A17. Modal/sheet gibi yükselen yüzeyler `theme.shadow.raised` + surfaceRaised kullanır.
+// Kart yüzeyi — surface zemin + 1px dekoratif kenarlık + token'lı köşe.
+// Kart gölgesizdir: yüzey rengi ve 1px kenarlıkla ayrılır. Modal/sheet gibi yükselen
+// yüzeyler `surfaceRaised` kullanır.
 // İç boşluk mobilde 16.
 
 import type { ReactNode } from 'react'

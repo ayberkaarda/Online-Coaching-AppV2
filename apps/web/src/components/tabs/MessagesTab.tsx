@@ -295,7 +295,7 @@ export default function MessagesTab({
           </h4>
           {unreadCount > 0 && (
             <span
-              className="rounded-control bg-accent px-2 py-0.5 text-xs font-bold text-accent-fg"
+              className="rounded-control bg-brand px-2 py-0.5 text-xs font-bold text-brand-fg"
               role="status"
               aria-label={`${unreadCount} okunmamış mesaj`}
             >
@@ -376,7 +376,7 @@ export default function MessagesTab({
                     <div
                       className={`max-w-[70%] rounded-panel p-3 text-sm ${
                         isMe
-                          ? 'rounded-br-none bg-accent text-accent-fg'
+                          ? 'rounded-br-none bg-brand text-brand-fg'
                           : 'rounded-bl-none border border-border bg-surface-raised text-fg'
                       }`}
                     >
@@ -392,7 +392,7 @@ export default function MessagesTab({
                       <p className="whitespace-pre-wrap">{msg.message}</p>
                       <span
                         className={`mt-1 flex items-center justify-end gap-1 text-[9px] ${
-                          isMe ? 'text-accent-fg/70' : 'text-fg-muted'
+                          isMe ? 'text-brand-fg/90' : 'text-fg-muted'
                         }`}
                       >
                         {new Date(msg.created_at).toLocaleTimeString('tr-TR', {
@@ -480,7 +480,7 @@ export default function MessagesTab({
         <button
           type="submit"
           disabled={!newMessage.trim() || sendMessage.isPending}
-          className="rounded-card bg-accent px-6 py-3 font-bold text-accent-fg transition-transform active:scale-[0.97] disabled:opacity-50"
+          className="rounded-card bg-brand px-6 py-3 font-bold text-brand-fg transition-transform active:scale-[0.97] disabled:opacity-50"
         >
           Gönder
         </button>

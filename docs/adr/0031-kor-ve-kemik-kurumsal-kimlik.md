@@ -1,6 +1,6 @@
 ﻿# 0031 — Sarmal kurumsal kimliği: Kor & Kemik
 
-- **Durum:** Kabul edildi
+- **Durum:** Geçersiz, yerine [0033](0033-sira-kurumsal-kimligi-ve-tur-3.md) geçti
 - **Tarih:** 2026-10-05
 - **Karar verenler:** Proje sahibi
 - **Yerine geçtiği karar:** ADR-0015, “Demir & Tebeşir” görsel kimlik yönü. Eski ADR değiştirilmemiştir.

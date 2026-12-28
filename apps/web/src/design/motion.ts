@@ -1,4 +1,4 @@
-// Hareket kimliğinin TEK KAYNAĞI — "Ritim, gösteri değil" (marka kararı v2 "Kor & Kemik").
+// Hareket kimliğinin TEK KAYNAĞI — "Ritim, gösteri değil" (ADR-0030).
 //
 // `tokens.ts`nin renk için yaptığını bu dosya süre/eğri (easing) için yapar: tüm
 // geçiş/animasyon süresi ve zamanlama eğrisi BURADAN türetilir, çağrı yerlerine

@@ -19,7 +19,7 @@ import { useTheme } from '../../lib/theme'
 import { useCurrentUserId } from '../../lib/useCurrentUserId'
 
 // ANTRENMAN sekmesi (B-052 dilim 2 + Faz 4.7 zenginleştirme) — GERÇEK veri, salt okuma.
-// "Kor & Kemik" kart listesi + bölüm başlığı ikonu. Veri/hook mantığı DEĞİŞMEDİ.
+// Kart listesi + bölüm başlığı ikonu. Veri/hook mantığı DEĞİŞMEDİ.
 //
 // `useWorkoutPlan` aktif planı `workout_plans` + `workout_plan_exercises`'ten okuyup gün
 // bazında `Record<gün, string>` şekline geri üretir (paketteki `rowsToWorkoutPlan`). Web ile

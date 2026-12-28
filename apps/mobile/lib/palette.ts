@@ -1,51 +1,53 @@
-// Mobil palet — "Kor & Kemik" kimliği (.orchestra/brand-proposal.md §3). SAF modül:
-// react-native import ETMEZ, böylece `node --test` ile web `tokens.ts`'e karşı eşitlik
-// testi (palette-parity.test.mts) doğrudan bu dosyayı yükleyebilir.
+// Mobile palette, "Sıra" identity (ADR-0033). Pure module: it must not import react-native,
+// so `node --test` can load it and compare it with the web tokens.
 //
-// Token adları web sözleşmesiyle aynıdır (accentContrast, focusRing korunur; yeni:
-// surfaceSunken, borderControl, info). Değerler web `apps/web/src/design/tokens.ts`
-// ile BİREBİR aynı olmak zorundadır — palette-parity testi bunu doğrular.
-//
-// Adlandırılmış çekirdek: Kemik #F5F2EC · Gece #121110 · Kor #B63D0B / #FF8A4C.
+// Names and values match `apps/web/src/design/tokens.ts` one to one; palette-parity.test.mts
+// enforces that. Fill controls with `brandSurface`; `accent` is for text, icons and strokes.
 
 export const palette = {
   light: {
-    bg: '#F5F2EC',
+    bg: '#FCFCFA',
     surface: '#FFFFFF',
-    surfaceSunken: '#ECE7DE',
+    surfaceSunken: '#F0F0EB',
     surfaceRaised: '#FFFFFF',
-    border: '#D9D2C5',
-    borderControl: '#81796B',
-    textPrimary: '#17150F',
-    textSecondary: '#5C574E',
-    accent: '#B63D0B',
+    border: '#DCDCD4',
+    borderControl: '#7A7A70',
+    textPrimary: '#171714',
+    textSecondary: '#595954',
+    accent: '#2438D8',
     accentContrast: '#FFFFFF',
-    focusRing: '#B63D0B',
-    success: '#2B7449',
-    warning: '#825F00',
-    danger: '#B4123F',
-    info: '#0E6E78',
+    brandSurface: '#2438D8',
+    brandContrast: '#FFFFFF',
+    accentSoft: '#DDE1FB',
+    success: '#1B7340',
+    warning: '#855600',
+    danger: '#BE1D2C',
+    info: '#0A6580',
+    focusRing: '#2438D8',
   },
   dark: {
-    bg: '#121110',
-    surface: '#1C1A17',
-    surfaceSunken: '#0B0A09',
-    surfaceRaised: '#24221F',
-    border: '#36322C',
-    borderControl: '#7A7266',
-    textPrimary: '#F3EFE8',
-    textSecondary: '#A69F93',
-    accent: '#FF8A4C',
-    accentContrast: '#121110',
-    focusRing: '#FF8A4C',
-    success: '#5FC98A',
-    warning: '#E8B931',
-    danger: '#FF6B8B',
-    info: '#4CC3CF',
+    bg: '#161615',
+    surface: '#1F1F1D',
+    surfaceSunken: '#0F0F0E',
+    surfaceRaised: '#2A2A27',
+    border: '#3A3A36',
+    borderControl: '#85857C',
+    textPrimary: '#F1F1EC',
+    textSecondary: '#B1B1A9',
+    accent: '#9DB2FF',
+    accentContrast: '#161615',
+    brandSurface: '#425AEB',
+    brandContrast: '#FFFFFF',
+    accentSoft: '#262C4E',
+    success: '#66CC8E',
+    warning: '#E6B24A',
+    danger: '#FF8F96',
+    info: '#66C8E0',
+    focusRing: '#9DB2FF',
   },
 } as const
 
 export type ThemeName = keyof typeof palette
 export type ColorToken = keyof (typeof palette)['light']
-/** Aktif temanın renk sözlüğü — token adı → hex. light/dark ikisi de bu şekle uyar. */
+/** Colour map of the active theme, token name to hex. */
 export type Colors = Record<ColorToken, string>

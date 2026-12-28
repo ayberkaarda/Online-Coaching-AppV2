@@ -562,7 +562,7 @@ export default function WorkoutTab({
             <button
               type="button"
               onClick={startLiveWorkout}
-              className="flex items-center gap-1.5 rounded-control bg-accent px-4 py-2 text-xs font-bold text-accent-fg"
+              className="flex items-center gap-1.5 rounded-control bg-brand px-4 py-2 text-xs font-bold text-brand-fg"
             >
               <Dumbbell aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> BUGÜNÜ BAŞLAT
             </button>
@@ -691,7 +691,7 @@ export default function WorkoutTab({
             type="submit"
             disabled={generateWorkout.isPending}
             aria-busy={generateWorkout.isPending}
-            className="flex h-full w-full items-center justify-center gap-1.5 rounded-control bg-accent px-8 py-4 text-sm font-bold text-accent-fg disabled:opacity-50 md:w-auto"
+            className="flex h-full w-full items-center justify-center gap-1.5 rounded-control bg-brand px-8 py-4 text-sm font-bold text-brand-fg disabled:opacity-50 md:w-auto"
           >
             {generateWorkout.isPending ? (
               'Analiz Ediliyor...'
@@ -852,7 +852,7 @@ export default function WorkoutTab({
                         type="button"
                         onClick={() => appendExercise(keyboardTargetDay, ex.name)}
                         aria-label={`${ex.name} hareketini ${keyboardTargetDay} gününe ekle`}
-                        className="shrink-0 rounded-control bg-accent/10 px-2 py-1 text-[10px] font-semibold text-accent transition-all hover:bg-accent hover:text-accent-fg"
+                        className="shrink-0 rounded-control bg-accent/10 px-2 py-1 text-[10px] font-semibold text-accent transition-all hover:bg-brand hover:text-brand-fg"
                       >
                         Ekle
                       </button>

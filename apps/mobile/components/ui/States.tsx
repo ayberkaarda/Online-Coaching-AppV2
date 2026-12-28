@@ -1,6 +1,6 @@
 // Yükleniyor / hata / boş durum görünümleri — web'deki QueryState + EmptyState ruhu.
 // Kimlikli (token'lı zemin, aktif fiil metin) ve erişilebilir (role/live region).
-// Boş durum illüstrasyonu sarmal sembolünün ince çizgili 48'lik sürümüdür (brand-proposal §5).
+// Boş durum illüstrasyonu sarmal sembolünün ince çizgili sürümüdür.
 
 import { ActivityIndicator, View } from 'react-native'
 

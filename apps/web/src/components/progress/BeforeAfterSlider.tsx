@@ -87,7 +87,7 @@ export function BeforeAfterSlider({
         value={position}
         onChange={(event) => setPosition(Number(event.target.value))}
         aria-label="Öncesi ve sonrası fotoğrafları karşılaştırma kaydırıcısı"
-        className="w-full accent-accent"
+        className="w-full accent-brand"
       />
     </div>
   )

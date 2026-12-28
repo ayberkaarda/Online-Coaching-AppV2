@@ -50,7 +50,7 @@ export function QueryState({
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-control bg-accent px-5 py-2 text-xs font-bold text-accent-fg transition-transform active:scale-[0.97]"
+            className="rounded-control bg-brand px-5 py-2 text-xs font-bold text-brand-fg transition-transform active:scale-[0.97]"
           >
             Tekrar Dene
           </button>

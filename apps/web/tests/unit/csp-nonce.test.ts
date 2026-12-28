@@ -25,13 +25,13 @@ vi.mock('next/server', async (importOriginal) => {
   return { ...actual, connection: async (): Promise<void> => undefined }
 })
 
-// Kök layout modül tepe seviyesinde üç Google font'u çağırıyor; testte ağ/dosya erişimi yok.
+// Kök layout modül tepe seviyesinde Google fontunu çağırıyor; testte ağ/dosya erişimi yok.
 vi.mock('next/font/google', () => {
   const font = (): { variable: string; className: string } => ({
     variable: 'mock-font-variable',
     className: 'mock-font',
   })
-  return { Bricolage_Grotesque: font, Instrument_Sans: font, JetBrains_Mono: font }
+  return { Atkinson_Hyperlegible_Next: font }
 })
 
 // Gerçek `Providers` React Query / next-themes / sonner ağacını sürüklerdi; bize yalnızca

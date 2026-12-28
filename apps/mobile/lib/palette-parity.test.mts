@@ -1,4 +1,4 @@
-// Palet eşitlik testi — mobil palet = web palet (brand-proposal §3, Astra #11).
+// Palet eşitlik testi — mobil palet = web palet (ADR-0033).
 //
 // Web tokens.ts TEK KAYNAKTIR; mobil `lib/palette.ts` onu değer değer yeniden bildirir
 // (metro/tsconfig cross-app çözümü yok). Bu test iki dosyayı doğrudan yükleyip her tema ×
@@ -76,5 +76,11 @@ test("her metin token'ı her yüzeyde ≥4.5:1, borderControl ≥3:1", () => {
     }
     const ra = contrast(p.accentContrast, p.accent)
     assert.ok(ra >= 4.5, `${t}: accentContrast / accent = ${ra.toFixed(2)}`)
+    const label = contrast(p.brandContrast, p.brandSurface)
+    assert.ok(label >= 4.5, `${t}: brandContrast / brandSurface = ${label.toFixed(2)}`)
+    for (const s of ['bg', 'surface', 'surfaceSunken'] as const) {
+      const fill = contrast(p.brandSurface, p[s])
+      assert.ok(fill >= 3, `${t}: brandSurface / ${s} = ${fill.toFixed(2)} < 3`)
+    }
   }
 })

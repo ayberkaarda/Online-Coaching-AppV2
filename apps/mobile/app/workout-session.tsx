@@ -86,8 +86,8 @@ function Chip({
       style={({ pressed }) => [
         {
           borderWidth: 1,
-          borderColor: selected ? theme.colors.accent : theme.colors.border,
-          backgroundColor: selected ? theme.colors.accent : theme.colors.surface,
+          borderColor: selected ? theme.colors.brandSurface : theme.colors.border,
+          backgroundColor: selected ? theme.colors.brandSurface : theme.colors.surface,
           borderRadius: theme.radius.pill,
           paddingHorizontal: 14,
           paddingVertical: 8,
@@ -95,7 +95,7 @@ function Chip({
         },
       ]}
     >
-      <Body variant="bodySm" color={selected ? 'accentContrast' : 'textPrimary'}>
+      <Body variant="bodySm" color={selected ? 'brandContrast' : 'textPrimary'}>
         {label}
       </Body>
     </Pressable>

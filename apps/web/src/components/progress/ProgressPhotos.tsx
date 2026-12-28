@@ -201,7 +201,7 @@ export function ProgressPhotos({ clientId, readOnly }: ProgressPhotosProps): JSX
             onClick={() => void handleUpload()}
             disabled={uploadPhoto.isPending}
             aria-busy={uploadPhoto.isPending}
-            className="inline-flex items-center gap-2 rounded-control bg-accent px-4 py-2 text-sm font-bold text-accent-fg disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-control bg-brand px-4 py-2 text-sm font-bold text-brand-fg disabled:opacity-50"
           >
             <Upload aria-hidden="true" className="h-4 w-4" />
             {uploadPhoto.isPending ? 'Yükleniyor…' : 'Fotoğrafı Yükle'}

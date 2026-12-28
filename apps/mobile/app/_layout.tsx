@@ -12,7 +12,7 @@ import { AppProviders } from '../lib/providers'
 import { fontFamily, useTheme } from '../lib/theme'
 
 // Kök yerleşim: önce paylaşılan sağlayıcılar (Supabase/Notifier/Query enjeksiyonu),
-// sonra OTURUM + ROL + MFA kapısı. "Kor & Kemik" fontları + tema.
+// sonra OTURUM + ROL + MFA kapısı. Fontlar + tema.
 //
 // KAPI — ADR-0028 (B-052'nin "mobil = yalnız danışan" kararı TERSİNE ÇEVRİLDİ):
 //   * oturum yok             -> giriş ekranı

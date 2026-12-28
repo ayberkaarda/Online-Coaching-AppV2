@@ -206,7 +206,7 @@ export default function DailyLogTab({
             type="submit"
             disabled={isSaving}
             aria-busy={isSaving}
-            className="w-full rounded-control bg-accent py-3 font-bold text-accent-fg disabled:opacity-50"
+            className="w-full rounded-control bg-brand py-3 font-bold text-brand-fg disabled:opacity-50"
           >
             Antrenörüme Gönder
           </button>

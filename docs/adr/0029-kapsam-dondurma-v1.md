@@ -1,6 +1,6 @@
 # ADR-0029 — Kapsam Dondurma: Sarmal v1
 
-- **Durum:** Kabul edildi
+- **Durum:** Kabul edildi (tur 3 kapsamı: [0033](0033-sira-kurumsal-kimligi-ve-tur-3.md))
 - **Tarih:** 2026-08-21
 - **Karar verenler:** Fable (dış görüş turu) — kapanış turu
 - **İlgili:** ADR-0015/0017 (görsel kimlik, imza öğe halka) · ADR-0024/0025/0026

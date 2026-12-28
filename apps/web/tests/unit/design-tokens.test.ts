@@ -1,4 +1,4 @@
-// Görsel kimlik token'larının sözleşme testi — "Kor & Kemik" (marka kararı v2 §3).
+// Görsel kimlik token'larının sözleşme testi: "Sıra" kimliği (ADR-0033).
 //
 // NEDEN axe DEĞİL: axe-core'un `color-contrast` kuralı jsdom'da ÇALIŞMAZ. Kural gerçek
 // layout ve boyama (getComputedStyle üzerinden çözülmüş efektif zemin rengi, örtüşen
@@ -29,6 +29,9 @@ const TOKEN_NAMES: TokenName[] = [
   'textSecondary',
   'accent',
   'accentContrast',
+  'brandSurface',
+  'brandContrast',
+  'accentSoft',
   'success',
   'warning',
   'danger',
@@ -46,6 +49,16 @@ function channels(hex: string): [number, number, number] {
     Number.parseInt(hex.slice(3, 5), 16),
     Number.parseInt(hex.slice(5, 7), 16),
   ]
+}
+
+/** HSL hue in degrees. */
+function hueOf(hex: string): number {
+  const [r, g, b] = channels(hex)
+  const max = Math.max(r, g, b)
+  const delta = max - Math.min(r, g, b)
+  if (delta === 0) return 0
+  const sector = max === r ? (g - b) / delta : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4
+  return (sector * 60 + 360) % 360
 }
 
 function linearize(channel: number): number {
@@ -70,8 +83,8 @@ describe('kontrast yardımcısı (formülün kendisi doğrulanır)', () => {
   })
 
   it('aynı renk için 1:1 verir ve simetriktir', () => {
-    expect(contrastRatio('#B63D0B', '#B63D0B')).toBeCloseTo(1, 5)
-    expect(contrastRatio('#121110', '#F5F2EC')).toBeCloseTo(contrastRatio('#F5F2EC', '#121110'), 10)
+    expect(contrastRatio('#2438D8', '#2438D8')).toBeCloseTo(1, 5)
+    expect(contrastRatio('#161615', '#FCFCFA')).toBeCloseTo(contrastRatio('#FCFCFA', '#161615'), 10)
   })
 
   it('bilinen bir referans değeri yeniden üretir (WCAG örneği)', () => {
@@ -85,7 +98,7 @@ describe('tokens.ts sözleşmesi', () => {
     expect(Object.keys(tokens).sort()).toEqual(['dark', 'light'])
   })
 
-  it.each(THEMES)('%s setinde 15 semantik anahtarın tamamı tanımlı', (theme) => {
+  it.each(THEMES)('%s setinde 18 semantik anahtarın tamamı tanımlı', (theme) => {
     expect(Object.keys(tokens[theme]).sort()).toEqual([...TOKEN_NAMES].sort())
   })
 
@@ -111,13 +124,26 @@ describe('tokens.ts sözleşmesi', () => {
     }
   })
 
-  it('Kor & Kemik adlandırılmış çekirdek renkleri birebir korunuyor', () => {
-    expect(tokens.light.bg).toBe('#F5F2EC') // Kemik
-    expect(tokens.dark.bg).toBe('#121110') // Gece
-    expect(tokens.light.accent).toBe('#B63D0B') // Kor
-    expect(tokens.dark.accent).toBe('#FF8A4C') // Kor, koyu tema durağı
-    expect(tokens.light.info).toBe('#0E6E78') // Su
-    expect(tokens.dark.info).toBe('#4CC3CF') // Su, koyu tema durağı
+  it('Sıra çekirdek renkleri birebir korunuyor', () => {
+    expect(tokens.light.bg).toBe('#FCFCFA')
+    expect(tokens.dark.bg).toBe('#161615')
+    expect(tokens.light.brandSurface).toBe('#2438D8')
+    expect(tokens.dark.brandSurface).toBe('#425AEB')
+    expect(tokens.light.accent).toBe('#2438D8')
+    expect(tokens.dark.accent).toBe('#9DB2FF')
+    expect(tokens.light.info).toBe('#0A6580')
+    expect(tokens.dark.info).toBe('#66C8E0')
+  })
+
+  it('marka tek mavi ailedir: dolgu, vurgu ve açık vurgu aynı ton aralığında', () => {
+    // 225-240 degrees is blue; past 245 it reads as violet, which the identity rules out.
+    for (const theme of THEMES) {
+      for (const name of ['brandSurface', 'accent', 'accentSoft'] as const) {
+        const hue = hueOf(tokens[theme][name])
+        expect(hue, `${theme}.${name} tonu ${hue.toFixed(0)}`).toBeGreaterThanOrEqual(225)
+        expect(hue, `${theme}.${name} tonu ${hue.toFixed(0)}`).toBeLessThanOrEqual(240)
+      }
+    }
   })
 
   it('accentContrast ve focusRing sözleşmesi korunuyor (focusRing = accent)', () => {
@@ -145,10 +171,10 @@ describe('tokens.ts sözleşmesi', () => {
     }
   })
 
-  it('eski marka morları (violet-500, Menevis) hiçbir token değerinde yok', () => {
+  it('eski marka renkleri (morlar ve Kor) hiçbir token değerinde yok', () => {
     // Hex parçalı yazılıyor ki ratchet script'inin ham-hex sayacı bu dosyayı
     // yanlış pozitif olarak saymasın (ADR-0018: grep tabanlı sayaç).
-    const legacy = ['#8b' + '5cf6', '#5b' + '48d9', '#a7' + '9bff']
+    const legacy = ['#8b' + '5cf6', '#5b' + '48d9', '#a7' + '9bff', '#b63d0b', '#ff8a4c']
     for (const theme of THEMES) {
       for (const name of TOKEN_NAMES) {
         expect(legacy).not.toContain(tokens[theme][name].toLowerCase())
@@ -157,10 +183,10 @@ describe('tokens.ts sözleşmesi', () => {
   })
 })
 
-// ── Kontrast matrisi (marka kararı v2 §3) ─────────────────────────────────────
+// ── Kontrast matrisi (ADR-0033) ───────────────────────────────────────────────
 // Açık temada metin token'ları bg / surface (= surfaceRaised) / surfaceSunken üstünde;
 // koyu temada bg / surface / surfaceSunken / surfaceRaised üstünde ölçülür. Beklenen
-// değerler öneride hesaplanıp yayımlanan matristir (2 ondalığa yuvarlanmış).
+// değerler ADR-0033'te yayımlanan matristir (2 ondalığa yuvarlanmış).
 const GROUNDS: Record<ThemeName, TokenName[]> = {
   light: ['bg', 'surface', 'surfaceSunken'],
   dark: ['bg', 'surface', 'surfaceSunken', 'surfaceRaised'],
@@ -168,26 +194,28 @@ const GROUNDS: Record<ThemeName, TokenName[]> = {
 
 const MATRIX: Record<ThemeName, Partial<Record<TokenName, number[]>>> = {
   light: {
-    textPrimary: [16.33, 18.25, 14.82],
-    textSecondary: [6.42, 7.17, 5.82],
-    accent: [5.13, 5.74, 4.66],
-    focusRing: [5.13, 5.74, 4.66],
-    success: [5.08, 5.68, 4.61],
-    warning: [5.24, 5.86, 4.76],
-    danger: [6.06, 6.78, 5.5],
-    info: [5.34, 5.97, 4.84],
-    borderControl: [3.85, 4.3, 3.49],
+    textPrimary: [17.49, 17.96, 15.71],
+    textSecondary: [6.86, 7.04, 6.16],
+    accent: [7.77, 7.98, 6.98],
+    focusRing: [7.77, 7.98, 6.98],
+    success: [5.72, 5.88, 5.14],
+    warning: [6.14, 6.31, 5.52],
+    danger: [6.01, 6.17, 5.4],
+    info: [6.42, 6.59, 5.77],
+    borderControl: [4.22, 4.33, 3.79],
+    brandSurface: [7.77, 7.98, 6.98],
   },
   dark: {
-    textPrimary: [16.46, 15.15, 17.26, 13.84],
-    textSecondary: [7.19, 6.62, 7.54, 6.05],
-    accent: [8.08, 7.43, 8.47, 6.79],
-    focusRing: [8.08, 7.43, 8.47, 6.79],
-    success: [9.17, 8.44, 9.62, 7.71],
-    warning: [10.25, 9.44, 10.75, 8.62],
-    danger: [6.94, 6.39, 7.28, 5.84],
-    info: [8.99, 8.28, 9.43, 7.57],
-    borderControl: [3.98, 3.66, 4.17, 3.34],
+    textPrimary: [15.98, 14.57, 16.93, 12.7],
+    textSecondary: [8.39, 7.65, 8.89, 6.67],
+    accent: [8.83, 8.05, 9.36, 7.02],
+    focusRing: [8.83, 8.05, 9.36, 7.02],
+    success: [9.13, 8.33, 9.67, 7.26],
+    warning: [9.34, 8.52, 9.89, 7.42],
+    danger: [8.3, 7.56, 8.79, 6.59],
+    info: [9.4, 8.57, 9.96, 7.47],
+    borderControl: [4.87, 4.44, 5.15, 3.87],
+    brandSurface: [3.36, 3.06, 3.56, 2.67],
   },
 }
 
@@ -240,7 +268,7 @@ describe('kontrast matrisi — her metin token her yüzeyde AA, her kontrol sın
         expect(contrastRatio(tokens[theme].textPrimary, tokens[theme].bg)).toBeGreaterThanOrEqual(7)
       })
 
-      it('accentContrast kor dolgu üstünde ≥ 4.5:1', () => {
+      it('accentContrast vurgu dolgusu üstünde ≥ 4.5:1', () => {
         expect(
           contrastRatio(tokens[theme].accentContrast, tokens[theme].accent)
         ).toBeGreaterThanOrEqual(4.5)
@@ -248,14 +276,44 @@ describe('kontrast matrisi — her metin token her yüzeyde AA, her kontrol sın
     })
   }
 
-  it('accentContrast / accent yayımlanan değerleri tutar (5.74 / 8.08)', () => {
-    expect(contrastRatio(tokens.light.accentContrast, tokens.light.accent)).toBeCloseTo(5.74, 2)
-    expect(contrastRatio(tokens.dark.accentContrast, tokens.dark.accent)).toBeCloseTo(8.08, 2)
+  it('accentContrast / accent yayımlanan değerleri tutar (7.98 / 8.83)', () => {
+    expect(contrastRatio(tokens.light.accentContrast, tokens.light.accent)).toBeCloseTo(7.98, 2)
+    expect(contrastRatio(tokens.dark.accentContrast, tokens.dark.accent)).toBeCloseTo(8.835, 2)
   })
 
-  it('dolgu üstü metin: beyaz/success 5.68, beyaz/danger 6.78 (açık tema)', () => {
-    expect(contrastRatio('#FFFFFF', tokens.light.success)).toBeCloseTo(5.68, 2)
-    expect(contrastRatio('#FFFFFF', tokens.light.danger)).toBeCloseTo(6.78, 2)
+  it('dolgu üstü metin: beyaz/success 5.88, beyaz/danger 6.17 (açık tema)', () => {
+    expect(contrastRatio('#FFFFFF', tokens.light.success)).toBeCloseTo(5.88, 2)
+    expect(contrastRatio('#FFFFFF', tokens.light.danger)).toBeCloseTo(6.17, 2)
+  })
+
+  it('dolu marka öğesi: etiketi ≥ 4.5:1, kendisi sayfa ve kart üstünde ≥ 3:1', () => {
+    expect(contrastRatio(tokens.light.brandContrast, tokens.light.brandSurface)).toBeCloseTo(
+      7.98,
+      2
+    )
+    expect(contrastRatio(tokens.dark.brandContrast, tokens.dark.brandSurface)).toBeCloseTo(5.39, 2)
+    for (const theme of THEMES) {
+      const t = tokens[theme]
+      expect(contrastRatio(t.brandContrast, t.brandSurface)).toBeGreaterThanOrEqual(4.5)
+      for (const ground of ['bg', 'surface', 'surfaceSunken'] as const) {
+        const ratio = contrastRatio(t.brandSurface, t[ground])
+        expect(
+          ratio,
+          `${theme}: brandSurface / ${ground} = ${ratio.toFixed(2)}`
+        ).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  it('accentSoft üstünde metin ve vurgu ≥ 4.5:1', () => {
+    for (const theme of THEMES) {
+      for (const fg of TEXT_TOKENS) {
+        const ratio = contrastRatio(tokens[theme][fg], tokens[theme].accentSoft)
+        expect(ratio, `${theme}: ${fg} / accentSoft = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(
+          4.5
+        )
+      }
+    }
   })
 
   it('durum dolguları üstündeki `text-surface` iki temada da ≥ 4.5:1', () => {
@@ -286,15 +344,15 @@ describe('kontrast matrisi — her metin token her yüzeyde AA, her kontrol sın
 
 describe('hexToRgbChannels — Tailwind <alpha-value> köprüsü', () => {
   it("hex'i boşlukla ayrılmış ham RGB kanallarına çevirir", () => {
-    expect(hexToRgbChannels('#B63D0B')).toBe('182 61 11')
-    expect(hexToRgbChannels('#F5F2EC')).toBe('245 242 236')
-    expect(hexToRgbChannels('#121110')).toBe('18 17 16')
+    expect(hexToRgbChannels('#2438D8')).toBe('36 56 216')
+    expect(hexToRgbChannels('#FCFCFA')).toBe('252 252 250')
+    expect(hexToRgbChannels('#161615')).toBe('22 22 21')
     expect(hexToRgbChannels('#000000')).toBe('0 0 0')
     expect(hexToRgbChannels('#FFFFFF')).toBe('255 255 255')
   })
 
   it('küçük harfli hex de kabul edilir', () => {
-    expect(hexToRgbChannels('#ff8a4c')).toBe('255 138 76')
+    expect(hexToRgbChannels('#9db2ff')).toBe('157 178 255')
   })
 
   it('çıktı rgb() SARMALAYICISI içermez — aksi hâlde opaklık değiştiricileri sessizce bozulur', () => {

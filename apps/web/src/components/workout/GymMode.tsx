@@ -9,7 +9,7 @@
 // KİMLİK (ADR-0018 Katman B): bu ekran yeniden yazıldığı için eski dil burada
 // dönüştürülmüş hâlde doğar — 900 ağırlık sınıfı, 24px yarıçap sınıfı, gradyan
 // ve ham gri/slate renkleri YOKTUR; yalnızca semantik token'lar (`bg-surface`,
-// `text-fg`, `text-fg-muted`, `bg-accent`, `rounded-panel`/`rounded-card`/
+// `text-fg`, `text-fg-muted`, `bg-brand`, `rounded-panel`/`rounded-card`/
 // `rounded-control`) kullanılır. Eski sınıf adları burada LİTERAL yazılmaz:
 // ratchet ham alt-dize sayar, yorumdaki bir örnek bile sayaca girerdi.
 //
@@ -360,7 +360,7 @@ export default function GymMode({
               <button
                 type="button"
                 onClick={onCompleteSet}
-                className="w-full rounded-control bg-accent py-4 text-base font-bold text-accent-fg active:scale-[0.97]"
+                className="w-full rounded-control bg-brand py-4 text-base font-bold text-brand-fg active:scale-[0.97]"
               >
                 {currentSet === currentExercise.sets ? 'Son Seti Tamamla' : 'Seti Tamamla'}
               </button>

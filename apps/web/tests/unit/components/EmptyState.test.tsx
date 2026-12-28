@@ -46,6 +46,6 @@ describe('EmptyState', () => {
     const decorative = container.querySelectorAll('[aria-hidden="true"]')
     expect(decorative).toHaveLength(1)
     expect(decorative[0]?.tagName.toLowerCase()).toBe('svg')
-    expect(decorative[0]?.getAttribute('viewBox')).toBe('0 0 48 48')
+    expect(decorative[0]?.getAttribute('viewBox')).toBe('0 0 32 32')
   })
 })
