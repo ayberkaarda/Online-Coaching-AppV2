@@ -107,14 +107,13 @@ export function ActiveSession({ workout, logs, planExerciseIds, onClose }: Activ
   function save() {
     if (!values) return
     setScale(values.scale)
-    logSet(values)
-    haptic.success()
+    if (logSet(values)) haptic.success()
   }
 
   function finish(difficulty: number | null) {
-    const count = workout.sets.length
+    const count = countedSets(workout.sets)
+    if (!finishWorkout(difficulty)) return
     onClose()
-    finishWorkout(difficulty)
     notify.success(count > 0 ? `Antrenman bitti, ${count} set` : 'Antrenman bitti')
   }
 

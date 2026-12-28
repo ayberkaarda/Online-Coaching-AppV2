@@ -28,7 +28,7 @@ import { useEffect, useRef } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 
 import { useCurrentUserId } from '../useCurrentUserId'
-import { restoreActiveWorkout } from '../workout/activeWorkout'
+import { openWorkouts } from '../workout/activeWorkout'
 import { flushQueue, type OpHandlers } from './engine'
 import {
   initQueue,
@@ -36,6 +36,7 @@ import {
   markSynced,
   pendingCount,
   pendingItems,
+  queueOwner,
   setQueueOwner,
 } from './queue'
 import { onFlushRequest, refreshPendingCount } from './syncStore'
@@ -60,12 +61,13 @@ export function SyncEngine(): null {
   const userId = useCurrentUserId()
 
   // Yeniden render'a karşı sabit tutulacak zamanlayıcı/kilit/backoff durumu.
-  const flushingRef = useRef(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const attemptRef = useRef(0)
 
   useEffect(() => {
     let cancelled = false
+    // Per account: a request of the previous one that still hangs must not hold back this one.
+    let flushing = false
 
     function clearTimer(): void {
       if (timerRef.current !== null) {
@@ -84,23 +86,25 @@ export function SyncEngine(): null {
     }
 
     async function runFlush(): Promise<void> {
-      if (cancelled || flushingRef.current) return
+      if (cancelled || flushing) return
       if (pendingCount() === 0) {
         clearTimer()
         attemptRef.current = 0
         refreshPendingCount()
         return
       }
-      flushingRef.current = true
+      flushing = true
       let failed = true
       try {
         const result = await flushQueue(supabase, {
+          owner: () => (cancelled ? null : queueOwner()),
           pendingItems,
           markSynced,
           markFailed,
           handlers: opHandlers,
         })
         refreshPendingCount()
+        if (cancelled) return
         if (result.synced > 0) {
           // The screens read finished workouts and past sets from the server.
           void queryClient.invalidateQueries({ queryKey: queryKeyRoots.workoutLogs })
@@ -114,9 +118,9 @@ export function SyncEngine(): null {
         }
         failed = result.failed
       } finally {
-        flushingRef.current = false
+        flushing = false
       }
-      // Items added while this flush was running were skipped by `flushingRef`; send them now
+      // Items added while this flush was running were skipped by `flushing`; send them now
       // instead of waiting for the next tap or the next return to the foreground.
       if (!failed && pendingCount() > 0) void runFlush()
     }
@@ -130,7 +134,7 @@ export function SyncEngine(): null {
     // 1) Mount: tabloyu kur, sayacı tazele, ilk flush (crash recovery drenajı).
     initQueue()
     setQueueOwner(userId ?? null)
-    restoreActiveWorkout()
+    openWorkouts(userId ?? null)
     refreshPendingCount()
     flushNow()
 

@@ -73,6 +73,7 @@ test('flushQueue FIFO işler, hepsini markSynced eder', async () => {
       status: 'pending',
       attempt_count: 0,
       created_at: 't',
+      client_id: 'c1',
       session_id: null,
     },
     {
@@ -83,10 +84,12 @@ test('flushQueue FIFO işler, hepsini markSynced eder', async () => {
       status: 'pending',
       attempt_count: 0,
       created_at: 't',
+      client_id: 'c1',
       session_id: null,
     },
   ]
   const result = await flushQueue(fakeSupabase, {
+    owner: () => 'c1',
     pendingItems: () => items,
     markSynced: (id) => {
       synced.push(id)
@@ -111,6 +114,7 @@ test('flushQueue ilk hatada DURUR (FIFO), kalanı işlemez, markFailed eder', as
     create_set: async () => {
       throw new Error('should-not-run')
     },
+    delete_set: async () => {},
     complete_session: async () => {},
   }
   const synced: number[] = []
@@ -124,6 +128,7 @@ test('flushQueue ilk hatada DURUR (FIFO), kalanı işlemez, markFailed eder', as
       status: 'pending',
       attempt_count: 0,
       created_at: 't',
+      client_id: 'c1',
       session_id: null,
     },
     {
@@ -134,10 +139,12 @@ test('flushQueue ilk hatada DURUR (FIFO), kalanı işlemez, markFailed eder', as
       status: 'pending',
       attempt_count: 0,
       created_at: 't',
+      client_id: 'c1',
       session_id: null,
     },
   ]
   const result = await flushQueue(fakeSupabase, {
+    owner: () => 'c1',
     pendingItems: () => items,
     markSynced: (id) => {
       synced.push(id)
@@ -153,4 +160,47 @@ test('flushQueue ilk hatada DURUR (FIFO), kalanı işlemez, markFailed eder', as
   assert.equal(result.synced, 0)
   assert.equal(result.remaining, 2) // 2 öğe hâlâ pending
   assert.equal(result.failed, true)
+})
+
+test('a flush ends as soon as the account changes', async () => {
+  const item = (id: number, clientId: string) => ({
+    id,
+    op: 'complete_session' as const,
+    payload: `{"id":"s${id}"}`,
+    client_mutation_id: null,
+    status: 'pending',
+    attempt_count: 0,
+    created_at: 't',
+    client_id: clientId,
+    session_id: `s${id}`,
+  })
+  let owner: string | null = 'c1'
+  const sent: string[] = []
+  const synced: number[] = []
+  const deps = {
+    owner: () => owner,
+    pendingItems: () => [item(1, 'c1'), item(2, 'c1'), item(3, 'c1')],
+    markSynced: (id: number) => {
+      synced.push(id)
+    },
+    markFailed: () => assert.fail('an item that was not sent has not failed'),
+    handlers: {
+      ...makeSpyHandlers().handlers,
+      complete_session: async (_s: unknown, payload: unknown) => {
+        sent.push((payload as { id: string }).id)
+        // Someone else signs in while the second request is on its way.
+        if (sent.length === 2) owner = 'c2'
+      },
+    },
+  }
+  const result = await flushQueue(fakeSupabase, deps)
+  assert.deepEqual(sent, ['s1', 's2'])
+  assert.deepEqual(synced, [1, 2])
+  assert.equal(result.remaining, 1)
+
+  // An item of someone else is never sent, whatever the store returned; nor is any after sign-out.
+  assert.equal((await flushQueue(fakeSupabase, deps)).synced, 0)
+  owner = null
+  assert.equal((await flushQueue(fakeSupabase, deps)).synced, 0)
+  assert.equal(sent.length, 2)
 })

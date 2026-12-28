@@ -16,6 +16,9 @@
 //     on each other, and go on with the next workout. One bad item must not hold back
 //     everything logged after it.
 // Either way the item stays pending and is tried again on the next flush.
+//
+// The client sends with the session of whoever is signed in at that moment, so the account is
+// checked before every item. When it changed, the flush ends; the rest waits for its owner.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -83,6 +86,8 @@ function isRefused(error: unknown): boolean {
 
 /** `flushQueue`'nun enjekte bağımlılıkları — kuyruk deposu + handler eşlemesi. */
 export interface FlushDeps {
+  /** The account whose items may be sent now; `null` ends the flush. */
+  owner: () => string | null
   pendingItems: () => QueueItem[]
   markSynced: (id: number) => void
   markFailed: (id: number) => void
@@ -103,11 +108,13 @@ export async function flushQueue(
   supabase: SupabaseClient<Database>,
   deps: FlushDeps
 ): Promise<FlushResult> {
+  const owner = deps.owner()
   const items = deps.pendingItems()
   const blocked = new Set<string>()
   let synced = 0
   let failed = false
   for (const item of items) {
+    if (owner === null || deps.owner() !== owner || item.client_id !== owner) break
     if (item.session_id !== null && blocked.has(item.session_id)) continue
     try {
       await sendItem(supabase, item, deps.handlers)

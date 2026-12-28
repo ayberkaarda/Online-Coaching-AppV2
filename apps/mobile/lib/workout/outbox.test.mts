@@ -14,13 +14,25 @@ const api = {
   runSync: (sql, ...params) => void db.prepare(sql).run(...params),
   getAllSync: (sql, ...params) => db.prepare(sql).all(...params),
   getFirstSync: (sql, ...params) => db.prepare(sql).get(...params) ?? null,
+  withTransactionSync: (task) => {
+    db.exec('BEGIN')
+    try {
+      task()
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  },
 }
 export const getSyncDb = () => api`
+
+const DB_URL = `data:text/javascript,${encodeURIComponent(dbStub)}`
 
 registerHooks({
   resolve: (specifier, context, next) =>
     specifier === './db' || specifier === '../sync/db'
-      ? { url: `data:text/javascript,${encodeURIComponent(dbStub)}`, shortCircuit: true }
+      ? { url: DB_URL, shortCircuit: true }
       : next(specifier, context),
 })
 
@@ -30,9 +42,34 @@ const store = await import('./activeWorkout.ts')
 const { loadActiveWorkout } = await import('./storage.ts')
 const api = await import('../../../../packages/api-client/src/api/workout-session.ts')
 
+const db = (await import(DB_URL)).getSyncDb()
+
+// The table of the previous app version, with a workout that was logged but not fully sent.
+db.execSync(`CREATE TABLE sync_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, payload TEXT NOT NULL,
+  client_mutation_id TEXT, status TEXT NOT NULL DEFAULT 'pending',
+  attempt_count INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);`)
+const addOld = (op: string, payload: string, status = 'pending') =>
+  db.runSync(
+    'INSERT INTO sync_queue (op, payload, status, created_at) VALUES (?, ?, ?, ?);',
+    op,
+    payload,
+    status,
+    't'
+  )
+addOld('create_session', '{"id":"old-1","client_id":"old-client"}', 'synced')
+addOld('create_set', '{"client_id":"old-client","session_id":"old-1"}')
+addOld('complete_session', '{"id":"old-1"}')
+addOld('complete_session', '{"id":"unknown"}')
+addOld('complete_session', 'not json')
+
 queue.initQueue()
-queue.setQueueOwner('client-1')
-loadActiveWorkout()
+signIn('client-1')
+
+function signIn(clientId: string | null): void {
+  queue.setQueueOwner(clientId)
+  store.openWorkouts(clientId)
+}
 
 const PLAN = [
   { planExerciseId: 'row-heavy', name: 'Squat', sets: 1, reps: 5, weightKg: 100, videoUrl: null },
@@ -56,6 +93,8 @@ let online = true
 /** Answer for a call; `null` accepts it. */
 let refuse: (call: Call) => { code: string; message: string } | null = () => null
 let calls: Call[] = []
+/** Rows that an update, delete or read matches. */
+let rowsFor: (call: Call) => unknown[] = () => [{ id: 'row' }]
 
 const supabase = {
   from(table: string) {
@@ -65,7 +104,8 @@ const supabase = {
         const error = online ? refuse(call) : { message: 'offline', code: '' }
         if (error) return { data: null, error }
         calls.push(call)
-        return { data: body ?? null, error: null }
+        // `workout_sessions` has the row unless a test hides it; `insert` returns its own.
+        return { data: body && op !== 'update' ? body : rowsFor(call), error: null }
       }
       const chain = {
         eq(column: string, value: unknown) {
@@ -84,12 +124,14 @@ const supabase = {
       upsert: (body: Record<string, unknown>) => start('upsert', body),
       update: (body: Record<string, unknown>) => start('update', body),
       delete: () => start('delete'),
+      select: () => start('select'),
     }
   },
 } as never
 
 const flush = () =>
   flushQueue(supabase, {
+    owner: queue.queueOwner,
     pendingItems: queue.pendingItems,
     markSynced: queue.markSynced,
     markFailed: queue.markFailed,
@@ -104,6 +146,9 @@ const flush = () =>
 beforeEach(async () => {
   online = true
   refuse = () => null
+  rowsFor = () => [{ id: 'row' }]
+  signIn('client-1')
+  store.finishWorkout(null)
   await flush()
   calls = []
 })
@@ -229,11 +274,11 @@ test('an exercise outside the plan has no plan row', async () => {
 test('the running workout survives a closed app and is cleared when it is finished', () => {
   store.startWorkout('client-1', PLAN)
   store.logSet(SET)
-  const saved = loadActiveWorkout()
+  const saved = loadActiveWorkout('client-1')
   assert.equal(saved?.id, store.getActiveWorkout()?.id)
   assert.equal(saved?.sets.length, 1)
   store.finishWorkout(null)
-  assert.equal(loadActiveWorkout(), null)
+  assert.equal(loadActiveWorkout('client-1'), null)
 })
 
 test('a refused workout does not hold back the next one', async () => {
@@ -288,4 +333,82 @@ test('a set carries the time it was done, not the time it was sent', async () =>
   const doneAt = Date.parse(String(calls[1]?.body?.created_at))
   assert.ok(doneAt <= before && before - doneAt < 5000)
   store.finishWorkout(null)
+})
+
+test('items of an older app version go only to the account they can be traced to', () => {
+  const old = () => queue.pendingItems().map((item) => [item.op, item.session_id])
+  assert.deepEqual(old(), [], 'the signed-in client-1 gets none of them')
+  signIn('old-client')
+  assert.deepEqual(old(), [
+    ['create_set', 'old-1'],
+    ['complete_session', 'old-1'],
+  ])
+  const waiting = db.getAllSync(
+    `SELECT payload FROM sync_queue WHERE status = 'pending' AND client_id IS NULL;`
+  )
+  assert.equal(waiting.length, 2, 'the rest is kept, but belongs to nobody')
+})
+
+test('a running workout stays with its client when another one uses the phone', () => {
+  store.startWorkout('client-1', PLAN)
+  store.logSet(SET)
+  const mine = store.getActiveWorkout()?.id
+
+  signIn(null)
+  assert.equal(store.getActiveWorkout(), null)
+  signIn('client-2')
+  assert.equal(store.getActiveWorkout(), null)
+  store.startWorkout('client-2', [])
+  assert.notEqual(store.getActiveWorkout()?.id, mine)
+
+  signIn('client-1')
+  assert.equal(store.getActiveWorkout()?.id, mine)
+  assert.equal(store.getActiveWorkout()?.sets.length, 1)
+  store.startWorkout('client-1', PLAN)
+  assert.equal(store.getActiveWorkout()?.id, mine, 'a running workout is not replaced')
+  signIn('client-2')
+  store.finishWorkout(null)
+})
+
+test('a set or an ending that cannot be queued is not shown as done either', () => {
+  store.startWorkout('client-1', PLAN)
+  const before = queue.pendingCount()
+  db.execSync(
+    `CREATE TRIGGER full BEFORE INSERT ON sync_queue BEGIN SELECT RAISE(ABORT, 'disk full'); END;`
+  )
+  try {
+    assert.equal(store.logSet(SET), false)
+    assert.equal(store.finishWorkout(null), false)
+  } finally {
+    db.execSync('DROP TRIGGER full;')
+  }
+  assert.equal(queue.pendingCount(), before)
+  assert.equal(store.getActiveWorkout()?.sets.length, 0)
+  assert.equal(loadActiveWorkout('client-1')?.sets.length, 0)
+  assert.equal(store.logSet(SET), true)
+  assert.equal(loadActiveWorkout('client-1')?.sets.length, 1)
+})
+
+test('finishing that changes no row stays in the queue', async () => {
+  store.startWorkout('client-1', PLAN)
+  store.finishWorkout(null)
+  rowsFor = () => []
+  const result = await flush()
+  assert.deepEqual([result.synced, result.failed], [1, true])
+  assert.equal(queue.pendingItems()[0]?.op, 'complete_session')
+  rowsFor = () => [{ id: 'row' }]
+  assert.equal((await flush()).synced, 1)
+})
+
+test('undo of a set that never reached the server is fine, a hidden workout is not', async () => {
+  store.startWorkout('client-1', PLAN)
+  store.logSet(SET)
+  await flush()
+  store.undoLastSet()
+  rowsFor = () => []
+  assert.equal((await flush()).failed, true)
+  assert.equal(queue.pendingCount(), 1)
+  // The workout is visible and the set is not in it.
+  rowsFor = (call) => (call.table === 'workout_sessions' ? [{ id: 'row' }] : [])
+  assert.equal((await flush()).synced, 1)
 })
