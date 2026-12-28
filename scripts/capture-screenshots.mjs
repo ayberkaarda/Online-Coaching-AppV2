@@ -279,7 +279,9 @@ async function stepUpCoach(page, generateTotp) {
   }
 
   await page.goto(`${BASE_URL}/`)
-  await page.getByText('Koç Paneli', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 })
+  await page
+    .getByRole('navigation', { name: 'Koç paneli' })
+    .waitFor({ state: 'visible', timeout: 30_000 })
 }
 
 // ---------------------------------------------------------------------------
@@ -320,47 +322,15 @@ async function openTab(page, namePattern) {
 // KARELER
 // ---------------------------------------------------------------------------
 
-/**
- * 1) KOÇ PANELİ — `/users` (Kullanıcı Yönetim Merkezi).
- *
- * `/` yerine BURASI seçildi: `/` koçta da danışanla AYNI sekme şeridini
- * gösteriyor, yani "koça özgü" olan tek şey danışan seçici oluyor. `/users`
- * ise koçun gerçek çalışma ekranı: bekleyen form check kuyruğu, danışan
- * portföyü ve seçili danışanın GÜN HASSASİYETLİ etkinlik özeti bir arada.
- */
+/** 1) KOÇ PANELİ — danışan sayfası: liste, özet ve geniş ekranda sohbet bir arada. */
 async function captureCoachPanel(page) {
-  await page.goto(`${BASE_URL}/users`)
-  await page.getByText('Danışan Portföyü', { exact: true }).waitFor({ state: 'visible' })
+  await page.goto(`${BASE_URL}/clients`)
+  await page.getByLabel('Danışan ara').fill(CLIENT_FULL_NAME)
+  await page.getByRole('button', { name: CLIENT_FULL_NAME }).first().click()
+  await page.getByRole('heading', { level: 1, name: CLIENT_FULL_NAME }).waitFor()
+  await page.getByLabel('Danışan ara').fill('')
   await page.waitForLoadState('networkidle')
-
-  // Portföy kartına tıklamak seçili danışanın slide-over'ını açar; koçun asıl
-  // "özet" yüzeyi burasıdır (trend + makro + etkinlik özeti tek yerde).
-  await page
-    .getByRole('button', { name: new RegExp(CLIENT_FULL_NAME) })
-    .first()
-    .click()
-  const drawer = page.getByRole('dialog')
-  await drawer.waitFor({ state: 'visible' })
-  await drawer.getByText('Etkinlik Özeti', { exact: true }).waitFor({ state: 'visible' })
-  // Seed serisi sabit tarihlidir; zaman ilerledikçe varsayılan 30 günlük aralık
-  // onu dışarıda bırakır ve kilo trendi boş görünür. 90 gün, Gelişim karesiyle aynı.
-  await drawer
-    .getByRole('group', { name: 'Trend aralığı' })
-    .getByRole('button', { name: '90 gün', exact: true })
-    .click()
-  await page.waitForLoadState('networkidle')
-
-  // Etkinlik özeti kartının ALTI viewport'un altına hizalanır: üstte makro
-  // grafiği kalır, altta (poz fotoğrafı olmayan) kıyaslama bölümü kadraja
-  // girmez. `scrollIntoViewIfNeeded` bunu garanti etmez — minimum kaydırma
-  // yapar ve sonuç, kartın drawer'daki konumuna göre değişir.
-  await drawer.evaluate((node) => {
-    const heading = Array.from(node.querySelectorAll('h3')).find((element) =>
-      element.textContent?.trim().startsWith('Etkinlik Özeti')
-    )
-    heading?.closest('div')?.scrollIntoView({ block: 'end' })
-  })
-  // Tıklamadan kalan imleç kaydırma sonrası grafiğin üstüne düşüp tooltip açmasın.
+  // Tıklamadan kalan imleç bir grafiğin üstüne düşüp tooltip açmasın.
   await page.mouse.move(0, 0)
   await page.waitForTimeout(500)
   await dismissToasts(page)
