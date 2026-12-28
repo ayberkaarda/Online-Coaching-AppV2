@@ -73,7 +73,9 @@ export function Stepper({
       {label}
       <View
         style={{
-          borderWidth: 1,
+          borderWidth: draft === null ? 1 : 2,
+          // The thicker ring grows outwards, so the value does not move.
+          margin: draft === null ? 0 : -1,
           borderColor: draft === null ? theme.colors.borderControl : theme.colors.focusRing,
           borderRadius: theme.radius.control,
           backgroundColor: theme.colors.surface,
