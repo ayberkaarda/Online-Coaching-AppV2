@@ -1,6 +1,6 @@
 # 0012 — PWA'nın korunması ve build'in `next build --webpack` ile alınması
 
-- **Durum:** Kabul edildi
+- **Durum:** Geçersiz, yerine [0032](0032-serwist-ve-turbopack.md) geçti
 - **Tarih:** 2026-08-16
 - **Karar verenler:** Proje sahibi
 
