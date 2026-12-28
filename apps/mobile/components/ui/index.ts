@@ -1,15 +1,20 @@
-// Danışan uygulamasının paylaşılan görsel ilkelleri. Koç paneli
-// (B-065) mobile geldiğinde de bu kümeyi tüketecek — bu yüzden tek giriş noktası.
+// Shared visual primitives of the client app and the coach screens.
 
 export { Badge } from './Badge'
 export { Button } from './Button'
 export { Card } from './Card'
-export { Icon, ICON_STROKE, icons, type IconName } from './Icon'
+export { ChipGroup, type ChipOption } from './ChipGroup'
+export { Icon, type IconName } from './Icon'
 export { IconButton } from './IconButton'
 export { Input } from './Input'
-export { ProgressRing, ringProgress } from './ProgressRing'
+export { ListRow } from './ListRow'
+export { PressableScale } from './PressableScale'
+export { ProgressBar } from './ProgressBar'
 export { SarmalMark } from './SarmalMark'
-export { Screen } from './Screen'
+export { bleed, GUTTER, Screen } from './Screen'
+export { ScreenTitle } from './ScreenTitle'
 export { SectionHeader } from './SectionHeader'
+export { Sheet } from './Sheet'
+export { Skeleton, SkeletonRows } from './Skeleton'
 export { EmptyState, ErrorState, LoadingState } from './States'
 export { Body, Heading, Label, Mono } from './Text'

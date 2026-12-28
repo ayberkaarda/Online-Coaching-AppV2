@@ -21,10 +21,16 @@ export async function registerPushToken(
   if (error) throw wrapSupabaseError(error, { table: 'device_push_tokens', op: 'upsert' })
 }
 
+/** Deletes this device's row. False when the signed-in user has no row with this token. */
 export async function removePushToken(
   client: SupabaseClient<Database>,
   token: string
-): Promise<void> {
-  const { error } = await client.from('device_push_tokens').delete().eq('token', token)
+): Promise<boolean> {
+  const { data, error } = await client
+    .from('device_push_tokens')
+    .delete()
+    .eq('token', token)
+    .select('id')
   if (error) throw wrapSupabaseError(error, { table: 'device_push_tokens', op: 'delete' })
+  return data.length > 0
 }

@@ -1,5 +1,7 @@
-import { PlaceholderScreen } from '../components/PlaceholderScreen'
+import { View } from 'react-native'
+
 import { SignOutButton } from '../components/SignOutButton'
+import { Body, Heading, Screen } from '../components/ui'
 
 // FAKTÖRSÜZ KOÇ (nadir) — ADR-0028: koç acil-erişim paneli aal2 step-up ile kapılıdır ve
 // step-up mevcut bir TOTP faktörü gerektirir. Kayıt (QR okutma) mobilde SUNULMAZ (Karar 1) —
@@ -7,12 +9,15 @@ import { SignOutButton } from '../components/SignOutButton'
 // boş/hatalı deneyim yerine) anlamlı, kısa bir yönlendirmeye çevirir.
 export default function CoachNoMfaScreen() {
   return (
-    <PlaceholderScreen
-      title="Önce iki adımlı doğrulama"
-      description="Acil-erişim paneli için hesabınızda iki adımlı doğrulama kurulu olmalı. Kurulum (QR kod) yalnızca web uygulamasındadır; kurduktan sonra buradan kodla giriş yapabilirsiniz."
-      icon="shield"
-    >
+    <Screen center edgeTop>
+      <View style={{ gap: 8 }}>
+        <Heading variant="displayLg">Önce iki adımlı doğrulama</Heading>
+        <Body color="textSecondary">
+          Danışan bilgilerini açmak için hesabında iki adımlı doğrulama gerekir. Kurulum web
+          uygulamasında. Kurduktan sonra buradan kodla girersin.
+        </Body>
+      </View>
       <SignOutButton />
-    </PlaceholderScreen>
+    </Screen>
   )
 }

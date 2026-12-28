@@ -44,28 +44,48 @@ export const fontFamily = {
 /** Default figures are proportional; data needs equal widths or a counter jitters. */
 const tabular: Pick<TextStyle, 'fontVariant'> = { fontVariant: ['tabular-nums'] }
 
-// 1.25 scale: 12, 14, 16 (body), 20, 25, 31, 39, 49. Line height 1.5 for body, 1.15 for
-// headings. `mono*` is the data role: same family, tabular figures.
+// Six sizes: 44, 30, 21, 17 (body), 15, 13. Weight and colour separate the roles, not more
+// sizes. `action` (19) is only for the one large button of a screen. `mono*` is the data
+// role: same family, tabular figures.
 export const typography = {
-  displayXl: { fontFamily: fontFamily.displayBold, fontSize: 39, lineHeight: 45 },
-  displayLg: { fontFamily: fontFamily.displayBold, fontSize: 31, lineHeight: 36 },
-  displayMd: { fontFamily: fontFamily.displaySemibold, fontSize: 25, lineHeight: 29 },
-  displaySm: { fontFamily: fontFamily.displaySemibold, fontSize: 20, lineHeight: 23 },
-  bodyLg: { fontFamily: fontFamily.bodyRegular, fontSize: 16, lineHeight: 24 },
-  body: { fontFamily: fontFamily.bodyRegular, fontSize: 16, lineHeight: 24 },
-  bodyMedium: { fontFamily: fontFamily.bodyMedium, fontSize: 16, lineHeight: 24 },
-  bodySm: { fontFamily: fontFamily.bodyRegular, fontSize: 14, lineHeight: 21 },
-  label: { fontFamily: fontFamily.bodySemibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.72 },
-  monoXl: { ...tabular, fontFamily: fontFamily.mono, fontSize: 49, lineHeight: 56 },
-  monoLg: { ...tabular, fontFamily: fontFamily.mono, fontSize: 25, lineHeight: 29 },
-  monoMd: { ...tabular, fontFamily: fontFamily.mono, fontSize: 16, lineHeight: 20 },
-  monoSm: { ...tabular, fontFamily: fontFamily.mono, fontSize: 14, lineHeight: 18 },
+  displayXl: {
+    fontFamily: fontFamily.displayBold,
+    fontSize: 44,
+    lineHeight: 48,
+    letterSpacing: -0.66,
+  },
+  displayLg: {
+    fontFamily: fontFamily.displayBold,
+    fontSize: 30,
+    lineHeight: 34,
+    letterSpacing: -0.3,
+  },
+  displayMd: { fontFamily: fontFamily.displaySemibold, fontSize: 21, lineHeight: 27 },
+  displaySm: { fontFamily: fontFamily.displaySemibold, fontSize: 17, lineHeight: 23 },
+  action: { fontFamily: fontFamily.bodySemibold, fontSize: 19, lineHeight: 25 },
+  body: { fontFamily: fontFamily.bodyRegular, fontSize: 17, lineHeight: 24 },
+  bodyMedium: { fontFamily: fontFamily.bodyMedium, fontSize: 17, lineHeight: 24 },
+  bodyStrong: { fontFamily: fontFamily.bodySemibold, fontSize: 17, lineHeight: 23 },
+  bodySm: { fontFamily: fontFamily.bodyRegular, fontSize: 15, lineHeight: 21 },
+  bodySmStrong: { fontFamily: fontFamily.bodySemibold, fontSize: 15, lineHeight: 21 },
+  label: { fontFamily: fontFamily.bodyMedium, fontSize: 15, lineHeight: 20 },
+  caption: { fontFamily: fontFamily.bodyMedium, fontSize: 13, lineHeight: 18 },
+  monoXl: {
+    ...tabular,
+    fontFamily: fontFamily.displayBold,
+    fontSize: 44,
+    lineHeight: 48,
+    letterSpacing: -0.66,
+  },
+  monoLg: { ...tabular, fontFamily: fontFamily.displayBold, fontSize: 30, lineHeight: 36 },
+  monoMd: { ...tabular, fontFamily: fontFamily.mono, fontSize: 17, lineHeight: 24 },
+  monoSm: { ...tabular, fontFamily: fontFamily.mono, fontSize: 15, lineHeight: 20 },
 } as const
 
 export type TypographyVariant = keyof typeof typography
 
-/** ≥31px display/sayaç metninde Dynamic Type tavanı. Gövde/UI'da tavan yok. */
-export const DISPLAY_SCALE_THRESHOLD = 31
+/** Large display text and counters stop growing at 1.5; body text has no ceiling. */
+export const DISPLAY_SCALE_THRESHOLD = 30
 export const DISPLAY_MAX_FONT_SCALE = 1.5
 
 // ── Shadow: none. Surfaces separate by colour and a 1px border in both themes. The key stays

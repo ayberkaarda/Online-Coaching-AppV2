@@ -44,7 +44,7 @@ Deno.serve(async (request) => {
         'Content-Type': 'application/json',
         ...(expoAccessToken ? { Authorization: `Bearer ${expoAccessToken}` } : {}),
       },
-      body: JSON.stringify(buildMessages(batch, job.kind)),
+      body: JSON.stringify(buildMessages(batch, job)),
     })
     if (!response.ok) {
       console.error('push-dispatch: provider answered', response.status)
