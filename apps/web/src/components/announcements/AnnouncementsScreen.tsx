@@ -16,7 +16,7 @@ export function AnnouncementsScreen(): JSX.Element {
   const now = useNow()
   const profilesQuery = useProfiles()
   const profiles = profilesQuery.data ?? []
-  const target = profiles.find((profile) => profile.id === params.get('to'))?.id
+  const target = params.get('to') ?? undefined
 
   return (
     <main id="main-content" className="max-w-6xl px-5 pt-5 pb-12 md:px-8">
