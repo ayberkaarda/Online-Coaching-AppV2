@@ -152,7 +152,7 @@ describe('FormCheckTab — yükleniyor / hata / boş durum', () => {
     expect(screen.getByText('Yükleniyor…')).toBeInTheDocument()
   })
 
-  it('hata durumunda uyarı gösterilir ve "Tekrar Dene" refetch çağırır', async () => {
+  it('hata durumunda uyarı gösterilir ve "Yeniden dene" refetch çağırır', async () => {
     const refetch = vi.fn()
     mockFormCheckHooks({
       formChecks: { isError: true, error: new Error('ağ hatası'), refetch },
@@ -167,7 +167,7 @@ describe('FormCheckTab — yükleniyor / hata / boş durum', () => {
 
     const alert = screen.getByRole('alert')
     const user = userEvent.setup()
-    await user.click(within(alert).getByRole('button', { name: 'Tekrar Dene' }))
+    await user.click(within(alert).getByRole('button', { name: 'Yeniden dene' }))
     expect(refetch).toHaveBeenCalledTimes(1)
   })
 

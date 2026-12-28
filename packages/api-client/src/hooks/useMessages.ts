@@ -6,6 +6,7 @@ import type { RealtimePresenceState, SupabaseClient } from '@supabase/supabase-j
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
+import { reportFailure, UserFacingError } from '../error-text'
 import { ApiError, apiFetch } from '../api/client'
 import { queryKeyRoots, queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
@@ -261,7 +262,7 @@ export function useSendMessage() {
         )
 
       if (!resolved) {
-        throw new Error('Sohbetin danışan tarafı belirlenemedi.')
+        throw new UserFacingError('Sohbetin danışan tarafı belirlenemedi.')
       }
 
       // Ek varsa ÖNCE storage'a yüklenir (form-check akışıyla aynı sıralama —
@@ -280,7 +281,7 @@ export function useSendMessage() {
         const { error: uploadError } = await supabase.storage
           .from(MESSAGE_ATTACHMENT_BUCKET)
           .upload(path, file, { contentType: mime })
-        if (uploadError) throw new Error(uploadError.message)
+        if (uploadError) throw wrapSupabaseError(uploadError)
 
         // ###################################################################
         // # B-028 — SUNUCU TARAFI DOĞRULAMA (AC-4.6.4)                       #
@@ -306,7 +307,7 @@ export function useSendMessage() {
         } = await supabase.auth.getSession()
 
         if (!session?.access_token) {
-          throw new Error('Oturumunuz sona ermiş. Lütfen tekrar giriş yapın.')
+          throw new UserFacingError('Oturumunuz sona ermiş. Lütfen tekrar giriş yapın.')
         }
 
         try {
@@ -318,11 +319,8 @@ export function useSendMessage() {
         } catch (err) {
           // Sunucunun Türkçe mesajı kullanıcıya AYNEN gösterilir (ör. "Dosyanın
           // içeriği bildirilen türle uyuşmuyor."); ağ hatası jenerik metne düşer.
-          throw new Error(
-            ApiError.isApiError(err)
-              ? err.message
-              : 'Fotoğraf doğrulanamadı. Lütfen tekrar deneyin.'
-          )
+          if (ApiError.isApiError(err)) throw err
+          throw new UserFacingError('Fotoğraf doğrulanamadı. Lütfen tekrar deneyin.')
         }
 
         attachmentPath = path
@@ -379,7 +377,7 @@ export function useSendMessage() {
       if (context) {
         queryClient.setQueryData(context.key, context.previous)
       }
-      notify.error(`Mesaj gönderilemedi: ${error.message}`)
+      reportFailure(notify, 'Mesaj gönderilemedi', error)
     },
     onSettled: (_data, _error, { senderId, receiverId }) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.messages(senderId, receiverId) })
@@ -445,7 +443,7 @@ export function useMarkConversationRead(clientId?: string) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.coachQueue() })
     },
     onError: (error) => {
-      notify.error(`Mesajlar okundu işaretlenemedi: ${error.message}`)
+      reportFailure(notify, 'Mesajlar okundu işaretlenemedi', error)
     },
   })
 }

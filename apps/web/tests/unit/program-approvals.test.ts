@@ -174,7 +174,7 @@ describe('useApproveProgram — tek atomik RPC (B-019)', () => {
     expect(notifier.error).not.toHaveBeenCalled()
   })
 
-  it('RPC hatasını .code’u KORUYARAK sarar ve hata metnini değiştirmez', async () => {
+  it('RPC hatasını .code’u KORUYARAK sarar, ham metni kullanıcıya göstermez', async () => {
     rpc.mockResolvedValue({
       data: null,
       error: {
@@ -193,9 +193,9 @@ describe('useApproveProgram — tek atomik RPC (B-019)', () => {
     expect((error as SupabaseQueryError).code).toBe('42501')
     expect((error as SupabaseQueryError).table).toBe('approve_program')
     expect((error as SupabaseQueryError).op).toBe('rpc')
-    expect(notifier.error).toHaveBeenCalledWith(
-      expect.stringContaining('Program onaylanamadı: approve_program: onay kaydı güncellenemedi')
-    )
+    expect((error as SupabaseQueryError).message).toContain('onay kaydı güncellenemedi')
+    // The raw text stays on the error for the log; the user gets a plain sentence.
+    expect(notifier.error).toHaveBeenCalledWith('Program onaylanamadı. Bu işlem için yetkin yok.')
     // Hata yolunda önbellek TAZELENMEZ: sunucuda hiçbir şey değişmedi.
     expect(invalidateSpy).not.toHaveBeenCalled()
   })

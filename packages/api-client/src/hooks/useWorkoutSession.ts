@@ -22,6 +22,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type { DayName } from '@repo/types'
 
+import { reportFailure, UserFacingError } from '../error-text'
 import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
 import { queryKeys } from '../query/keys'
@@ -129,7 +130,7 @@ export function normalizeVideoUrl(value: string): string | null {
   const trimmed = value.trim()
   if (trimmed === '') return null
   if (!/^https:\/\/\S+$/.test(trimmed) || trimmed.length > 500) {
-    throw new Error('Video bağlantısı https:// ile başlamalı.')
+    throw new UserFacingError('Video bağlantısı https:// ile başlamalı.')
   }
   return trimmed
 }
@@ -149,14 +150,15 @@ export function useSaveExerciseVideo(clientId: string) {
         .select('id')
       if (error) throw wrapSupabaseError(error, { table: 'workout_plan_exercises', op: 'update' })
       // RLS filters silently; zero rows means the plan changed meanwhile.
-      if (data.length === 0) throw new Error('Egzersiz artık planda yok. Sayfayı yenileyin.')
+      if (data.length === 0)
+        throw new UserFacingError('Egzersiz artık planda yok. Sayfayı yenileyin.')
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.workoutPlan(clientId) })
       notify.success('Video bağlantısı kaydedildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Video kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Video kaydedilemedi', error)
     },
   })
 }

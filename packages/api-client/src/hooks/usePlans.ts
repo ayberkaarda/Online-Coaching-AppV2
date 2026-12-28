@@ -24,6 +24,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { reportFailure, UserFacingError } from '../error-text'
 import { queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import { useSupabaseClient } from '../context'
@@ -217,7 +218,7 @@ export function useSaveWorkoutPlan() {
 
   return useMutation({
     mutationFn: async ({ clientIds, plan }: SaveWorkoutPlanInput): Promise<number> => {
-      if (clientIds.length === 0) throw new Error('En az bir danışan seçmelisiniz.')
+      if (clientIds.length === 0) throw new UserFacingError('En az bir danışan seçmelisiniz.')
 
       // Tek RPC = tek transaction: bir danışanda RLS/CHECK hatası olursa TÜM
       // kaydetme geri alınır (kısmi yazma yok).
@@ -242,7 +243,7 @@ export function useSaveWorkoutPlan() {
       )
     },
     onError: (error: Error) => {
-      notify.error(`Antrenman programı kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Antrenman programı kaydedilemedi', error)
     },
   })
 }
@@ -259,7 +260,7 @@ export function useSaveNutritionPlan() {
 
   return useMutation({
     mutationFn: async ({ clientIds, plan }: SaveNutritionPlanInput): Promise<number> => {
-      if (clientIds.length === 0) throw new Error('En az bir danışan seçmelisiniz.')
+      if (clientIds.length === 0) throw new UserFacingError('En az bir danışan seçmelisiniz.')
 
       // Tek RPC = tek transaction: bir danışanda RLS/CHECK hatası olursa TÜM
       // kaydetme geri alınır (kısmi yazma yok).
@@ -282,7 +283,7 @@ export function useSaveNutritionPlan() {
       )
     },
     onError: (error: Error) => {
-      notify.error(`Beslenme programı kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Beslenme programı kaydedilemedi', error)
     },
   })
 }

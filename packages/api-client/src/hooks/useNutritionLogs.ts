@@ -30,6 +30,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { reportFailure } from '../error-text'
 import { queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import { useSupabaseClient } from '../context'
@@ -156,7 +157,7 @@ export function useSetNutritionTargets() {
       notify.success('Günlük makro hedefi kaydedildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Hedef kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Hedef kaydedilemedi', error)
     },
   })
 }
@@ -248,7 +249,7 @@ export function useCreateNutritionLog() {
       notify.success('Öğün eklendi.')
     },
     onError: (error: Error) => {
-      notify.error(`Öğün eklenemedi: ${error.message}`)
+      reportFailure(notify, 'Öğün eklenemedi', error)
     },
   })
 }
@@ -274,7 +275,7 @@ export function useDeleteNutritionLog() {
       notify.success('Öğün silindi.')
     },
     onError: (error: Error) => {
-      notify.error(`Öğün silinemedi: ${error.message}`)
+      reportFailure(notify, 'Öğün silinemedi', error)
     },
   })
 }

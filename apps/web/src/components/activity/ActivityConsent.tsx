@@ -52,7 +52,13 @@ import type { JSX } from 'react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import { activityQueryKeys, useActivityConsentState, useSupabaseClient } from '@repo/api-client'
+import {
+  UserFacingError,
+  activityQueryKeys,
+  describeError,
+  useActivityConsentState,
+  useSupabaseClient,
+} from '@repo/api-client'
 
 import {
   ACTIVITY_CONSENT_VERSION,
@@ -137,12 +143,12 @@ function useGrantConsentMutation(userId: string | undefined) {
     mutationFn: async (): Promise<void> => {
       const { data, error } = await supabase.auth.getSession()
       if (error || !data.session) {
-        throw new Error('Oturum doğrulanamadı. Lütfen sayfayı yenileyip tekrar deneyin.')
+        throw new UserFacingError('Oturum doğrulanamadı. Lütfen sayfayı yenileyip tekrar deneyin.')
       }
       const result = await grantActivityConsent(ACTIVITY_CONSENT_VERSION, {
         accessToken: data.session.access_token,
       })
-      if (!result.ok) throw new Error('Rıza kaydedilemedi. Lütfen tekrar deneyin.')
+      if (!result.ok) throw new UserFacingError('Rıza kaydedilemedi. Lütfen tekrar deneyin.')
     },
     onSuccess: () => {
       // Gevşek bağlı olay: heartbeat izleyicisi bunu dinler ve rıza durumunu
@@ -152,7 +158,7 @@ function useGrantConsentMutation(userId: string | undefined) {
       toast.success('Aktivite kaydı açıldı.')
     },
     onError: (error: Error) => {
-      toast.error(error.message)
+      toast.error(describeError(error))
     },
   })
 }
@@ -165,10 +171,10 @@ function useRevokeConsentMutation(userId: string | undefined) {
     mutationFn: async (): Promise<void> => {
       const { data, error } = await supabase.auth.getSession()
       if (error || !data.session) {
-        throw new Error('Oturum doğrulanamadı. Lütfen sayfayı yenileyip tekrar deneyin.')
+        throw new UserFacingError('Oturum doğrulanamadı. Lütfen sayfayı yenileyip tekrar deneyin.')
       }
       const result = await revokeActivityConsent({ accessToken: data.session.access_token })
-      if (!result.ok) throw new Error('Rıza geri çekilemedi. Lütfen tekrar deneyin.')
+      if (!result.ok) throw new UserFacingError('Rıza geri çekilemedi. Lütfen tekrar deneyin.')
     },
     onSuccess: () => {
       announceActivityConsentChange()
@@ -181,7 +187,7 @@ function useRevokeConsentMutation(userId: string | undefined) {
       toast.success('Aktivite kaydı kapatıldı ve mevcut verileriniz silindi.')
     },
     onError: (error: Error) => {
-      toast.error(error.message)
+      toast.error(describeError(error))
     },
   })
 }

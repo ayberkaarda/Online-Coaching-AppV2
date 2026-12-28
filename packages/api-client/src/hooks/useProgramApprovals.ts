@@ -5,6 +5,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { planToRpcPayload } from './usePlans'
+import { reportFailure, UserFacingError } from '../error-text'
 import { queryKeyRoots, queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import { useSupabaseClient } from '../context'
@@ -66,7 +67,7 @@ export function useSubmitProgramForApproval() {
         p_workout_data: planToJson(plan),
       })
       if (error) throw wrapSupabaseError(error, { table: 'submit_program_for_approval', op: 'rpc' })
-      if (!data) throw new Error('Program gönderildi ama onay kaydı okunamadı.')
+      if (!data) throw new UserFacingError('Program gönderildi ama onay kaydı okunamadı.')
 
       return data
     },
@@ -76,7 +77,7 @@ export function useSubmitProgramForApproval() {
       notify.success('Program taslağı koçuna gönderildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Program gönderilemedi: ${error.message}`)
+      reportFailure(notify, 'Program gönderilemedi', error)
     },
   })
 }
@@ -127,7 +128,7 @@ export function useApproveProgram() {
       notify.success('Program onaylandı ve danışanın profiline işlendi.')
     },
     onError: (error: Error) => {
-      notify.error(`Program onaylanamadı: ${error.message}`)
+      reportFailure(notify, 'Program onaylanamadı', error)
     },
   })
 }

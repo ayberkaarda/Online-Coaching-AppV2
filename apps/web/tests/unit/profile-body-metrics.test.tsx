@@ -386,7 +386,8 @@ describe('ProfilePage — Künye bölümü', () => {
     render(<ProfilePage />)
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Künye kaydedilemedi: new row violates row-level security policy'
+      'Künye kaydedilemedi. Bu işlem için yetkin yok.'
     )
+    expect(screen.queryByText(/row-level security/)).not.toBeInTheDocument()
   })
 })

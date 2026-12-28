@@ -14,6 +14,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { reportFailure } from '../error-text'
 import { queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import { useSupabaseClient } from '../context'
@@ -77,7 +78,7 @@ export function useCreateWorkoutLog() {
       notify.success('Set kaydedildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Set kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Set kaydedilemedi', error)
     },
   })
 }
@@ -222,7 +223,7 @@ export function useCreateWorkoutLogs() {
       if (count > 0) notify.success('Antrenmanın başarıyla kaydedildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Antrenman kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Antrenman kaydedilemedi', error)
     },
   })
 }

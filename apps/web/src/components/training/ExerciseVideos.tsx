@@ -6,6 +6,7 @@ import type { FormEvent, JSX } from 'react'
 import { useId, useState } from 'react'
 
 import {
+  describeError,
   useSaveExerciseVideo,
   useWorkoutPlanExercises,
   type PlanExerciseRow,
@@ -140,7 +141,7 @@ function VideoRow({ clientId, row }: { clientId: string; row: PlanExerciseRow })
           </div>
           {save.isError ? (
             <p role="alert" className="text-base font-bold text-danger">
-              {save.error.message}
+              {describeError(save.error)}
             </p>
           ) : row.video_url ? (
             <p className="text-sm text-fg-muted">Bağlantıyı silmek için alanı boş kaydet.</p>

@@ -8,7 +8,7 @@
 //   1) Koç birden fazla/sıfır danışan seçtiğinde sohbet yerine uyarı gösterilir.
 //   2) Boş durum ("Henüz mesaj yok").
 //   3) Mesaj listesi: kendi/karşı balonu, sistem mesajı, iletildi/görüldü ikonları.
-//   4) Yükleniyor / hata (+ "Tekrar Dene" -> refetch) durumları.
+//   4) Yükleniyor / hata (+ "Yeniden dene" -> refetch) durumları.
 //   5) Mesaj gönderme: metin submit edilince `sendMessage.mutate` DOĞRU payload'la çağrılır,
 //      input temizlenir; boş metin gönderilemez (buton disabled).
 //   6) Sohbet partneri belirlenemediğinde (`useCoachId` null) gönderim toast hatası verir.
@@ -335,7 +335,7 @@ describe('MessagesTab — yükleniyor / hata durumları', () => {
     expect(screen.queryByText('Henüz mesaj yok. İlk mesajı gönder!')).not.toBeInTheDocument()
   })
 
-  it('hata durumunda uyarı gösterilir ve "Tekrar Dene" refetch çağırır', async () => {
+  it('hata durumunda uyarı gösterilir ve "Yeniden dene" refetch çağırır', async () => {
     const refetch = vi.fn()
     mockMessagesHooks({ messages: { isError: true, error: new Error('ağ hatası'), refetch } })
 
@@ -350,7 +350,7 @@ describe('MessagesTab — yükleniyor / hata durumları', () => {
     expect(alert).toBeInTheDocument()
 
     const user = userEvent.setup()
-    await user.click(within(alert).getByRole('button', { name: 'Tekrar Dene' }))
+    await user.click(within(alert).getByRole('button', { name: 'Yeniden dene' }))
     expect(refetch).toHaveBeenCalledTimes(1)
   })
 })

@@ -7,6 +7,7 @@ import type { JSX } from 'react'
 import { useId, useState } from 'react'
 
 import {
+  describeError,
   useDecideProgression,
   useProgressionSuggestions,
   type ExerciseSuggestion,
@@ -144,7 +145,7 @@ function SuggestionRow({
         </div>
         {decide.isError ? (
           <p role="alert" className="max-w-xs text-sm text-danger">
-            {decide.error.message}{' '}
+            {describeError(decide.error)}{' '}
             <button
               type="button"
               onClick={() => void onRefresh().then(() => decide.reset())}

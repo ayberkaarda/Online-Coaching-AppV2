@@ -7,6 +7,7 @@ import type { FormEvent, JSX } from 'react'
 import { useId, useState } from 'react'
 
 import {
+  describeError,
   useActiveWorkoutPlanId,
   useDeleteMesocycle,
   useMesocycles,
@@ -286,7 +287,7 @@ function BlockForm({
       </div>
       {problem || save.isError ? (
         <p role="alert" className="text-base font-bold text-danger">
-          {problem ?? save.error?.message}
+          {problem ?? describeError(save.error)}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">

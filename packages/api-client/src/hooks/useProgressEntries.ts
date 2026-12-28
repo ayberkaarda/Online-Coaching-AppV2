@@ -35,6 +35,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { reportFailure } from '../error-text'
 import { latestEntryDate, todayIsoDate } from '../date'
 import { queryKeyRoots, queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
@@ -434,7 +435,7 @@ export function useUpsertProgressEntry() {
       notify.success('Ölçüm kaydedildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Ölçüm kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Ölçüm kaydedilemedi', error)
     },
   })
 }
@@ -469,7 +470,7 @@ export function useSaveWeight() {
       notify.success('Kilo kaydedildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Kilo kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Kilo kaydedilemedi', error)
     },
   })
 }

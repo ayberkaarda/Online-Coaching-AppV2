@@ -20,6 +20,7 @@ import {
   useUpdatePassword,
   useUploadAvatar,
   useWorkoutPlan,
+  describeError,
 } from '@repo/api-client'
 import type { ProfileWithAvatar } from '@repo/api-client'
 import {
@@ -267,7 +268,7 @@ function BodyMetricsSection({ profile }: { profile: ProfileWithAvatar }): JSX.El
             kullanıcı formu terk etmeden neyin yanlış gittiğini görebilmelidir. */}
         {updateBodyMetrics.isError && updateBodyMetrics.error ? (
           <p role="alert" className="text-xs font-bold text-danger">
-            Künye kaydedilemedi: {updateBodyMetrics.error.message}
+            Künye kaydedilemedi. {describeError(updateBodyMetrics.error)}
           </p>
         ) : null}
 
