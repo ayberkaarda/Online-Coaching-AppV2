@@ -31,6 +31,7 @@ const { loadActiveWorkout } = await import('./storage.ts')
 const api = await import('../../../../packages/api-client/src/api/workout-session.ts')
 
 queue.initQueue()
+queue.setQueueOwner('client-1')
 loadActiveWorkout()
 
 const PLAN = [
@@ -233,4 +234,58 @@ test('the running workout survives a closed app and is cleared when it is finish
   assert.equal(saved?.sets.length, 1)
   store.finishWorkout(null)
   assert.equal(loadActiveWorkout(), null)
+})
+
+test('a refused workout does not hold back the next one', async () => {
+  store.startWorkout('client-1', PLAN)
+  store.logSet(SET)
+  store.finishWorkout(null)
+  const badSession = JSON.parse(queue.pendingItems()[0]?.payload ?? '{}').id
+  store.startWorkout('client-1', PLAN)
+  store.logSet({ ...SET, reps: 4 })
+  store.finishWorkout(null)
+  refuse = (call) =>
+    call.table === 'workout_logs' && call.body?.session_id === badSession
+      ? { code: '23514', message: 'violates check constraint' }
+      : null
+
+  const result = await flush()
+  // Sent: the first session row and the whole second workout.
+  assert.deepEqual([result.synced, result.failed], [4, true])
+  assert.equal(queue.pendingCount(), 2)
+  assert.equal(
+    calls.some((call) => call.op === 'update' && call.filters.id === badSession),
+    false,
+    'a workout with an unsent set is not reported as finished'
+  )
+  refuse = () => null
+  assert.equal((await flush()).synced, 2)
+})
+
+test('items of another account wait for that account', async () => {
+  store.startWorkout('client-1', PLAN)
+  store.logSet(SET)
+  store.finishWorkout(null)
+
+  queue.setQueueOwner('client-2')
+  assert.equal(queue.pendingCount(), 0)
+  assert.equal((await flush()).synced, 0)
+  queue.setQueueOwner(null)
+  assert.equal(queue.pendingCount(), 0)
+
+  queue.setQueueOwner('client-1')
+  assert.equal((await flush()).synced, 3)
+  assert.ok(calls.every((call) => call.body?.client_id !== 'client-2'))
+})
+
+test('a set carries the time it was done, not the time it was sent', async () => {
+  online = false
+  store.startWorkout('client-1', PLAN)
+  store.logSet(SET)
+  const before = Date.now()
+  online = true
+  await flush()
+  const doneAt = Date.parse(String(calls[1]?.body?.created_at))
+  assert.ok(doneAt <= before && before - doneAt < 5000)
+  store.finishWorkout(null)
 })

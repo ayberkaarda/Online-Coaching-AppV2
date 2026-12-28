@@ -36,7 +36,24 @@ export interface QueueItem {
   status: string
   attempt_count: number
   created_at: string
+  /** Workout the item belongs to. Null only for items queued by an older app version. */
+  session_id: string | null
 }
+
+export interface QueueScope {
+  clientId: string
+  sessionId: string
+}
+
+// Items are sent with the session of whoever is signed in. On a shared phone the items of
+// another account have to wait until that account signs in again.
+let owner: string | null = null
+
+export function setQueueOwner(clientId: string | null): void {
+  owner = clientId
+}
+
+const MINE = `status = 'pending' AND (client_id = ? OR (client_id IS NULL AND ? IS NOT NULL))`
 
 /**
  * Kuyruk tablosunu oluşturur — İDEMPOTENT (`IF NOT EXISTS`). Uygulama/oturum
@@ -51,23 +68,39 @@ export function initQueue(): void {
       client_mutation_id TEXT,
       status TEXT NOT NULL DEFAULT 'pending',
       attempt_count INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      client_id TEXT,
+      session_id TEXT
     );`
   )
+  // Tables created by an older app version.
+  const columns = getSyncDb().getAllSync<{ name: string }>('PRAGMA table_info(sync_queue);')
+  for (const name of ['client_id', 'session_id']) {
+    if (columns.length > 0 && !columns.some((column) => column.name === name)) {
+      getSyncDb().execSync(`ALTER TABLE sync_queue ADD COLUMN ${name} TEXT;`)
+    }
+  }
 }
 
 /**
  * Bir mutasyonu kuyruğa EKLER (`status='pending'`). `payload` JSON'a çevrilir.
  * `id` AUTOINCREMENT olduğu için ekleme sırası = FIFO sırası garantidir.
  */
-export function enqueue(op: SyncOp, payload: object, clientMutationId?: string | null): void {
+export function enqueue(
+  op: SyncOp,
+  payload: object,
+  scope: QueueScope,
+  clientMutationId?: string | null
+): void {
   getSyncDb().runSync(
-    `INSERT INTO sync_queue (op, payload, client_mutation_id, status, attempt_count, created_at)
-     VALUES (?, ?, ?, 'pending', 0, ?);`,
+    `INSERT INTO sync_queue (op, payload, client_mutation_id, status, attempt_count, created_at, client_id, session_id)
+     VALUES (?, ?, ?, 'pending', 0, ?, ?, ?);`,
     op,
     JSON.stringify(payload),
     clientMutationId ?? null,
-    new Date().toISOString()
+    new Date().toISOString(),
+    scope.clientId,
+    scope.sessionId
   )
 }
 
@@ -77,8 +110,10 @@ export function enqueue(op: SyncOp, payload: object, clientMutationId?: string |
  */
 export function pendingItems(): QueueItem[] {
   return getSyncDb().getAllSync<QueueItem>(
-    `SELECT id, op, payload, client_mutation_id, status, attempt_count, created_at
-     FROM sync_queue WHERE status = 'pending' ORDER BY id ASC;`
+    `SELECT id, op, payload, client_mutation_id, status, attempt_count, created_at, session_id
+     FROM sync_queue WHERE ${MINE} ORDER BY id ASC;`,
+    owner,
+    owner
   )
 }
 
@@ -98,7 +133,9 @@ export function markFailed(id: number): void {
 /** Bekleyen öğe sayısı — rozet (`usePendingSyncCount`) kaynağı. */
 export function pendingCount(): number {
   const row = getSyncDb().getFirstSync<{ count: number }>(
-    `SELECT COUNT(*) AS count FROM sync_queue WHERE status = 'pending';`
+    `SELECT COUNT(*) AS count FROM sync_queue WHERE ${MINE};`,
+    owner,
+    owner
   )
   return row?.count ?? 0
 }

@@ -27,9 +27,17 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 
+import { useCurrentUserId } from '../useCurrentUserId'
 import { restoreActiveWorkout } from '../workout/activeWorkout'
 import { flushQueue, type OpHandlers } from './engine'
-import { initQueue, markFailed, markSynced, pendingCount, pendingItems } from './queue'
+import {
+  initQueue,
+  markFailed,
+  markSynced,
+  pendingCount,
+  pendingItems,
+  setQueueOwner,
+} from './queue'
 import { onFlushRequest, refreshPendingCount } from './syncStore'
 
 const BACKOFF_BASE_MS = 2000
@@ -49,6 +57,7 @@ const opHandlers: OpHandlers = {
 export function SyncEngine(): null {
   const supabase = useSupabaseClient()
   const queryClient = useQueryClient()
+  const userId = useCurrentUserId()
 
   // Yeniden render'a karşı sabit tutulacak zamanlayıcı/kilit/backoff durumu.
   const flushingRef = useRef(false)
@@ -120,6 +129,7 @@ export function SyncEngine(): null {
 
     // 1) Mount: tabloyu kur, sayacı tazele, ilk flush (crash recovery drenajı).
     initQueue()
+    setQueueOwner(userId ?? null)
     restoreActiveWorkout()
     refreshPendingCount()
     flushNow()
@@ -138,7 +148,7 @@ export function SyncEngine(): null {
       appStateSub.remove()
       unregister()
     }
-  }, [supabase, queryClient])
+  }, [supabase, queryClient, userId])
 
   return null
 }

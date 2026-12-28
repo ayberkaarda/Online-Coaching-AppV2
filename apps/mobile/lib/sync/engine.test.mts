@@ -73,6 +73,7 @@ test('flushQueue FIFO işler, hepsini markSynced eder', async () => {
       status: 'pending',
       attempt_count: 0,
       created_at: 't',
+      session_id: null,
     },
     {
       id: 2,
@@ -82,6 +83,7 @@ test('flushQueue FIFO işler, hepsini markSynced eder', async () => {
       status: 'pending',
       attempt_count: 0,
       created_at: 't',
+      session_id: null,
     },
   ]
   const result = await flushQueue(fakeSupabase, {
@@ -122,6 +124,7 @@ test('flushQueue ilk hatada DURUR (FIFO), kalanı işlemez, markFailed eder', as
       status: 'pending',
       attempt_count: 0,
       created_at: 't',
+      session_id: null,
     },
     {
       id: 2,
@@ -131,6 +134,7 @@ test('flushQueue ilk hatada DURUR (FIFO), kalanı işlemez, markFailed eder', as
       status: 'pending',
       attempt_count: 0,
       created_at: 't',
+      session_id: null,
     },
   ]
   const result = await flushQueue(fakeSupabase, {

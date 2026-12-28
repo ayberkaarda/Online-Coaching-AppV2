@@ -94,6 +94,8 @@ export function buildSetRow(
     set_type: values.setType,
     set_number: setsOf(workout, exercise.key).length + 1,
     client_mutation_id: mutationId,
+    // When the set was done. Offline it can reach the server hours later.
+    created_at: new Date().toISOString(),
   }
 }
 

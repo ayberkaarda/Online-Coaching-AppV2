@@ -10,9 +10,12 @@
 // tip import'ları (derlemede silinir), böylece bu dosya native/expo-sqlite yükü
 // olmadan Node'da unit test edilebilir.
 //
-// FIFO + STOP-ON-FAILURE: öğeler id ASC işlenir; ilk hatada DURULUR. Böylece
-// `create_session` başarısız olursa ona bağlı `create_set`'ler denenmez (FK), ve
-// sıra korunur — sonraki flush baştan (aynı başarısız öğeden) devam eder.
+// FIFO, two kinds of failure:
+//   * No answer (offline, timeout, expired session): stop, everything would fail the same way.
+//   * The database refused the item: skip the rest of THAT workout, because its items depend
+//     on each other, and go on with the next workout. One bad item must not hold back
+//     everything logged after it.
+// Either way the item stays pending and is tried again on the next flush.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -72,6 +75,12 @@ async function sendItem(
   }
 }
 
+/** SQLSTATE classes that mean "this data is refused", not "try again later". */
+function isRefused(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  return typeof code === 'string' && /^(22|23|42|55|P0)[0-9A-Z]{3}$/.test(code)
+}
+
 /** `flushQueue`'nun enjekte bağımlılıkları — kuyruk deposu + handler eşlemesi. */
 export interface FlushDeps {
   pendingItems: () => QueueItem[]
@@ -83,32 +92,33 @@ export interface FlushDeps {
 export interface FlushResult {
   /** Bu turda başarıyla senkronlanan öğe sayısı. */
   synced: number
-  /** İlk hatada durulduysa geriye kalan (işlenmemiş) öğe sayısı. */
+  /** Items that are still pending. */
   remaining: number
-  /** Bu turda bir hata olduysa (stop-on-failure tetiklendi). */
+  /** True when at least one item could not be sent. */
   failed: boolean
 }
 
-/**
- * Bekleyen öğeleri FIFO işler. Başarı → `markSynced`. Hata → `markFailed` +
- * **o öğede DUR** (backoff'u SyncEngine yönetir; sıradaki flush baştan dener).
- */
+/** Sends the pending items in order; see the top of the file for what a failure stops. */
 export async function flushQueue(
   supabase: SupabaseClient<Database>,
   deps: FlushDeps
 ): Promise<FlushResult> {
   const items = deps.pendingItems()
+  const blocked = new Set<string>()
   let synced = 0
+  let failed = false
   for (const item of items) {
+    if (item.session_id !== null && blocked.has(item.session_id)) continue
     try {
       await sendItem(supabase, item, deps.handlers)
       deps.markSynced(item.id)
       synced += 1
-    } catch {
-      // Bu öğe hâlâ pending kalır; sayaç artar. FIFO garantisi için DUR.
+    } catch (error) {
       deps.markFailed(item.id)
-      return { synced, remaining: items.length - synced, failed: true }
+      failed = true
+      if (item.session_id === null || !isRefused(error)) break
+      blocked.add(item.session_id)
     }
   }
-  return { synced, remaining: 0, failed: false }
+  return { synced, remaining: items.length - synced, failed }
 }

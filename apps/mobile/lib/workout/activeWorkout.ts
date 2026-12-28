@@ -54,8 +54,13 @@ function update(change: (workout: ActiveWorkout) => ActiveWorkout): void {
   if (state.active) commit({ active: change(state.active) })
 }
 
-function send(op: Parameters<typeof enqueue>[0], payload: object, mutationId?: string): void {
-  enqueue(op, payload, mutationId)
+function send(
+  workout: Pick<ActiveWorkout, 'id' | 'clientId'>,
+  op: Parameters<typeof enqueue>[0],
+  payload: object,
+  mutationId?: string
+): void {
+  enqueue(op, payload, { clientId: workout.clientId, sessionId: workout.id }, mutationId)
   refreshPendingCount()
   requestFlush()
 }
@@ -112,7 +117,7 @@ export function startWorkout(clientId: string, planned: readonly SessionExercise
     },
   })
   const row: WorkoutSessionInsert = { id, client_id: clientId, source, started_at: startedAt }
-  send('create_session', row)
+  send({ id, clientId }, 'create_session', row)
 }
 
 export function selectExercise(key: string): void {
@@ -165,13 +170,14 @@ export function logSet(values: SetValues): void {
     lastActivityAt: new Date(now).toISOString(),
     rest: { startedAt: now, endsAt: now + REST_SECONDS * 1000 },
   }))
-  send('create_set', row, row.client_mutation_id)
+  send(workout, 'create_set', row, row.client_mutation_id)
 }
 
 /** Takes back the last set, wherever it was logged, and returns to its exercise. */
 export function undoLastSet(): void {
-  const last = state.active?.sets.at(-1)
-  if (!last) return
+  const active = state.active
+  const last = active?.sets.at(-1)
+  if (!active || !last) return
   update((workout) => ({
     ...workout,
     currentKey: last.exerciseKey,
@@ -182,7 +188,7 @@ export function undoLastSet(): void {
     client_id: last.row.client_id,
     client_mutation_id: last.row.client_mutation_id,
   }
-  send('delete_set', input, last.row.client_mutation_id)
+  send(active, 'delete_set', input, last.row.client_mutation_id)
 }
 
 export function skipRest(): void {
@@ -219,5 +225,5 @@ export function finishWorkout(difficulty: number | null): void {
     active: null,
     finished: { clientId: workout.clientId, endedAt, setCount: workout.sets.length },
   })
-  send('complete_session', input)
+  send(workout, 'complete_session', input)
 }
