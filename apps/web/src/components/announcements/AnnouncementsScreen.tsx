@@ -6,7 +6,7 @@ import { useProfiles } from '@repo/api-client'
 
 import { NotificationForm } from '@/components/NotificationForm'
 import { SentList } from '@/components/announcements/SentList'
-import { QueryState, SkeletonCard } from '@/components/ui'
+import { QueryState, Skeleton } from '@/components/ui'
 import { useUrlParams } from '@/lib/url-params'
 import { useNow } from '@/lib/use-now'
 
@@ -27,7 +27,7 @@ export function AnnouncementsScreen(): JSX.Element {
           isError={profilesQuery.isError}
           error={profilesQuery.error}
           onRetry={() => void profilesQuery.refetch()}
-          skeleton={<SkeletonCard />}
+          skeleton={<Skeleton className="h-[26.125rem] w-full" />}
         >
           <NotificationForm key={target} clients={profiles} initialTarget={target} />
         </QueryState>

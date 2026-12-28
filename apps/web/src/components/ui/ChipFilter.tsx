@@ -38,11 +38,11 @@ export function ChipFilter<T extends string>({
             'min-h-11 min-w-11 rounded-control px-1.5 text-sm font-bold whitespace-nowrap md:min-h-9',
             option.value === value
               ? 'bg-fg text-canvas'
-              : 'bg-surface-sunken text-fg hover:bg-border'
+              : 'bg-surface-sunken text-fg hover:bg-border active:bg-border'
           )}
         >
           {option.label}
-          {option.count ? <span className="font-mono"> {option.count}</span> : null}
+          {option.count ? <span className="ml-[3px] font-mono">{option.count}</span> : null}
         </button>
       ))}
     </div>

@@ -72,7 +72,7 @@ export function QueueList({
   return (
     <>
       <header className="space-y-3 px-5 pt-5 pb-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <div>
           <h1 className="text-31 font-extrabold text-fg">
             {query.isLoading || (query.isError && !hasItems)
               ? 'Sıra'
@@ -119,7 +119,7 @@ export function QueueList({
         className={cn(
           'min-h-0 flex-1 pb-4 md:overflow-y-auto',
           // Rows run edge to edge; everything else keeps the page margin.
-          groups.length === 0 && 'px-5'
+          groups.length === 0 && !query.isLoading && 'px-5'
         )}
       >
         <QueryState
@@ -210,7 +210,7 @@ function QueueRow({ item, now, isSelected, onOpen }: QueueRowProps): JSX.Element
 
 function ListSkeleton(): JSX.Element {
   return (
-    <div role="status" className="space-y-5 pt-4">
+    <div role="status" className="space-y-5 px-5 pt-4">
       <span className="sr-only">Yükleniyor</span>
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className="flex gap-3">

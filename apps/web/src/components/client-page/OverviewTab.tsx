@@ -21,13 +21,7 @@ import { CalorieChart } from '@/components/charts/CalorieChart'
 import { WeightChart } from '@/components/charts/WeightChart'
 import { WeekTable } from '@/components/client-page/WeekTable'
 import { KIND_ICONS } from '@/components/queue/QueueList'
-import {
-  QueryState,
-  SkeletonChart,
-  SkeletonTable,
-  buttonOutline,
-  buttonPrimary,
-} from '@/components/ui'
+import { QueryState, Skeleton, buttonOutline, buttonPrimary } from '@/components/ui'
 import type { ClientTab } from '@/lib/coach/client-tabs'
 import { buildWeightPoints } from '@/lib/coach/progress'
 import { describeItem, itemId } from '@/lib/coach/queue'
@@ -37,8 +31,9 @@ import { capitalize, formatDelta, formatInteger, formatWhen } from '@/lib/format
 export interface OverviewTabProps {
   clientId: string
   now: Date
-  /** Open work of this client. */
-  waiting: readonly CoachQueueItem[]
+  /** Open work of this client; undefined until the queue is known. */
+  waiting: readonly CoachQueueItem[] | undefined
+  isWaitingUnknown: boolean
   onOpenTab: (tab: ClientTab, section?: string) => void
 }
 
@@ -58,7 +53,13 @@ function waitingDetail(item: CoachQueueItem, now: Date): string {
 
 const textButton = 'min-h-11 font-bold text-accent underline-offset-4 hover:underline'
 
-export function OverviewTab({ clientId, now, waiting, onOpenTab }: OverviewTabProps): JSX.Element {
+export function OverviewTab({
+  clientId,
+  now,
+  waiting,
+  isWaitingUnknown,
+  onOpenTab,
+}: OverviewTabProps): JSX.Element {
   const today = toLocalIsoDate(now)
   const planQuery = useWorkoutPlanExercises(clientId)
   const logsQuery = useWorkoutLogs(clientId)
@@ -66,7 +67,7 @@ export function OverviewTab({ clientId, now, waiting, onOpenTab }: OverviewTabPr
   const mealsQuery = useNutritionLogs(clientId)
   const reportsQuery = useDailyLogs(clientId)
   const targetsQuery = useNutritionTargets(clientId)
-  const { suggestions } = useProgressionSuggestions(clientId)
+  const { suggestions, isLoading: isLoadingSuggestions } = useProgressionSuggestions(clientId)
 
   const weights = buildWeightPoints(weightQuery.data ?? [])
   const nutrition = buildNutritionDays(mealsQuery.data ?? [], reportsQuery.data ?? [], today)
@@ -75,7 +76,13 @@ export function OverviewTab({ clientId, now, waiting, onOpenTab }: OverviewTabPr
 
   return (
     <div className="space-y-9">
-      {waiting.length > 0 || suggestions.length > 0 ? (
+      {isWaitingUnknown ? (
+        <p role="alert" className="flex min-h-17 items-center text-base text-fg">
+          Bekleyen işler okunamadı. Sıra ekranından yeniden dene.
+        </p>
+      ) : !waiting || isLoadingSuggestions ? (
+        <Skeleton className="h-17 w-full" />
+      ) : waiting.length > 0 || suggestions.length > 0 ? (
         <ul className="space-y-2">
           {waiting.map((item, index) => {
             const Icon = KIND_ICONS[item.kind]
@@ -114,7 +121,11 @@ export function OverviewTab({ clientId, now, waiting, onOpenTab }: OverviewTabPr
             </li>
           ) : null}
         </ul>
-      ) : null}
+      ) : (
+        <p className="flex min-h-17 items-center rounded-control bg-surface-sunken px-4 text-base text-fg">
+          Bu danışan için bekleyen iş yok.
+        </p>
+      )}
 
       <Section
         title="Bu hafta"
@@ -132,7 +143,7 @@ export function OverviewTab({ clientId, now, waiting, onOpenTab }: OverviewTabPr
             void planQuery.refetch()
             void logsQuery.refetch()
           }}
-          skeleton={<SkeletonTable rows={7} cols={4} />}
+          skeleton={<Skeleton className="h-[29rem] w-full sm:h-96" />}
         >
           <WeekTable days={buildWeek(planQuery.data ?? [], logsQuery.data ?? [], today)} />
         </QueryState>
@@ -152,7 +163,7 @@ export function OverviewTab({ clientId, now, waiting, onOpenTab }: OverviewTabPr
             isError={weightQuery.isError}
             error={weightQuery.error}
             onRetry={() => void weightQuery.refetch()}
-            skeleton={<SkeletonChart />}
+            skeleton={<Skeleton className="h-48 w-full" />}
           >
             <WeightChart points={weights} />
           </QueryState>
@@ -177,7 +188,7 @@ export function OverviewTab({ clientId, now, waiting, onOpenTab }: OverviewTabPr
               void reportsQuery.refetch()
               void targetsQuery.refetch()
             }}
-            skeleton={<SkeletonChart />}
+            skeleton={<Skeleton className="h-[18.5rem] w-full" />}
           >
             <CalorieChart days={nutrition} target={targets?.kcal ?? null} />
             {averageKcal === null ? null : (

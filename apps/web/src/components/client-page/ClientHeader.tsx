@@ -23,7 +23,7 @@ export interface ClientHeaderProps {
 
 export function ClientHeader({ profile, now, onBack }: ClientHeaderProps): JSX.Element {
   const { data: entries } = useProgressEntries(profile.id, 90)
-  const { data: blocks } = useMesocycles(profile.id)
+  const { data: blocks, isLoading: isLoadingBlocks } = useMesocycles(profile.id)
   const { data: logs } = useWorkoutLogs(profile.id)
 
   const weights = buildWeightPoints(entries ?? [])
@@ -34,11 +34,15 @@ export function ClientHeader({ profile, now, onBack }: ClientHeaderProps): JSX.E
   )
   const block = blocks?.[0]
 
+  // Always the same four, so nothing below moves when a value arrives.
   const stats: { label: string; value: string }[] = [
     { label: 'Kilo', value: weight ? formatKg(weight.kg) : '-' },
-    ...(change === null ? [] : [{ label: '8 haftada', value: formatDelta(change) }]),
+    { label: '8 haftada', value: change === null ? '-' : formatDelta(change) },
     { label: 'Seri', value: `${formatInteger(profile.current_streak)} gün` },
-    ...(topSet ? [{ label: `En ağır, ${topSet.name}`, value: formatKg(topSet.weightKg) }] : []),
+    {
+      label: topSet ? `En ağır, ${topSet.name}` : 'En ağır set',
+      value: topSet ? formatKg(topSet.weightKg) : '-',
+    },
   ]
 
   return (
@@ -60,7 +64,9 @@ export function ClientHeader({ profile, now, onBack }: ClientHeaderProps): JSX.E
             ? 'Hesabı pasif.'
             : block
               ? `${GOAL_LABELS[block.goal]}. ${block.name}, ${block.weeks} hafta.`
-              : 'Tanımlı antrenman bloğu yok.'}
+              : isLoadingBlocks
+                ? '\u00a0'
+                : 'Tanımlı antrenman bloğu yok.'}
         </p>
       </div>
       <dl className="grid grid-cols-2 gap-x-7 gap-y-3 max-sm:w-full sm:flex sm:flex-wrap">

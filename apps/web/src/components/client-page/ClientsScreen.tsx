@@ -160,7 +160,7 @@ function ClientDetail({
   onBack,
 }: ClientDetailProps): JSX.Element {
   const now = useNow()
-  const { data: queue } = useCoachQueue()
+  const { data: queue, isError: isQueueError } = useCoachQueue()
   const { ref: panelRef, download } = useImageExport<HTMLDivElement>(tab)
 
   useEffect(() => {
@@ -185,7 +185,8 @@ function ClientDetail({
           <OverviewTab
             clientId={profile.id}
             now={now}
-            waiting={(queue ?? []).filter((item) => item.clientId === profile.id)}
+            waiting={queue?.filter((item) => item.clientId === profile.id)}
+            isWaitingUnknown={isQueueError && !queue}
             onOpenTab={onOpenTab}
           />
         ) : null}
@@ -199,7 +200,12 @@ function ClientDetail({
           />
         ) : null}
         {tab === 'nutrition' ? (
-          <CoachNutritionTab clientId={profile.id} others={others} onDownloadImage={download} />
+          <CoachNutritionTab
+            clientId={profile.id}
+            others={others}
+            now={now}
+            onDownloadImage={download}
+          />
         ) : null}
         {tab === 'stats' ? <MeasurementsTab clientId={profile.id} /> : null}
         {tab === 'formCheck' ? (

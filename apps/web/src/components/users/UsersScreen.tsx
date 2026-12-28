@@ -86,7 +86,12 @@ export function UsersScreen(): JSX.Element {
             ]}
           />
         </header>
-        <div className={cn('min-h-0 flex-1 pb-4 md:overflow-y-auto', shown.length === 0 && 'px-5')}>
+        <div
+          className={cn(
+            'min-h-0 flex-1 pb-4 md:overflow-y-auto',
+            shown.length === 0 && !profilesQuery.isLoading && 'px-5'
+          )}
+        >
           <QueryState
             isLoading={profilesQuery.isLoading}
             isError={profilesQuery.isError && users.length === 0}

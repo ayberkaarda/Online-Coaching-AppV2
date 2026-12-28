@@ -131,8 +131,8 @@ function ClientListRow({
           isSelected
             ? 'bg-brand font-bold text-brand-fg'
             : profile.is_active
-              ? 'text-fg hover:bg-surface-sunken'
-              : 'text-fg-muted hover:bg-surface-sunken'
+              ? 'text-fg hover:bg-surface-sunken active:bg-surface-sunken'
+              : 'text-fg-muted hover:bg-surface-sunken active:bg-surface-sunken'
         )}
       >
         <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">

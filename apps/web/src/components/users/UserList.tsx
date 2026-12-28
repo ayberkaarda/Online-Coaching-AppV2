@@ -24,7 +24,7 @@ export function UserList({ rows, selectedId, onSelect }: UserListProps): JSX.Ele
         return (
           <li
             key={profile.id}
-            className="[contain-intrinsic-size:auto_4.75rem] [content-visibility:auto]"
+            className="[contain-intrinsic-size:auto_5.125rem] [content-visibility:auto]"
           >
             <button
               type="button"
@@ -32,7 +32,9 @@ export function UserList({ rows, selectedId, onSelect }: UserListProps): JSX.Ele
               aria-current={isSelected ? 'true' : undefined}
               className={cn(
                 'block w-full px-5 py-2.5 text-left',
-                isSelected ? 'bg-brand text-brand-fg' : 'text-fg hover:bg-surface-sunken'
+                isSelected
+                  ? 'bg-brand text-brand-fg'
+                  : 'text-fg hover:bg-surface-sunken active:bg-surface-sunken'
               )}
             >
               <span className="block text-base leading-snug font-bold [overflow-wrap:anywhere]">
@@ -49,7 +51,7 @@ export function UserList({ rows, selectedId, onSelect }: UserListProps): JSX.Ele
                 {profile.email}
               </span>
               <span className={cn('block text-sm', isSelected ? 'text-brand-fg' : 'text-fg-muted')}>
-                {checkinText}
+                {checkinText || '\u00a0'}
               </span>
             </button>
           </li>

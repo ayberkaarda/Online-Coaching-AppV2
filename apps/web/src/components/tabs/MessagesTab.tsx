@@ -219,6 +219,21 @@ export default function MessagesTab({
     )
   }
 
+  const presence = (
+    <div className="flex items-center gap-1.5" role="status" aria-live="polite">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'h-2.5 w-2.5 rounded-full',
+          isTargetOnline ? 'bg-success' : 'border border-border-control'
+        )}
+      />
+      <span className={`text-sm ${isTargetOnline ? 'text-success' : 'text-fg-muted'}`}>
+        {isTargetOnline ? 'Çevrimiçi' : 'Çevrimdışı'}
+      </span>
+    </div>
+  )
+
   return (
     <div
       className={cn(
@@ -230,23 +245,26 @@ export default function MessagesTab({
     >
       {/* Sohbet Başlığı */}
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-2">
-        <div className="flex items-center gap-2">
-          <h4 className="text-base font-bold text-fg">
-            {layout === 'fill'
-              ? 'Sohbet'
-              : userRole === 'coach'
-                ? 'Danışan ile Sohbet'
-                : 'Koç ile Sohbet'}
-          </h4>
-          {unreadCount > 0 && (
-            <span
-              className="rounded-control bg-brand px-2 py-0.5 font-mono text-xs font-bold text-brand-fg"
-              role="status"
-              aria-label={`${unreadCount} okunmamış mesaj`}
-            >
-              {unreadCount}
-            </span>
-          )}
+        <div>
+          <div className="flex items-center gap-2">
+            <h4 className="text-base font-bold text-fg">
+              {layout === 'fill'
+                ? 'Sohbet'
+                : userRole === 'coach'
+                  ? 'Danışan ile Sohbet'
+                  : 'Koç ile Sohbet'}
+            </h4>
+            {unreadCount > 0 && (
+              <span
+                className="rounded-control bg-brand px-2 py-0.5 font-mono text-xs font-bold text-brand-fg"
+                role="status"
+                aria-label={`${unreadCount} okunmamış mesaj`}
+              >
+                {unreadCount}
+              </span>
+            )}
+          </div>
+          {userRole === 'coach' ? presence : null}
         </div>
 
         {!marksReadOnView && unreadCount > 0 ? (
@@ -261,18 +279,7 @@ export default function MessagesTab({
           </button>
         ) : null}
 
-        <div className="flex items-center gap-1.5" role="status" aria-live="polite">
-          <span
-            aria-hidden="true"
-            className={cn(
-              'h-2.5 w-2.5 rounded-full',
-              isTargetOnline ? 'bg-success' : 'border border-border-control'
-            )}
-          />
-          <span className={`text-sm ${isTargetOnline ? 'text-success' : 'text-fg-muted'}`}>
-            {isTargetOnline ? 'Çevrimiçi' : 'Çevrimdışı'}
-          </span>
-        </div>
+        {userRole === 'coach' ? null : presence}
       </div>
 
       {/* Mesaj Kutusu */}
