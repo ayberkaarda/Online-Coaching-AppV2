@@ -6,7 +6,10 @@
 
 import type { SessionExercise } from '@repo/api-client'
 import type { WorkoutLogInsert } from '@repo/api-client/api/workout-session'
+import { exerciseNameKey } from '@repo/domain'
 import type { Tables, WorkoutLog } from '@repo/types'
+
+export { previousSets } from '@repo/domain'
 
 export type SetType = Tables<'workout_logs'>['set_type']
 export type EffortScale = 'rpe' | 'rir'
@@ -44,10 +47,8 @@ export interface ActiveWorkout {
   rest: { startedAt: number; endsAt: number } | null
 }
 
-const nameKey = (name: string): string => name.trim().toLocaleLowerCase('tr-TR')
-
 export function freeExerciseKey(name: string): string {
-  return `free:${nameKey(name)}`
+  return `free:${exerciseNameKey(name)}`
 }
 
 export function toWorkoutExercise(exercise: SessionExercise): WorkoutExercise {
@@ -105,53 +106,6 @@ export function buildSetRow(
     // When the set was done. Offline it can reach the server hours later.
     created_at: new Date().toISOString(),
   }
-}
-
-/**
- * The working sets of the last workout with this exercise, in order.
- *
- * Sets logged against the same plan row win. Without any, sets with the same name count, but
- * never those of another row of today's plan: a light day must not show up on the heavy day.
- */
-export function previousSets(
-  logs: readonly WorkoutLog[] | null | undefined,
-  exercise: WorkoutExercise,
-  planExerciseIds: readonly string[],
-  currentWorkoutId?: string
-): WorkoutLog[] {
-  const usable = (logs ?? []).filter(
-    (log) =>
-      log.set_type !== 'warmup' &&
-      log.reps !== null &&
-      (currentWorkoutId === undefined || log.session_id !== currentWorkoutId)
-  )
-  const sameRow = usable.filter(
-    (log) => exercise.planExerciseId !== null && log.plan_exercise_id === exercise.planExerciseId
-  )
-  const candidates =
-    sameRow.length > 0
-      ? sameRow
-      : usable.filter(
-          (log) =>
-            nameKey(log.exercise_name) === nameKey(exercise.name) &&
-            (log.plan_exercise_id === null || !planExerciseIds.includes(log.plan_exercise_id))
-        )
-
-  const groupOf = (log: WorkoutLog): string =>
-    log.session_id ?? log.completed_at ?? new Date(log.created_at).toDateString()
-  const newest = candidates.reduce<WorkoutLog | null>(
-    (latest, log) =>
-      latest === null || Date.parse(log.created_at) > Date.parse(latest.created_at) ? log : latest,
-    null
-  )
-  if (!newest) return []
-  return candidates
-    .filter((log) => groupOf(log) === groupOf(newest))
-    .sort(
-      (a, b) =>
-        (a.set_number ?? 0) - (b.set_number ?? 0) ||
-        Date.parse(a.created_at) - Date.parse(b.created_at)
-    )
 }
 
 /** Starting values of the next set. Effort is always empty: it is felt, not predicted. */

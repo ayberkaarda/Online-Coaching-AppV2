@@ -1,6 +1,6 @@
 // What is due today, built only from data the client or the coach entered. Both apps show this
-// list, so it cannot differ between phone and web. A value that is `undefined` is still loading (or failed) and adds no task: the
-// list never claims something is missing before it knows.
+// list, so it cannot differ between phone and web. A value that is `undefined` is still loading
+// (or failed) and adds no task: the list never claims something is missing before it knows.
 
 import { daysBetween, formatNumber, parseDay, relativeDay } from './calendar'
 

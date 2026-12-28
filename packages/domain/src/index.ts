@@ -33,3 +33,5 @@ export {
 export type { WeekdayName } from './calendar'
 export { FORM_CHECK_INTERVAL_DAYS, buildTodayTasks, buildWeek, todayTitle } from './today'
 export type { TodayInput, TodayTask, TodayTaskId, WeekDay } from './today'
+export { exerciseNameKey, previousSets, targetText } from './prescription'
+export type { HistoryExercise, HistorySet, PlannedTarget } from './prescription'
