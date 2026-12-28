@@ -12,7 +12,8 @@ import {
 
 import { asSupabaseClient, createHookWrapper } from './test-utils'
 
-vi.mock('@repo/api-client/upload-validation', () => ({
+vi.mock('@repo/api-client/upload-validation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@repo/api-client/upload-validation')>()),
   prepareImageUpload: vi.fn(async (body: unknown) => ({
     body,
     mime: 'image/jpeg',

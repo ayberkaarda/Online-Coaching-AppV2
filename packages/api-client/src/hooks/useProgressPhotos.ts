@@ -20,6 +20,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { reportFailure } from '../error-text'
 import { queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import { SIGNED_URL_STALE_TIME_MS, createSignedUrls, removeStoredObject } from '../storage'
@@ -130,7 +131,7 @@ export function useUploadProgressPhoto() {
       const { error: uploadError } = await supabase.storage
         .from(PROGRESS_PHOTOS_BUCKET)
         .upload(path, file, { contentType: mime })
-      if (uploadError) throw new Error(uploadError.message)
+      if (uploadError) throw wrapSupabaseError(uploadError)
 
       const { data, error } = await supabase
         .from('progress_photos')
@@ -161,7 +162,7 @@ export function useUploadProgressPhoto() {
       notify.success('Fotoğraf yüklendi.')
     },
     onError: (error: Error) => {
-      notify.error(`Fotoğraf yüklenemedi: ${error.message}`)
+      reportFailure(notify, 'Fotoğraf yüklenemedi', error)
     },
   })
 }
@@ -198,7 +199,7 @@ export function useDeleteProgressPhoto() {
       notify.success('Fotoğraf silindi.')
     },
     onError: (error: Error) => {
-      notify.error(`Fotoğraf silinemedi: ${error.message}`)
+      reportFailure(notify, 'Fotoğraf silinemedi', error)
     },
   })
 }

@@ -64,18 +64,9 @@ vi.mock('@repo/api-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@repo/api-client')>()
   return {
     ...actual,
-    useFoods: vi.fn(),
-    useNutritionPlan: vi.fn(),
-    useSaveNutritionPlan: vi.fn(),
-    useGenerateDiet: vi.fn(),
-    useNutritionTargets: vi.fn(),
-    useSetNutritionTargets: vi.fn(),
-    useNutritionLogs: vi.fn(),
     useCreateNutritionLog: vi.fn(),
-    useDeleteNutritionLog: vi.fn(),
     useDailyLogs: vi.fn(),
     useCreateDailyLog: vi.fn(),
-    useProgressTrend: vi.fn(),
     useUpsertProgressEntry: vi.fn(),
     useProgressPhotos: vi.fn(),
     useUploadProgressPhoto: vi.fn(),
@@ -83,25 +74,16 @@ vi.mock('@repo/api-client', async (importOriginal) => {
   }
 })
 
+import { DailyReportForm } from '@/components/client/daily/DailyReportForm'
+import { MealForm } from '@/components/client/nutrition/MealForm'
+import { MeasurementForm } from '@/components/client/progress/MeasurementForm'
 import { ProgressPhotos } from '@/components/progress/ProgressPhotos'
-import DailyLogTab from '@/components/tabs/DailyLogTab'
-import NutritionTab from '@/components/tabs/NutritionTab'
-import StatsTab from '@/components/tabs/StatsTab'
 import {
   useCreateDailyLog,
   useCreateNutritionLog,
   useDailyLogs,
-  useDeleteNutritionLog,
   useDeleteProgressPhoto,
-  useFoods,
-  useGenerateDiet,
-  useNutritionLogs,
-  useNutritionPlan,
-  useNutritionTargets,
   useProgressPhotos,
-  useProgressTrend,
-  useSaveNutritionPlan,
-  useSetNutritionTargets,
   useUploadProgressPhoto,
   useUpsertProgressEntry,
 } from '@repo/api-client'
@@ -245,53 +227,20 @@ function mockMutation(overrides: Record<string, unknown> = {}) {
   }
 }
 
-describe('Yazma yolu 1/4 — NutritionTab -> nutrition_logs.log_date', () => {
+describe('Yazma yolu 1/4 — MealForm -> nutrition_logs.log_date', () => {
   it('gece 01:30’da eklenen öğün YEREL günle gönderilir (UTC günüyle DEĞİL)', async () => {
     enterMidnightWindow()
-
-    vi.mocked(useFoods).mockReturnValue(
-      mockQuery({ data: [] }) as unknown as ReturnType<typeof useFoods>
-    )
-    vi.mocked(useNutritionPlan).mockReturnValue(
-      mockQuery() as unknown as ReturnType<typeof useNutritionPlan>
-    )
-    vi.mocked(useSaveNutritionPlan).mockReturnValue(
-      mockMutation() as unknown as ReturnType<typeof useSaveNutritionPlan>
-    )
-    vi.mocked(useGenerateDiet).mockReturnValue(
-      mockMutation() as unknown as ReturnType<typeof useGenerateDiet>
-    )
-    vi.mocked(useNutritionTargets).mockReturnValue(
-      mockQuery({
-        data: { kcal: 2200, protein_g: null, carb_g: null, fat_g: null },
-      }) as unknown as ReturnType<typeof useNutritionTargets>
-    )
-    vi.mocked(useSetNutritionTargets).mockReturnValue(
-      mockMutation() as unknown as ReturnType<typeof useSetNutritionTargets>
-    )
-    vi.mocked(useNutritionLogs).mockReturnValue(
-      mockQuery({ data: [] }) as unknown as ReturnType<typeof useNutritionLogs>
-    )
     const createLog = mockMutation()
     vi.mocked(useCreateNutritionLog).mockReturnValue(
       createLog as unknown as ReturnType<typeof useCreateNutritionLog>
     )
-    vi.mocked(useDeleteNutritionLog).mockReturnValue(
-      mockMutation() as unknown as ReturnType<typeof useDeleteNutritionLog>
-    )
 
     const user = userEvent.setup()
-    render(
-      createElement(NutritionTab, {
-        targetId: 'client-1',
-        currentUserId: 'client-1',
-        onDownloadImage: vi.fn(),
-      })
-    )
+    render(createElement(MealForm, { clientId: 'client-1', foods: [] }))
 
-    await user.type(screen.getByLabelText('AÇIKLAMA'), 'Gece atıştırması')
-    await user.type(screen.getByLabelText('KALORİ'), '250')
-    await user.click(screen.getByRole('button', { name: 'Öğünü Ekle' }))
+    await user.type(screen.getByLabelText('Ne yedin?'), 'Gece atıştırması')
+    await user.type(screen.getByLabelText('Kalori (kcal)'), '250')
+    await user.click(screen.getByRole('button', { name: 'Öğünü ekle' }))
 
     expect(createLog.mutate).toHaveBeenCalledWith(
       expect.objectContaining({ clientId: 'client-1', log_date: LOCAL_DAY }),
@@ -302,7 +251,7 @@ describe('Yazma yolu 1/4 — NutritionTab -> nutrition_logs.log_date', () => {
   })
 })
 
-describe('Yazma yolu 2/4 — DailyLogTab -> daily_logs.log_date', () => {
+describe('Yazma yolu 2/4 — DailyReportForm -> daily_logs.log_date', () => {
   it('gece 01:30’da gönderilen günlük rapor YEREL günle upsert edilir', async () => {
     enterMidnightWindow()
 
@@ -315,74 +264,43 @@ describe('Yazma yolu 2/4 — DailyLogTab -> daily_logs.log_date', () => {
     )
 
     const user = userEvent.setup()
-    render(
-      createElement(DailyLogTab, {
-        targetId: 'client-1',
-        currentUserId: 'client-1',
-        userRole: 'client',
-        selectedClientIds: [],
-      })
-    )
+    render(createElement(DailyReportForm, { clientId: 'client-1' }))
 
-    await user.type(screen.getByLabelText('SU (Litre)'), '2.5')
-    await user.type(screen.getByLabelText('SODYUM (mg)'), '2000')
-    await user.type(screen.getByLabelText('Protein (g)'), '150')
-    await user.type(screen.getByLabelText('Karbonhidrat (g)'), '200')
-    await user.type(screen.getByLabelText('Yağ (g)'), '60')
-    await user.click(screen.getByRole('button', { name: 'Antrenörüme Gönder' }))
+    await user.type(screen.getByLabelText('Su (litre)'), '2.5')
+    await user.click(screen.getByRole('button', { name: 'Raporu gönder' }))
 
-    await waitFor(() => expect(createDailyLog.mutateAsync).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(createDailyLog.mutate).toHaveBeenCalledTimes(1))
     // `(client_id, log_date)` TEKİLDİR: yanlış (UTC) gün gönderilseydi bu rapor
     // DÜNÜN satırını EZERDİ — bu yüzden yalnızca "görünmüyor" değil, VERİ KAYBI.
-    expect(createDailyLog.mutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ log_date: LOCAL_DAY })
+    expect(createDailyLog.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ log_date: LOCAL_DAY }),
+      expect.anything()
     )
   })
 })
 
-describe('Yazma yolu 3/4 — StatsTab -> progress_entries.entry_date', () => {
+describe('Yazma yolu 3/4 — MeasurementForm -> progress_entries.entry_date', () => {
   it('ölçüm tarihi kutusu YEREL günle dolar ve mutasyona o gün gider', async () => {
     enterMidnightWindow()
-
-    vi.mocked(useProgressTrend).mockReturnValue(
-      mockQuery({
-        data: { start: LOCAL_DAY, end: LOCAL_DAY, rangeDays: 30, points: [], measuredDays: 0 },
-      }) as unknown as ReturnType<typeof useProgressTrend>
-    )
     const upsert = mockMutation()
     vi.mocked(useUpsertProgressEntry).mockReturnValue(
       upsert as unknown as ReturnType<typeof useUpsertProgressEntry>
     )
-    vi.mocked(useProgressPhotos).mockReturnValue(
-      mockQuery({ data: [] }) as unknown as ReturnType<typeof useProgressPhotos>
-    )
-    vi.mocked(useUploadProgressPhoto).mockReturnValue(
-      mockMutation() as unknown as ReturnType<typeof useUploadProgressPhoto>
-    )
-    vi.mocked(useDeleteProgressPhoto).mockReturnValue(
-      mockMutation() as unknown as ReturnType<typeof useDeleteProgressPhoto>
-    )
 
     const user = userEvent.setup()
-    render(
-      createElement(StatsTab, {
-        targetId: 'client-1',
-        userRole: 'client',
-        selectedClientIds: [],
-      })
-    )
+    render(createElement(MeasurementForm, { clientId: 'client-1' }))
 
     // Form varsayılanı (ve `max` sınırı) YEREL gündür: kullanıcı gece 01:30'da
     // "bugün"ü seçtiğinde UTC'nin dünü teklif EDİLMEZ.
-    const dateInput = screen.getByLabelText('Ölçüm Tarihi') as HTMLInputElement
+    const dateInput = screen.getByLabelText('Ölçüm tarihi') as HTMLInputElement
     expect(dateInput.value).toBe(LOCAL_DAY)
     expect(dateInput.max).toBe(LOCAL_DAY)
 
-    await user.type(screen.getByLabelText('Kilo (kg)'), '82.4')
-    await user.click(screen.getByRole('button', { name: 'Ölçümü Kaydet' }))
+    await user.type(screen.getByLabelText('Kilo (kg)'), '82,4')
+    await user.click(screen.getByRole('button', { name: 'Ölçümü kaydet' }))
 
     expect(upsert.mutate).toHaveBeenCalledWith(
-      expect.objectContaining({ clientId: 'client-1', entryDate: LOCAL_DAY }),
+      expect.objectContaining({ clientId: 'client-1', entryDate: LOCAL_DAY, weight_kg: 82.4 }),
       expect.anything()
     )
   })

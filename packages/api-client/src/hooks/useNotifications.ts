@@ -4,6 +4,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { reportFailure, UserFacingError } from '../error-text'
 import { queryKeyRoots, queryKeys, type NotificationQueryOptions } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import { useSupabaseClient } from '../context'
@@ -78,7 +79,7 @@ export function useMarkNotificationRead() {
       void queryClient.invalidateQueries({ queryKey: queryKeyRoots.notifications })
     },
     onError: (error: Error) => {
-      notify.error(`Bildirim güncellenemedi: ${error.message}`)
+      reportFailure(notify, 'Bildirim güncellenemedi', error)
     },
   })
 }
@@ -98,7 +99,7 @@ export function useSendNotification() {
   return useMutation({
     mutationFn: async ({ clientIds, title, message }: SendNotificationInput): Promise<number> => {
       if (clientIds.length === 0) {
-        throw new Error('En az bir alıcı seçmelisiniz.')
+        throw new UserFacingError('En az bir alıcı seçmelisiniz.')
       }
 
       const rows: TablesInsert<'notifications'>[] = clientIds.map((clientId) => ({
@@ -118,7 +119,7 @@ export function useSendNotification() {
       )
     },
     onError: (error: Error) => {
-      notify.error(`Bildirim gönderilemedi: ${error.message}`)
+      reportFailure(notify, 'Bildirim gönderilemedi', error)
     },
   })
 }

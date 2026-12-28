@@ -8,5 +8,6 @@
 
 export * from './context'
 export * from './notify'
+export * from './error-text'
 export * from './hooks'
 export * from './unwrap'

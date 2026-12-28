@@ -51,8 +51,15 @@ import type { JSX } from 'react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
-import { useSupabaseClient, useUpdatePassword } from '@repo/api-client'
+import { describeError, useSupabaseClient, useUpdatePassword } from '@repo/api-client'
 import { passwordChangeSchema, type PasswordChangeInput } from '@repo/types/schemas'
+
+import { AuthFrame } from '@/components/auth/AuthFrame'
+import { Notice, TextField } from '@/components/ui'
+import { buttonPrimary } from '@/components/ui/controls'
+import { logger } from '@/lib/logger'
+import { useHydrated } from '@/lib/use-hydrated'
+import { cn } from '@/lib/utils'
 
 /**
  * Bağlantı geçerliliği durum makinesi.
@@ -66,18 +73,16 @@ type LinkStatus = 'checking' | 'ready' | 'invalid'
 const SESSION_DETECT_TIMEOUT_MS = 4000
 
 /**
- * GoTrue'nun hash'e eklediği `error_description` alanını okunabilir Türkçeye çevirir.
- * Bilinmeyen kodlarda ham (URL-decode edilmiş) açıklama gösterilir — sessiz kalmaktan iyidir.
+ * Plain text for the error that GoTrue adds to the link. Its own description is written in English
+ * for developers, so it is logged and never shown. The text does not depend on the link type:
+ * "bağlantı" fits an invitation and a password reset.
  */
-// NÖTR METİN: bu fonksiyon `type` parametresini KULLANMAZ (davet/sıfırlama ayrımı yapmaz) —
-// "bağlantı" kelimesi hem davet hem sıfırlama bağlamında doğru okunur; iki AYRI metin tutmak
-// (bkz. dosya başlığı "ayırt edilemezse" notu) burada gereksiz bir dallanma olurdu.
 function describeLinkError(errorCode: string | null, description: string | null): string {
   if (errorCode === 'otp_expired') {
-    return 'Bu bağlantının süresi dolmuş. Lütfen yeni bir bağlantı isteyin.'
+    return 'Bu bağlantının süresi dolmuş ya da daha önce kullanılmış. Yeni bir bağlantı iste.'
   }
-  if (description) return description
-  return 'Bu bağlantı geçersiz. Lütfen yeni bir bağlantı isteyin.'
+  logger.warn({ code: errorCode, err: description }, 'Şifre bağlantısı hata döndürdü')
+  return 'Bu bağlantı geçersiz. Yeni bir bağlantı iste.'
 }
 
 /**
@@ -132,7 +137,6 @@ function readFlowTypeFromLocation(): InviteFlowType {
  *  bkz. dosya başlığı "ayırt edilemezse" notu. */
 function copyForFlowType(flowType: InviteFlowType): {
   title: string
-  subtitle: string
   intro: string | null
   passwordLabel: string
   submitIdle: string
@@ -141,28 +145,27 @@ function copyForFlowType(flowType: InviteFlowType): {
 } {
   if (flowType === 'invite') {
     return {
-      title: 'Hesabınızı Oluşturun',
-      subtitle: 'Danışan Daveti',
-      intro: 'Koçunuz sizi davet etti. Devam etmek için bir şifre belirleyin.',
-      passwordLabel: 'ŞİFRENİZİ BELİRLEYİN',
-      submitIdle: 'HESABI OLUŞTUR',
-      submitPending: 'OLUŞTURULUYOR...',
-      successMessage: 'Hesabınız oluşturuldu. Artık giriş yapabilirsiniz.',
+      title: 'Hesabını oluştur',
+      intro: 'Koçun seni davet etti. Devam etmek için bir şifre belirle.',
+      passwordLabel: 'Şifren',
+      submitIdle: 'Hesabı oluştur',
+      submitPending: 'Oluşturuluyor',
+      successMessage: 'Hesabın oluşturuldu. Artık giriş yapabilirsin.',
     }
   }
   return {
-    title: 'Yeni Şifre Belirle',
-    subtitle: 'Şifre Sıfırlama',
+    title: 'Yeni şifre belirle',
     intro: null,
-    passwordLabel: 'YENİ ŞİFRE',
-    submitIdle: 'ŞİFREYİ GÜNCELLE',
-    submitPending: 'GÜNCELLENİYOR...',
-    successMessage: 'Şifreniz güncellendi. Artık yeni şifrenizle giriş yapabilirsiniz.',
+    passwordLabel: 'Yeni şifre',
+    submitIdle: 'Şifreyi güncelle',
+    submitPending: 'Güncelleniyor',
+    successMessage: 'Şifren güncellendi. Yeni şifrenle giriş yapabilirsin.',
   }
 }
 
 export default function ResetPasswordPage(): JSX.Element {
   const router = useRouter()
+  const hydrated = useHydrated()
   const supabase = useSupabaseClient()
   const updatePassword = useUpdatePassword()
   // Lazy initializer: yalnızca İLK render'da bir kez çalışır (React garantisi).
@@ -207,9 +210,7 @@ export default function ResetPasswordPage(): JSX.Element {
     const timeoutId = setTimeout(() => {
       if (!settled) {
         settled = true
-        setLinkErrorMessage(
-          'Bu bağlantı geçersiz ya da süresi dolmuş. Lütfen yeni bir bağlantı isteyin.'
-        )
+        setLinkErrorMessage('Bu bağlantı geçersiz ya da süresi dolmuş. Yeni bir bağlantı iste.')
         setStatus('invalid')
       }
     }, SESSION_DETECT_TIMEOUT_MS)
@@ -226,107 +227,66 @@ export default function ResetPasswordPage(): JSX.Element {
     })
   })
 
+  // The server cannot see what follows the `#`, so the first render says nothing about the link.
+  if (!hydrated || status === 'checking') {
+    return (
+      <AuthFrame title="Bir saniye">
+        <p className="text-base text-fg-muted" role="status">
+          Bağlantın doğrulanıyor
+        </p>
+      </AuthFrame>
+    )
+  }
+
+  if (status === 'invalid') {
+    return (
+      <AuthFrame title="Bağlantı çalışmıyor">
+        <Notice tone="error">{linkErrorMessage}</Notice>
+        <Link href="/forgot-password" className={cn(buttonPrimary, 'mt-5 w-full')}>
+          Yeni bağlantı iste
+        </Link>
+      </AuthFrame>
+    )
+  }
+
+  if (done) {
+    return (
+      <AuthFrame title={copy.title}>
+        <Notice tone="success">{copy.successMessage}</Notice>
+        <button
+          type="button"
+          onClick={() => router.push('/login')}
+          className={cn(buttonPrimary, 'mt-5 w-full')}
+        >
+          Girişe git
+        </button>
+      </AuthFrame>
+    )
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
-      <div className="w-full max-w-md rounded-card border border-border bg-surface p-8">
-        <div className="mb-8 text-center">
-          <h1 className="mb-2 text-3xl font-bold text-fg">{copy.title}</h1>
-          <p className="text-sm font-medium text-fg-muted">{copy.subtitle}</p>
-        </div>
-
-        {status === 'checking' && (
-          <p className="text-center text-sm font-medium text-fg-muted" role="status">
-            Bağlantı doğrulanıyor...
-          </p>
-        )}
-
-        {status === 'invalid' && (
-          <div className="space-y-6">
-            <div
-              role="alert"
-              className="rounded-control border border-danger/30 bg-danger/10 p-4 text-center text-sm font-bold text-danger"
-            >
-              {linkErrorMessage}
-            </div>
-            <Link
-              href="/forgot-password"
-              className="block w-full rounded-control bg-brand py-4 text-center text-sm font-bold text-brand-fg transition-opacity hover:opacity-90"
-            >
-              YENİ BAĞLANTI İSTE
-            </Link>
-          </div>
-        )}
-
-        {status === 'ready' && done && (
-          <div className="space-y-6">
-            <div
-              role="status"
-              className="rounded-control border border-success/30 bg-success/10 p-4 text-center text-sm font-bold text-success"
-            >
-              {copy.successMessage}
-            </div>
-            <button
-              type="button"
-              onClick={() => router.push('/login')}
-              className="block w-full rounded-control bg-brand py-4 text-center text-sm font-bold text-brand-fg transition-opacity hover:opacity-90"
-            >
-              GİRİŞE GİT
-            </button>
-          </div>
-        )}
-
-        {status === 'ready' && !done && (
-          <form onSubmit={onSubmit} className="space-y-5" noValidate>
-            {copy.intro && (
-              <p className="text-center text-sm font-medium text-fg-muted">{copy.intro}</p>
-            )}
-            {updatePassword.error && (
-              <div
-                role="alert"
-                className="rounded-control border border-danger/30 bg-danger/10 p-4 text-center text-sm font-bold text-danger"
-              >
-                {updatePassword.error.message}
-              </div>
-            )}
-
-            <div>
-              <label
-                htmlFor="reset-password-new"
-                className="mb-2 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
-              >
-                {copy.passwordLabel}
-              </label>
-              <input
-                id="reset-password-new"
-                type="password"
-                autoComplete="new-password"
-                aria-invalid={errors.password ? 'true' : 'false'}
-                aria-describedby={errors.password ? 'reset-password-new-error' : undefined}
-                className="w-full rounded-control border border-border-control bg-surface-sunken p-4 text-sm transition-colors focus:border-accent focus:outline-hidden"
-                placeholder="••••••••"
-                {...register('password')}
-              />
-              {errors.password && (
-                <p
-                  id="reset-password-new-error"
-                  role="alert"
-                  className="mt-1 text-xs font-bold text-danger"
-                >
-                  {errors.password.message}
-                </p>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={updatePassword.isPending}
-              className="w-full rounded-control bg-brand py-4 text-sm font-bold text-brand-fg transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
-              {updatePassword.isPending ? copy.submitPending : copy.submitIdle}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
+    <AuthFrame title={copy.title} intro={copy.intro}>
+      <form onSubmit={onSubmit} className="space-y-5" noValidate>
+        {updatePassword.error ? (
+          <Notice tone="error">{describeError(updatePassword.error)}</Notice>
+        ) : null}
+        <TextField
+          id="reset-password-new"
+          label={copy.passwordLabel}
+          type="password"
+          autoComplete="new-password"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <button
+          type="submit"
+          disabled={updatePassword.isPending}
+          aria-busy={updatePassword.isPending}
+          className={cn(buttonPrimary, 'w-full')}
+        >
+          {updatePassword.isPending ? copy.submitPending : copy.submitIdle}
+        </button>
+      </form>
+    </AuthFrame>
   )
 }

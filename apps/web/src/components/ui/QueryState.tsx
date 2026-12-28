@@ -1,13 +1,14 @@
 'use client'
 
-// TanStack Query durumlarını (yükleniyor / hata / boş / veri) tek yerden yöneten sarmalayıcı.
+// The four states of a query (loading, failed, empty, ready) in one place.
 
 import type { ReactNode } from 'react'
 
-import { ApiError } from '@repo/api-client/api/client'
+import { describeError } from '@repo/api-client/error-text'
 
 import { EmptyState } from './EmptyState'
 import { SkeletonCard } from './Skeleton'
+import { buttonOutline } from './controls'
 
 export interface QueryStateProps {
   isLoading: boolean
@@ -18,13 +19,6 @@ export interface QueryStateProps {
   emptyMessage?: string
   onRetry?: () => void
   children: ReactNode
-}
-
-const GENERIC_ERROR = 'Veriler yüklenirken bir hata oluştu. Lütfen tekrar deneyin.'
-
-function toMessage(error: unknown): string {
-  if (ApiError.isApiError(error)) return error.message
-  return GENERIC_ERROR
 }
 
 export function QueryState({
@@ -43,16 +37,14 @@ export function QueryState({
     return (
       <div
         role="alert"
-        className="space-y-3 rounded-card border border-danger/30 bg-danger/10 p-5 text-center"
+        className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-control bg-surface-sunken p-4"
       >
-        <p className="text-sm font-bold text-danger">{toMessage(error)}</p>
+        <p className="min-w-0 flex-1 basis-56 text-base text-fg">
+          <strong className="font-bold">Bilgiler yüklenemedi.</strong> {describeError(error)}
+        </p>
         {onRetry ? (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="rounded-control bg-brand px-5 py-2 text-xs font-bold text-brand-fg transition-transform active:scale-[0.97]"
-          >
-            Tekrar Dene
+          <button type="button" onClick={onRetry} className={buttonOutline}>
+            Yeniden dene
           </button>
         ) : null}
       </div>

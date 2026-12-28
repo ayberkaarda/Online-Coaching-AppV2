@@ -46,7 +46,7 @@ vi.mock('@repo/api-client', async (importOriginal) => {
   return { ...actual, useProgressTrend: vi.fn(), useUpsertProgressEntry: vi.fn() }
 })
 
-import StatsTab from '@/components/tabs/StatsTab'
+import { TrendPanel } from '@/components/progress/TrendPanel'
 import { useProgressTrend, useUpsertProgressEntry } from '@repo/api-client'
 import {
   addDaysIso,
@@ -242,9 +242,7 @@ function subPathCount(pathData: string): number {
 }
 
 function renderStats(): HTMLElement {
-  const { container } = render(
-    <StatsTab targetId="client-1" userRole="client" selectedClientIds={[]} />
-  )
+  const { container } = render(<TrendPanel clientId="client-1" />)
   return container
 }
 

@@ -49,7 +49,7 @@ export function CoachNutritionTab({
     <div className="space-y-10">
       <div className="grid items-start gap-x-10 gap-y-8 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
         <CoachTargetEditor clientId={clientId} />
-        <MacroSummary clientId={clientId} plain />
+        <MacroSummary clientId={clientId} />
       </div>
 
       <section aria-labelledby="diet-title" className="space-y-4">
@@ -59,12 +59,7 @@ export function CoachNutritionTab({
           </h2>
           <PlanExports plan={draft.plan} onDownloadImage={onDownloadImage} />
         </div>
-        <NutritionWeekTable
-          plan={draft.plan}
-          onChangeDay={draft.setDay}
-          multiline
-          query={draft.query}
-        />
+        <NutritionWeekTable plan={draft.plan} onChangeDay={draft.setDay} query={draft.query} />
         <QuickAddFood foods={draft.foods} onAdd={draft.addFood} />
         <AlsoApplyTo
           others={others}

@@ -12,7 +12,17 @@ import { downloadCSV } from '@/lib/utils'
 const COLUMNS = ['Gün', 'Su', 'Sodyum', 'Protein', 'Karb.', 'Yağ'] as const
 
 /** What the client reported each day, one line a day so values can be compared. */
-export function DailyReportsTab({ clientId, now }: { clientId: string; now: Date }): JSX.Element {
+export function DailyReportsTab({
+  clientId,
+  now,
+  title = 'Günlük raporlar',
+  emptyText = 'Henüz günlük rapor girmedi.',
+}: {
+  clientId: string
+  now: Date
+  title?: string
+  emptyText?: string
+}): JSX.Element {
   const reportsQuery = useDailyLogs(clientId)
   const reports = reportsQuery.data ?? []
 
@@ -35,7 +45,7 @@ export function DailyReportsTab({ clientId, now }: { clientId: string; now: Date
     <section aria-labelledby="reports-title" className="space-y-3">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
         <h2 id="reports-title" className="text-20 font-bold text-fg">
-          Günlük raporlar
+          {title}
         </h2>
         {reports.length > 0 ? (
           <button type="button" onClick={handleDownload} className={buttonOutline}>
@@ -52,11 +62,11 @@ export function DailyReportsTab({ clientId, now }: { clientId: string; now: Date
         skeleton={<SkeletonTable rows={7} cols={6} />}
       >
         {reports.length === 0 ? (
-          <p className="py-6 text-base text-fg">Henüz günlük rapor girmedi.</p>
+          <p className="py-6 text-base text-fg">{emptyText}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm @xl:text-base">
-              <caption className="sr-only">Danışanın günlük su, sodyum ve makro raporları</caption>
+              <caption className="sr-only">Günlük su, sodyum ve makro raporları</caption>
               <thead>
                 <tr className="border-b border-border text-sm text-fg-muted">
                   {COLUMNS.map((column, index) => (

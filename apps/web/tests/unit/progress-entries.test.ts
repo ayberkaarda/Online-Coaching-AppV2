@@ -34,7 +34,7 @@ const { fromMock, upsertMock, insertMock } = vi.hoisted(() => ({
 // onu `<SupabaseClientProvider>`'dan alıyor. Bu yüzden `vi.mock('@/lib/supabase/client', ...)`
 // KALKTI; sahte istemci sıradan bir nesne olarak kurulup sarmalayıcıyla enjekte ediliyor.
 
-// `sonner` mock'u Bölüm D'nin bileşeni (`StatsTab`) için duruyor — o hâlâ toast'ı DOĞRUDAN
+// `sonner` mock'u Bölüm D'nin bileşeni (`MeasurementForm`) için duruyor — o hâlâ toast'ı DOĞRUDAN
 // çağırıyor. HOOK'lar artık sonner'ı tanımıyor: bildirimi `<NotifierProvider>`'dan alıyorlar
 // (borç B-050), bu yüzden Bölüm C'nin iddiası aşağıdaki `notifier` sahtesine bakar.
 vi.mock('sonner', () => ({
@@ -42,7 +42,7 @@ vi.mock('sonner', () => ({
 }))
 
 // Fotoğraf bileşeni (Faz 4d) kendi verisini kendi çeker; bu dosyanın konusu
-// DEĞİL — StatsTab render'ında yerinden edilir.
+// DEĞİL — MeasurementForm render'ında yerinden edilir.
 vi.mock('@/components/progress/ProgressPhotos', () => ({
   ProgressPhotos: () => null,
 }))
@@ -54,7 +54,8 @@ vi.mock('@repo/api-client', async (importOriginal) => {
 
 import { toast } from 'sonner'
 
-import StatsTab from '@/components/tabs/StatsTab'
+import { MeasurementsTab } from '@/components/client-page/MeasurementsTab'
+import { MeasurementForm } from '@/components/client/progress/MeasurementForm'
 import { useProgressTrend, useUpsertProgressEntry } from '@repo/api-client'
 import {
   buildTrendSeries,
@@ -185,29 +186,21 @@ describe('useUpsertProgressEntry — AC-4.1', () => {
     expect(insertMock).not.toHaveBeenCalled()
   })
 
-  it('BÜTÜN ölçüm kolonlarını her zaman gönderir (boş alan null gider, eski değer sessizce kalmaz)', async () => {
-    wireProgressEntriesTable()
-
+  it('sends only the filled fields, so a later waist does not erase the morning weight', async () => {
+    const { rows } = wireProgressEntriesTable()
     const { result } = renderHook(() => useUpsertProgressEntryDirect(), {
       wrapper: createWrapper(),
     })
-    result.current.mutate({ clientId: 'client-1', entryDate: '2026-08-17', ...VALUES })
+    const day = { clientId: 'client-1', entryDate: '2026-08-17' }
+    await result.current.mutateAsync({ ...day, ...VALUES, notes: 'aç karnına' })
+    await result.current.mutateAsync({ ...day, ...VALUES, weight_kg: null, waist_cm: 74 })
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(upsertMock).toHaveBeenCalledWith(
-      {
-        client_id: 'client-1',
-        entry_date: '2026-08-17',
-        weight_kg: 82.4,
-        waist_cm: null,
-        chest_cm: null,
-        arm_cm: null,
-        thigh_cm: null,
-        hip_cm: null,
-        notes: null,
-      },
+    expect(upsertMock).toHaveBeenLastCalledWith(
+      { client_id: 'client-1', entry_date: '2026-08-17', waist_cm: 74 },
       expect.anything()
     )
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ weight_kg: 82.4, waist_cm: 74, notes: 'aç karnına' })
   })
 
   it('AYNI güne ikinci giriş DUPLICATE SATIR ÜRETMEZ — mevcut satırı GÜNCELLER', async () => {
@@ -378,7 +371,7 @@ function mockTrendQuery(measuredDays = 0) {
   }
 }
 
-describe('StatsTab — giriş yüzeyi', () => {
+describe('MeasurementForm — giriş yüzeyi', () => {
   it('yalnızca not yazılıp kaydedilmeye çalışılırsa mutasyon ÇAĞRILMAZ, kullanıcıya mesaj gösterilir', async () => {
     const mutate = vi.fn()
     vi.mocked(useProgressTrend).mockReturnValue(
@@ -390,16 +383,10 @@ describe('StatsTab — giriş yüzeyi', () => {
     } as unknown as ReturnType<typeof useUpsertProgressEntry>)
 
     const user = userEvent.setup()
-    render(
-      createElement(StatsTab, {
-        targetId: 'client-1',
-        userRole: 'client',
-        selectedClientIds: [],
-      })
-    )
+    render(createElement(MeasurementForm, { clientId: 'client-1' }))
 
-    await user.type(screen.getByLabelText('Not (opsiyonel)'), 'bugün tartılmadım')
-    await user.click(screen.getByRole('button', { name: 'Ölçümü Kaydet' }))
+    await user.type(screen.getByLabelText('Not (isteğe bağlı)'), 'bugün tartılmadım')
+    await user.click(screen.getByRole('button', { name: 'Ölçümü kaydet' }))
 
     expect(mutate).not.toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith('En az bir ölçüm girin — yalnızca not kaydedilemez.')
@@ -416,16 +403,10 @@ describe('StatsTab — giriş yüzeyi', () => {
     } as unknown as ReturnType<typeof useUpsertProgressEntry>)
 
     const user = userEvent.setup()
-    render(
-      createElement(StatsTab, {
-        targetId: 'client-1',
-        userRole: 'client',
-        selectedClientIds: [],
-      })
-    )
+    render(createElement(MeasurementForm, { clientId: 'client-1' }))
 
     await user.type(screen.getByLabelText('Kilo (kg)'), '82.4')
-    await user.click(screen.getByRole('button', { name: 'Ölçümü Kaydet' }))
+    await user.click(screen.getByRole('button', { name: 'Ölçümü kaydet' }))
 
     expect(mutate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -447,16 +428,10 @@ describe('StatsTab — giriş yüzeyi', () => {
       isPending: false,
     } as unknown as ReturnType<typeof useUpsertProgressEntry>)
 
-    render(
-      createElement(StatsTab, {
-        targetId: 'client-1',
-        userRole: 'coach',
-        selectedClientIds: ['client-1'],
-      })
-    )
+    render(createElement(MeasurementsTab, { clientId: 'client-1' }))
 
-    expect(screen.queryByText('Ölçüm Girişi')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Ölçümü Kaydet' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Ölçüm gir')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ölçümü kaydet' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Kilo (kg)')).not.toBeInTheDocument()
     expect(screen.getByText('Danışanın ölçüm geçmişi (salt okunur)')).toBeInTheDocument()
   })

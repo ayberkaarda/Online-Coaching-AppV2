@@ -11,6 +11,7 @@ import {
   isSessionComplete,
   useCreateWorkoutLogs,
   useExercises,
+  useWorkoutLogs,
   type WorkoutSetInput,
 } from '@repo/api-client'
 import {
@@ -19,9 +20,14 @@ import {
   useWorkoutPlanExercises,
   type SessionExercise,
 } from '@repo/api-client/hooks/useWorkoutSession'
+import { previousSets } from '@repo/domain'
 import type { DayName, WorkoutPlan } from '@repo/types'
 
 import GymMode, { type GymModeExercise } from '@/components/workout/GymMode'
+import { describeSets } from '@/lib/client/describe-sets'
+import { equipmentLabel } from '@/lib/client/equipment'
+import { useLiveWorkoutGuard } from '@/lib/client/live-workout'
+import { parseDecimal } from '@/lib/format'
 import { parseDayPlan } from '@/lib/workout-plan'
 
 /** Rest times in seconds; also the full value of the ring. */
@@ -34,17 +40,23 @@ export interface LiveWorkoutOptions {
   /** Who logs the sets. */
   currentUserId: string | undefined
   today: DayName
-  /** The plan as shown, used when it has not been saved yet. */
-  plan: WorkoutPlan
 }
 
-export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWorkoutOptions): {
-  start: () => void
+export interface LiveWorkout {
+  /** `draft` is used only when the saved plan has nothing for today. */
+  start: (draft?: WorkoutPlan) => void
   screen: JSX.Element | null
-} {
+}
+
+export function useLiveWorkout({
+  clientId,
+  currentUserId,
+  today,
+}: LiveWorkoutOptions): LiveWorkout {
   const exercisesQuery = useExercises()
   const exerciseDB = useMemo(() => exercisesQuery.data ?? [], [exercisesQuery.data])
   const planExercisesQuery = useWorkoutPlanExercises(clientId)
+  const logsQuery = useWorkoutLogs(clientId)
   const createWorkoutLogs = useCreateWorkoutLogs()
 
   // Günün antrenmanı KANONİK kaynaktan gelir: kimlikli plan satırları.
@@ -64,6 +76,8 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
   const [restTotal, setRestTotal] = useState(REST_BETWEEN_SETS_SECONDS)
   const [completedSets, setCompletedSets] = useState<WorkoutSetInput[]>([])
 
+  useLiveWorkoutGuard(isLiveWorkout && completedSets.length > 0)
+
   useEffect(() => {
     if (restTime <= 0) return
     const timer = setInterval(() => setRestTime((prev) => prev - 1), 1000)
@@ -72,8 +86,8 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
 
   const plannedSetCount = totalPlannedSets(liveExercises)
 
-  const startLiveWorkout = (): void => {
-    const todaysPlan = plan[today]
+  const startLiveWorkout = (draft?: WorkoutPlan): void => {
+    const todaysPlan = draft?.[today] ?? ''
 
     // Kanonik kaynak plan satırlarıdır; henüz kaydedilmemiş taslak için metin
     // ayrıştırmasına düşülür (o durumda plan bağı — FK — kurulamaz).
@@ -83,8 +97,8 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
     if (exercises.length === 0) {
       toast.error(
         todaysPlan.trim() === '' || todaysPlan.toLowerCase().includes('dinlenme')
-          ? 'Bugün dinlenme günün veya atanmış bir antrenman yok! Kaslarını dinlendir.'
-          : 'Antrenman formatı uygun değil.'
+          ? 'Bugün için yazılmış bir antrenman yok.'
+          : 'Bugünün satırları okunamadı. Her satıra bir hareket yaz: Squat - 4x8'
       )
       return
     }
@@ -104,8 +118,11 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
     const ex = liveExercises[currentExIdx]
     if (!ex) return
 
-    if (!liveWeight || !liveReps) {
-      toast.error('Lütfen bu set için kilo ve tekrar gir!')
+    // Phone keyboards offer a comma, so the weight is text and not a number field.
+    const weight = parseDecimal(liveWeight)
+    const reps = Number.parseInt(liveReps, 10)
+    if (typeof weight !== 'number' || weight < 0 || !(reps > 0)) {
+      toast.error('Bu set için kilo ve tekrar yaz. Ağırlıksız harekette kiloya 0 yaz.')
       return
     }
 
@@ -117,8 +134,8 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
         exercise_name: ex.name,
         set_number: prev.length + 1,
         plan_exercise_id: ex.planExerciseId,
-        weight_kg: Number.parseFloat(liveWeight),
-        reps: Number.parseInt(liveReps, 10),
+        weight_kg: weight,
+        reps,
         rpe: null,
       },
     ])
@@ -134,11 +151,8 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
       setRestTime(REST_BETWEEN_EXERCISES_SECONDS)
       setLiveWeight('')
     } else {
-      // KUTLAMA ANI (AC-1.6.7 işaretli nokta #1): görsel karşılığı artık
-      // ADR-0017'nin imza öğesidir — `GymMode` bitiş sahnesinde `LoopRing`
-      // kapanır ve Kapanış yeşiline döner. Emoji kullanılmaz (ADR-0016);
-      // toast yalnızca ekran okuyucu/duyuru kanalıdır.
-      toast.success('İNANILMAZ! Bugünün tüm hareketlerini tamamladın!')
+      // The finish screen says it too; the toast is there for screen readers.
+      toast.success('Bugünün bütün hareketlerini bitirdin.')
       setCurrentExIdx((prev) => prev + 1)
       setRestTime(0)
     }
@@ -168,6 +182,7 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
 
   if (!isLiveWorkout) return { start: startLiveWorkout, screen: null }
 
+  const planExerciseIds = liveExercises.flatMap((exercise) => exercise.planExerciseId ?? [])
   const gymExercises: GymModeExercise[] = liveExercises.map((exercise) => {
     const details = exerciseDB.find(
       (candidate) => candidate.name.toLowerCase() === exercise.name.toLowerCase()
@@ -180,7 +195,9 @@ export function useLiveWorkout({ clientId, currentUserId, today, plan }: LiveWor
       videoUrl: exercise.videoUrl,
       gifSrc: details?.image ?? null,
       animatedGifSrc: details?.gif_url ?? null,
-      equipment: details?.equipment ?? null,
+      equipment: equipmentLabel(details?.equipment),
+      targetWeightKg: exercise.weightKg,
+      lastTime: describeSets(previousSets(logsQuery.data, exercise, planExerciseIds)),
     }
   })
 

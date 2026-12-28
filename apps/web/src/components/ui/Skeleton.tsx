@@ -52,17 +52,25 @@ export function SkeletonCard() {
 export interface SkeletonTableProps {
   rows?: number
   cols?: number
+  /** A minimum height where the table is known to be taller than its rows of bars. */
+  className?: string
 }
 
-export function SkeletonTable({ rows = 5, cols = 3 }: SkeletonTableProps) {
+/** Height of a week table without any text, so what follows it stays where it is. */
+export const WEEK_TABLE_HEIGHT = 'min-h-[41rem] sm:min-h-[32rem]'
+
+export function SkeletonTable({ rows = 5, cols = 3, className }: SkeletonTableProps) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="overflow-hidden rounded-control border border-border"
+      className={cn(
+        'flex flex-col overflow-hidden rounded-control border border-border',
+        className
+      )}
     >
       <LoadingLabel />
-      <div className="space-y-3 p-4">
+      <div className="flex flex-1 flex-col justify-between gap-3 p-4">
         {Array.from({ length: rows }).map((_, rowIndex) => (
           <div key={rowIndex} className="flex gap-3">
             {Array.from({ length: cols }).map((_, colIndex) => (

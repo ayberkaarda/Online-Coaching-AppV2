@@ -1,4 +1,4 @@
-// Shared class lists for buttons and fields of the coach screens. 44px tall, labels wrap
+// Shared class lists for buttons and fields. 44px tall, labels wrap
 // instead of being cut, filled means `brand`.
 
 const BUTTON =
@@ -8,6 +8,7 @@ export const buttonPrimary = `${BUTTON} bg-brand text-brand-fg hover:bg-brand/90
 export const buttonOutline = `${BUTTON} border border-border-control bg-surface text-fg hover:bg-surface-sunken`
 export const buttonQuiet = `${BUTTON} text-accent hover:bg-accent-soft`
 export const buttonDanger = `${BUTTON} border border-danger bg-surface text-danger hover:bg-danger/10`
+export const buttonDangerFilled = `${BUTTON} bg-danger text-surface hover:bg-danger/90`
 
 export const field =
   'min-h-11 w-full rounded-control border border-border-control bg-surface px-3 py-2.5 text-base text-fg'

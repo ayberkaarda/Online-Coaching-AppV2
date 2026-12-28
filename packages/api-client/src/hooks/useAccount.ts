@@ -19,6 +19,7 @@ import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/r
 
 import { logger } from '@repo/logger'
 
+import { reportFailure } from '../error-text'
 import { ApiError, apiFetch } from '../api/client'
 import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
@@ -129,7 +130,7 @@ export function useDeleteAccount(): UseMutationResult<
     },
 
     onError: (error: Error) => {
-      notify.error(`Hesap silinemedi: ${error.message}`)
+      reportFailure(notify, 'Hesap silinemedi', error)
     },
   })
 }

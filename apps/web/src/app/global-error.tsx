@@ -90,7 +90,7 @@ export default function GlobalError({
               cursor: 'pointer',
             }}
           >
-            Tekrar Dene
+            Yeniden dene
           </button>
         </div>
       </body>

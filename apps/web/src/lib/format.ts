@@ -1,4 +1,4 @@
-// Turkish number, weight and date text for the coach screens. Raw numbers never reach the UI.
+// Turkish number, weight and date text for both roles. Raw numbers never reach the UI.
 
 import { toLocalIsoDate } from '@repo/api-client/date'
 
@@ -10,6 +10,14 @@ const integer = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 })
 export const formatNumber = (value: number): string => decimal.format(value)
 /** 1780.4 -> "1.780" */
 export const formatInteger = (value: number): string => integer.format(value)
+/** Reads "82,5" and "82.5". Empty text is `null` (not filled in), anything else `undefined`. */
+export function parseDecimal(raw: string): number | null | undefined {
+  const text = raw.trim().replace(',', '.')
+  if (text === '') return null
+  const value = Number(text)
+  return Number.isFinite(value) ? value : undefined
+}
+
 export const formatKg = (value: number): string => `${decimal.format(value)} kg`
 
 /** Change between two weights in words, so the direction never depends on a colour or a sign. */

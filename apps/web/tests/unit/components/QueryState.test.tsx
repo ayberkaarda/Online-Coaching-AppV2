@@ -42,7 +42,7 @@ describe('QueryState', () => {
     )
 
     const alert = screen.getByRole('alert')
-    expect(alert).toHaveTextContent('Veriler yüklenirken bir hata oluştu. Lütfen tekrar deneyin.')
+    expect(alert).toHaveTextContent('Bilgiler yüklenemedi. Biraz sonra yeniden dene.')
   })
 
   it('ApiError verildiğinde onun message alanı görünür', () => {
@@ -57,7 +57,18 @@ describe('QueryState', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Kayıt bulunamadı, özel mesaj.')
   })
 
-  it('onRetry verildiğinde "Tekrar Dene" butonu tıklanınca çağrılır', () => {
+  it('never shows the raw text of the database', () => {
+    const error = Object.assign(new Error('relation "x" does not exist'), { code: '42P01' })
+    render(
+      <QueryState isLoading={false} isError error={error}>
+        <div>İçerik</div>
+      </QueryState>
+    )
+
+    expect(screen.getByRole('alert')).not.toHaveTextContent('relation')
+  })
+
+  it('onRetry verildiğinde "Yeniden dene" butonu tıklanınca çağrılır', () => {
     const onRetry = vi.fn()
 
     render(
@@ -66,20 +77,20 @@ describe('QueryState', () => {
       </QueryState>
     )
 
-    const button = screen.getByRole('button', { name: 'Tekrar Dene' })
+    const button = screen.getByRole('button', { name: 'Yeniden dene' })
     fireEvent.click(button)
 
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it('onRetry verilmezse "Tekrar Dene" butonu görünmez', () => {
+  it('onRetry verilmezse "Yeniden dene" butonu görünmez', () => {
     render(
       <QueryState isLoading={false} isError>
         <div>İçerik</div>
       </QueryState>
     )
 
-    expect(screen.queryByRole('button', { name: 'Tekrar Dene' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Yeniden dene' })).not.toBeInTheDocument()
   })
 
   it('isEmpty true iken emptyMessage görünür, children görünmez', () => {

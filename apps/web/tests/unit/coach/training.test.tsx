@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ExerciseSuggestion } from '@repo/api-client'
 import {
+  UserFacingError,
   useActiveWorkoutPlanId,
   useDecideProgression,
   useDeleteMesocycle,
@@ -11,6 +12,7 @@ import {
   useSaveMesocycle,
   useWorkoutPlanExercises,
 } from '@repo/api-client'
+import { wrapSupabaseError } from '@repo/api-client/query/supabase-error'
 
 import { ExerciseVideos } from '@/components/training/ExerciseVideos'
 import { MesocycleEditor } from '@/components/training/MesocycleEditor'
@@ -162,12 +164,15 @@ describe('weight suggestions', () => {
   })
 
   it('keeps the card and offers a refresh when the plan changed meanwhile', async () => {
-    const decide = mutation({ isError: true, error: new Error('Plan bu arada değişti.') })
+    const decide = mutation({
+      isError: true,
+      error: wrapSupabaseError({ code: 'P0002', message: 'Plan bu arada değişti.' }),
+    })
     suggest([SQUAT])
     stub(useDecideProgression, decide)
     renderWithProviders(<ProgressionSuggestions clientId="c1" />)
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Plan bu arada değişti.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Kayıt bu arada değişti.')
     expect(screen.getByLabelText(/Yeni ağırlık/)).toHaveValue('62,5')
     await userEvent.click(screen.getByRole('button', { name: 'Öneriyi yenile' }))
     await waitFor(() => expect(decide.reset).toHaveBeenCalled())
@@ -278,7 +283,7 @@ describe('technique videos', () => {
   it('keeps the typed link when it is refused', async () => {
     stub(
       useSaveExerciseVideo,
-      mutation({ isError: true, error: new Error('Bağlantı https:// ile başlamalı.') })
+      mutation({ isError: true, error: new UserFacingError('Bağlantı https:// ile başlamalı.') })
     )
     renderWithProviders(<ExerciseVideos clientId="c1" />)
     await userEvent.click(screen.getByRole('button', { name: 'Squat için video ekle' }))

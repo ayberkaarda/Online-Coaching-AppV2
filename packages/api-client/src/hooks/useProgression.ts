@@ -9,6 +9,7 @@ import type { Tables, WorkoutLog } from '@repo/types'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
+import { reportFailure } from '../error-text'
 import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
 import { queryKeyRoots, queryKeys } from '../query/keys'
@@ -217,7 +218,7 @@ export function useDecideProgression(clientId: string) {
       }
     },
     onError: (error: Error) => {
-      notify.error(`Öneri kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Öneri kaydedilemedi', error)
     },
   })
 }

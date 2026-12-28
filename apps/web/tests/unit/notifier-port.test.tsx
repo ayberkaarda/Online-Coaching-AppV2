@@ -87,7 +87,7 @@ describe('bildirim portu — enjeksiyon', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(notifier.error).toHaveBeenCalledWith(
-      expect.stringContaining('Günlük veriler kaydedilemedi:')
+      expect.stringContaining('Günlük veriler kaydedilemedi. ')
     )
   })
 })

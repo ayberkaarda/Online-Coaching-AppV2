@@ -64,7 +64,7 @@ vi.mock('@repo/api-client', async (importOriginal) => {
 
 import { emptyNutritionPlan } from '@/lib/nutrition-plan'
 import { CoachNutritionTab } from '@/components/client-page/CoachNutritionTab'
-import NutritionTab from '@/components/tabs/NutritionTab'
+import { ClientNutrition } from '@/components/client/nutrition/ClientNutrition'
 import {
   useCreateNutritionLog as useCreateNutritionLogBarrel,
   useDeleteNutritionLog as useDeleteNutritionLogBarrel,
@@ -395,9 +395,9 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
     // Koç hedefi GÖREBİLİR/DÜZENLEYEBİLİR (bu bir CRUD yüzeyi, §4.2 "koç: günlük
     // makro hedefi CRUD") — ama öğün EKLEME formu koç için hiç render edilmez.
     expect(screen.getByText('Günlük makro hedefi')).toBeInTheDocument()
-    expect(screen.queryByText('Öğün Ekle')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Öğünü Ekle' })).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('AÇIKLAMA')).not.toBeInTheDocument()
+    expect(screen.queryByText('Öğün ekle')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Öğünü ekle' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Ne yedin?')).not.toBeInTheDocument()
 
     // Salt-okunur geçmiş görünür, ama silme eylemi SUNULMAZ.
     expect(screen.getByText('Danışanın öğün geçmişi (salt okunur)')).toBeInTheDocument()
@@ -409,15 +409,16 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
     mockNutritionHooks()
 
     render(
-      createElement(NutritionTab, {
-        targetId: 'client-1',
-        currentUserId: 'client-1',
-        onDownloadImage: vi.fn(),
+      createElement(ClientNutrition, {
+        clientId: 'client-1',
+        now: new Date(),
+        section: null,
+        onSectionChange: vi.fn(),
       })
     )
 
-    expect(screen.getByText('Öğün Ekle')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Öğünü Ekle' })).toBeInTheDocument()
+    expect(screen.getByText('Öğün ekle')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Öğünü ekle' })).toBeInTheDocument()
     expect(screen.queryByText('Günlük makro hedefi')).not.toBeInTheDocument()
     expect(screen.queryByText('Danışanın öğün geçmişi (salt okunur)')).not.toBeInTheDocument()
   })
@@ -427,16 +428,17 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
     const user = userEvent.setup()
 
     render(
-      createElement(NutritionTab, {
-        targetId: 'client-1',
-        currentUserId: 'client-1',
-        onDownloadImage: vi.fn(),
+      createElement(ClientNutrition, {
+        clientId: 'client-1',
+        now: new Date(),
+        section: null,
+        onSectionChange: vi.fn(),
       })
     )
 
-    await user.type(screen.getByLabelText('AÇIKLAMA'), 'Kahvaltı: yulaf')
-    await user.type(screen.getByLabelText('KALORİ'), '350')
-    await user.click(screen.getByRole('button', { name: 'Öğünü Ekle' }))
+    await user.type(screen.getByLabelText('Ne yedin?'), 'Kahvaltı: yulaf')
+    await user.type(screen.getByLabelText('Kalori (kcal)'), '350')
+    await user.click(screen.getByRole('button', { name: 'Öğünü ekle' }))
 
     // `log_date` bileşen tarafından AÇIKÇA eklenir (kullanıcının YEREL günü) —
     // DB varsayılanına bırakılmaz.

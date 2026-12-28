@@ -8,7 +8,7 @@ import type { JSX } from 'react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import { useSetClientActiveState } from '@repo/api-client'
+import { describeError, useSetClientActiveState } from '@repo/api-client'
 import { ApiError } from '@repo/api-client/api/client'
 import type { Profile } from '@repo/types'
 
@@ -46,11 +46,7 @@ export function AccountState({ profile }: { profile: Profile }): JSX.Element {
 
       {error ? (
         <div role="alert" className="space-y-1 text-base font-bold text-danger">
-          <p>
-            {ApiError.isApiError(error)
-              ? error.message
-              : 'İşlem gerçekleştirilemedi. Lütfen tekrar deneyin.'}
-          </p>
+          <p>İşlem yapılamadı. {describeError(error)}</p>
           {ApiError.isApiError(error) && error.code === 'MFA_REQUIRED' ? (
             <Link href="/profile#guvenlik" className="inline-flex min-h-11 items-center underline">
               Güvenlik bölümüne git

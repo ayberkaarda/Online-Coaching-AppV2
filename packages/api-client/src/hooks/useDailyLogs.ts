@@ -5,6 +5,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { reportFailure } from '../error-text'
 import { queryKeys } from '../query/keys'
 import { wrapSupabaseError } from '../query/supabase-error'
 import { useSupabaseClient } from '../context'
@@ -88,7 +89,7 @@ export function useCreateDailyLog() {
       notify.success('Günlük veriler kaydedildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Günlük veriler kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Günlük veriler kaydedilemedi', error)
     },
   })
 }

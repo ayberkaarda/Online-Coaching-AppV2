@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import type { JSX } from 'react'
 import { useEffect } from 'react'
 
-import { ClientHome } from '@/components/ClientHome'
+import { ClientHome } from '@/components/client/ClientHome'
 import { CoachPage } from '@/components/coach/CoachPage'
 import { MfaCheckFailed } from '@/components/coach/MfaCheckFailed'
 import { QueueScreen } from '@/components/queue/QueueScreen'

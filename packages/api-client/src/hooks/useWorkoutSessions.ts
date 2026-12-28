@@ -20,6 +20,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { reportFailure } from '../error-text'
 import {
   completeWorkoutSession,
   insertWorkoutSession,
@@ -129,10 +130,10 @@ export function useSaveMesocycle() {
       // TÜRETİLİR — bkz. migration). Hangi danışanın önbelleği etkilendiği tek
       // satırdan bilinemez; kök ön ekle TÜM `mesocycles` önbelleği bayatlanır.
       void queryClient.invalidateQueries({ queryKey: queryKeyRoots.mesocycles })
-      notify.success('Mezosiklü kaydedildi.')
+      notify.success('Blok kaydedildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Mezosiklü kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Blok kaydedilemedi', error)
     },
   })
 }
@@ -149,10 +150,10 @@ export function useDeleteMesocycle() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeyRoots.mesocycles })
-      notify.success('Mezosiklü silindi.')
+      notify.success('Blok silindi.')
     },
     onError: (error: Error) => {
-      notify.error(`Mezosiklü silinemedi: ${error.message}`)
+      reportFailure(notify, 'Blok silinemedi', error)
     },
   })
 }
@@ -206,7 +207,7 @@ export function useStartWorkoutSession() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.workoutSessions(session.client_id) })
     },
     onError: (error: Error) => {
-      notify.error(`Antrenman oturumu başlatılamadı: ${error.message}`)
+      reportFailure(notify, 'Antrenman oturumu başlatılamadı', error)
     },
   })
 }
@@ -234,7 +235,7 @@ export function useCompleteWorkoutSession(clientId?: string) {
       notify.success('Antrenman tamamlandı.')
     },
     onError: (error: Error) => {
-      notify.error(`Antrenman tamamlanamadı: ${error.message}`)
+      reportFailure(notify, 'Antrenman tamamlanamadı', error)
     },
   })
 }
@@ -260,7 +261,7 @@ export function useCreateWorkoutSet() {
       notify.success('Set kaydedildi.')
     },
     onError: (error: Error) => {
-      notify.error(`Set kaydedilemedi: ${error.message}`)
+      reportFailure(notify, 'Set kaydedilemedi', error)
     },
   })
 }

@@ -6,9 +6,9 @@
 // stale faktör temizliği) da ölçülür — yalnızca bileşenin sunumu değil.
 //
 // KAPSAM:
-//   1) Faktör yokken "Kurulumu Başlat" -> enroll() çağrılır; secret DÜZ METİN görünür,
+//   1) Faktör yokken "Kurulumu başlat" -> enroll() çağrılır; secret DÜZ METİN görünür,
 //      QR <img> src'i 'data:' ile başlar.
-//   2) 6 haneden kısa kodda "Doğrula ve Etkinleştir" disabled; 6 hane girilince etkin;
+//   2) 6 haneden kısa kodda "Doğrula ve etkinleştir" disabled; 6 hane girilince etkin;
 //      tıklanınca challenge() ARDINDAN verify() doğru factorId/challengeId/code ile çağrılır.
 //   3) Kod alanına '12 34-56' yazılınca alanda '123456' görünür (normalize).
 //   4) hasVerifiedFactor + currentLevel 'aal1' + nextLevel 'aal2' -> kayıt DEĞİL, seviye
@@ -124,13 +124,13 @@ beforeEach(() => {
 // 1) Kayıt akışı: enroll() -> secret düz metin + QR data: adresi
 // ---------------------------------------------------------------------------
 describe('SecuritySection — kayıt akışı (faktör yok)', () => {
-  it('"Kurulumu Başlat" tıklanınca enroll() çağrılır; secret düz metin görünür, QR data: ile başlar', async () => {
+  it('"Kurulumu başlat" tıklanınca enroll() çağrılır; secret düz metin görünür, QR data: ile başlar', async () => {
     const { client, enroll } = buildSupabaseMock({ factors: [] })
     const user = userEvent.setup()
 
     renderWithProviders(<SecuritySection />, { supabaseClient: client })
 
-    const startButton = await screen.findByRole('button', { name: 'Kurulumu Başlat' })
+    const startButton = await screen.findByRole('button', { name: 'Kurulumu başlat' })
     await user.click(startButton)
 
     await waitFor(() => expect(enroll).toHaveBeenCalledTimes(1))
@@ -146,17 +146,17 @@ describe('SecuritySection — kayıt akışı (faktör yok)', () => {
 // 2) Doğrulama: kısa kodda disabled, 6 hanede etkin, challenge -> verify sırası
 // ---------------------------------------------------------------------------
 describe('SecuritySection — kayıt doğrulaması', () => {
-  it('6 haneden kısa kodda "Doğrula ve Etkinleştir" disabled; 6 hanede etkinleşir ve challenge ardından verify çağrılır', async () => {
+  it('6 haneden kısa kodda "Doğrula ve etkinleştir" disabled; 6 hanede etkinleşir ve challenge ardından verify çağrılır', async () => {
     const { client, challenge, verify } = buildSupabaseMock({ factors: [] })
     const user = userEvent.setup()
 
     renderWithProviders(<SecuritySection />, { supabaseClient: client })
 
-    await user.click(await screen.findByRole('button', { name: 'Kurulumu Başlat' }))
+    await user.click(await screen.findByRole('button', { name: 'Kurulumu başlat' }))
     await screen.findByText(DEFAULT_ENROLLMENT.totp.secret)
 
     const codeInput = screen.getByLabelText('Kimlik doğrulayıcı uygulamadaki 6 haneli kod')
-    const verifyButton = screen.getByRole('button', { name: 'Doğrula ve Etkinleştir' })
+    const verifyButton = screen.getByRole('button', { name: 'Doğrula ve etkinleştir' })
 
     expect(verifyButton).toBeDisabled()
 
@@ -183,7 +183,7 @@ describe('SecuritySection — kayıt doğrulaması', () => {
 
     renderWithProviders(<SecuritySection />, { supabaseClient: client })
 
-    await user.click(await screen.findByRole('button', { name: 'Kurulumu Başlat' }))
+    await user.click(await screen.findByRole('button', { name: 'Kurulumu başlat' }))
     await screen.findByText(DEFAULT_ENROLLMENT.totp.secret)
 
     const codeInput = screen.getByLabelText(
@@ -215,8 +215,8 @@ describe('SecuritySection — seviye yükseltme (needsStepUp)', () => {
 
     renderWithProviders(<SecuritySection />, { supabaseClient: client })
 
-    expect(await screen.findByText(/Oturumunuz doğrulanmadı\./)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Kurulumu Başlat' })).not.toBeInTheDocument()
+    expect(await screen.findByText(/Bu oturum doğrulanmadı\./)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Kurulumu başlat' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Doğrula' })).toBeInTheDocument()
   })
 })
@@ -246,7 +246,7 @@ describe('SecuritySection — faktör listesi (aal2)', () => {
     expect(await screen.findByText('iPhone 15')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'iPhone 15 faktörünü kaldır' }))
-    expect(screen.getByText('Emin misiniz?')).toBeInTheDocument()
+    expect(screen.getByText('Emin misin?')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Evet, kaldır' }))
 

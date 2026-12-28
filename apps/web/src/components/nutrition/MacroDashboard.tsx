@@ -1,20 +1,12 @@
-import { Target } from 'lucide-react'
 import type { JSX } from 'react'
 
 import type { NutritionTargets, NutritionTotals } from '@repo/api-client'
 
-// ADR-0017: makro bir DÖNGÜ değil bir BÜTÇEDİR, bu yüzden imza öğe halkası
-// buraya GİRMEZ (tek anlam kuralı — halka yalnızca döngü/çevrim durumu
-// kodlar). Bu yüzden aşağıdaki `MacroDashboard` bileşeni YATAY BAR kullanır;
-// hiçbir `<svg>`/`stroke-dashoffset` içermez (regresyon: aynı test dosyası).
-//
-// AŞIM KARARI: bar dolgusu her zaman [0, 100] aralığına KIRPILIR (bir bar
-// konteynerin dışına taşamaz) ama gerçek sayılar ASLA gizlenmez — metin her
-// zaman "gerçekleşen / hedef" birimini gösterir ve hedef aşıldığında
-// `danger` token'ıyla + "+X aşım" ek metniyle FARK edilir kılınır. Yüzde
-// %90'a ulaştığında (henüz aşılmadan) `warning` tonuna geçilir — kullanıcı
-// bütçeyi aşmadan ÖNCE uyarılır. Bu, bir halkanın "dolup taşması" gibi
-// belirsiz bir görsel duruma girmeden aşımı KESİN biçimde iletir.
+import { formatInteger } from '@/lib/format'
+
+// A macro is a budget, not a cycle, so it is a straight bar (ADR-0017). The bar stops at 100%,
+// the numbers never do: going over is written out and marked. From 90% on the day counts as
+// eaten, the same line at which the list of the day ticks the meals off.
 export type MacroBudgetState = 'no-target' | 'under' | 'near' | 'over'
 
 export interface MacroBudget {
@@ -25,7 +17,7 @@ export interface MacroBudget {
   overBy: number
 }
 
-/** %90 ve üzeri "yaklaşıldı" (near) sayılır — aşım ÖNCESİ uyarı eşiği. */
+/** Reached from 90% on; nobody lands on the exact number. */
 const NEAR_THRESHOLD = 0.9
 
 /**
@@ -71,7 +63,7 @@ const MACRO_ROWS: ReadonlyArray<{
 const BAR_COLOR_BY_STATE: Record<MacroBudgetState, string> = {
   'no-target': 'bg-border',
   under: 'bg-accent',
-  near: 'bg-warning',
+  near: 'bg-success',
   over: 'bg-danger',
 }
 
@@ -88,23 +80,26 @@ function MacroBudgetRow({
 }): JSX.Element {
   const budget = computeMacroBudget(target, actual)
   const roundedActual = Math.round(actual)
+  const actualText = formatInteger(actual)
 
   return (
     <div>
-      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm">
-        <span className="font-bold text-fg-muted">{label}</span>
-        <span className={`font-bold ${budget.state === 'over' ? 'text-danger' : 'text-fg'}`}>
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-base">
+        <span className="text-fg">{label}</span>
+        <span
+          className={`font-mono font-bold ${budget.state === 'over' ? 'text-danger' : 'text-fg'}`}
+        >
           {target === null ? (
             <>
-              {roundedActual} {unit}{' '}
+              {actualText} {unit}{' '}
               <span className="font-normal text-fg-muted">(hedef belirlenmedi)</span>
             </>
           ) : (
             <>
-              {roundedActual} / {target} {unit}
+              {actualText} / {formatInteger(target)} {unit}
               {budget.state === 'over' && (
                 <span className="ml-1 font-normal text-danger">
-                  (+{Math.round(budget.overBy)} {unit} aşım)
+                  (+{formatInteger(budget.overBy)} {unit} aşım)
                 </span>
               )}
             </>
@@ -118,10 +113,10 @@ function MacroBudgetRow({
         aria-valuemax={target ?? undefined}
         aria-valuenow={target !== null ? Math.min(roundedActual, target) : undefined}
         aria-valuetext={target === null ? 'Hedef belirlenmedi' : undefined}
-        className="h-2.5 w-full overflow-hidden rounded-control bg-surface-sunken"
+        className="h-2 w-full overflow-hidden rounded-pill bg-accent-soft"
       >
         <div
-          className={`h-full rounded-control transition-all ${BAR_COLOR_BY_STATE[budget.state]}`}
+          className={`h-full ${BAR_COLOR_BY_STATE[budget.state]}`}
           style={{ width: `${budget.fillPercent}%` }}
         />
       </div>
@@ -132,15 +127,14 @@ function MacroBudgetRow({
 export interface MacroDashboardProps {
   targets: NutritionTargets
   totals: NutritionTotals
-  /** Coach pages set sections apart with space and a heading, not with a frame. */
-  plain?: boolean
+  title?: string
 }
 
-/** Hedef vs gerçekleşen — YATAY BAR (ADR-0017: halka değil, makro bir bütçedir). */
+/** Eaten today against the target of the day. */
 export function MacroDashboard({
   targets,
   totals,
-  plain = false,
+  title = 'Bugün yediği',
 }: MacroDashboardProps): JSX.Element {
   const rows = MACRO_ROWS.map((row) => (
     <MacroBudgetRow
@@ -152,24 +146,12 @@ export function MacroDashboard({
     />
   ))
 
-  if (plain) {
-    return (
-      <section aria-labelledby="macros-today" className="space-y-3">
-        <h2 id="macros-today" className="text-20 font-bold text-fg">
-          Bugün yediği
-        </h2>
-        {rows}
-      </section>
-    )
-  }
-
   return (
-    <div className="space-y-4 rounded-panel border border-border bg-surface p-5">
-      <h4 className="flex items-center gap-2 text-sm font-bold text-fg">
-        <Target aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
-        Günlük Makro Durumu
-      </h4>
-      <div className="space-y-3">{rows}</div>
-    </div>
+    <section aria-labelledby="macros-today" className="space-y-3">
+      <h2 id="macros-today" className="text-20 font-bold text-fg">
+        {title}
+      </h2>
+      {rows}
+    </section>
   )
 }

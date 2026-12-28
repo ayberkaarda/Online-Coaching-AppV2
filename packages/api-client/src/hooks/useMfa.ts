@@ -31,6 +31,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query'
 import type { Factor } from '@supabase/supabase-js'
 
+import { reportFailure, UserFacingError } from '../error-text'
+import { wrapSupabaseError } from '../query/supabase-error'
 import { useSupabaseClient } from '../context'
 import { useNotifier } from '../notify'
 
@@ -175,11 +177,11 @@ export function useMfaStatus(enabled = true): UseQueryResult<MfaStatus, Error> {
     retry: false,
     queryFn: async (): Promise<MfaStatus> => {
       const { data: factorData, error: factorError } = await supabase.auth.mfa.listFactors()
-      if (factorError) throw new Error(factorError.message)
+      if (factorError) throw wrapSupabaseError(factorError)
 
       const { data: aalData, error: aalError } =
         await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-      if (aalError) throw new Error(aalError.message)
+      if (aalError) throw wrapSupabaseError(aalError)
 
       const factors = factorData?.all ?? []
       const verifiedTotpFactor =
@@ -236,7 +238,7 @@ export function useIsCoach(enabled = true): UseQueryResult<boolean, Error> {
     retry: false,
     queryFn: async (): Promise<boolean> => {
       const { data, error } = await supabase.rpc('is_coach', {})
-      if (error) throw new Error(error.message)
+      if (error) throw wrapSupabaseError(error)
       return data === true
     },
   })
@@ -261,7 +263,7 @@ export function useEnrollTotp(): UseMutationResult<TotpEnrollment, Error, void> 
   return useMutation({
     mutationFn: async (): Promise<TotpEnrollment> => {
       const { data: existing, error: listError } = await supabase.auth.mfa.listFactors()
-      if (listError) throw new Error(listError.message)
+      if (listError) throw wrapSupabaseError(listError)
 
       const stale = (existing?.all ?? []).filter(
         (factor) => factor.factor_type === 'totp' && factor.status !== 'verified'
@@ -277,7 +279,7 @@ export function useEnrollTotp(): UseMutationResult<TotpEnrollment, Error, void> 
         // saniye çözünürlüklü zaman damgası çakışmayı pratikte imkânsız kılar.
         friendlyName: `TOTP ${new Date().toISOString().slice(0, 19).replace('T', ' ')}`,
       })
-      if (error) throw new Error(error.message)
+      if (error) throw wrapSupabaseError(error)
 
       return {
         factorId: data.id,
@@ -290,7 +292,7 @@ export function useEnrollTotp(): UseMutationResult<TotpEnrollment, Error, void> 
       void queryClient.invalidateQueries({ queryKey: mfaQueryKeys.status() })
     },
     onError: (error: Error) => {
-      notify.error(`İki adımlı doğrulama kaydı başlatılamadı: ${error.message}`)
+      reportFailure(notify, 'İki adımlı doğrulama kaydı başlatılamadı', error)
     },
   })
 }
@@ -322,20 +324,20 @@ export function useVerifyTotp(): UseMutationResult<void, Error, VerifyTotpInput>
     mutationFn: async ({ factorId, code }: VerifyTotpInput): Promise<void> => {
       const normalized = normalizeTotpCode(code)
       if (!isValidTotpCode(normalized)) {
-        throw new Error(`Doğrulama kodu ${MFA_TOTP_CODE_LENGTH} haneli olmalı.`)
+        throw new UserFacingError(`Doğrulama kodu ${MFA_TOTP_CODE_LENGTH} haneli olmalı.`)
       }
 
       const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({
         factorId,
       })
-      if (challengeError) throw new Error(challengeError.message)
+      if (challengeError) throw wrapSupabaseError(challengeError)
 
       const { error: verifyError } = await supabase.auth.mfa.verify({
         factorId,
         challengeId: challenge.id,
         code: normalized,
       })
-      if (verifyError) throw new Error(verifyError.message)
+      if (verifyError) throw wrapSupabaseError(verifyError)
     },
     onSuccess: async () => {
       // Sıra önemli: önce MFA durumu (yönlendirme kararını o veriyor), sonra geri kalan her şey.
@@ -344,7 +346,7 @@ export function useVerifyTotp(): UseMutationResult<void, Error, VerifyTotpInput>
       notify.success('İki adımlı doğrulama tamamlandı.')
     },
     onError: (error: Error) => {
-      notify.error(`Kod doğrulanamadı: ${error.message}`)
+      reportFailure(notify, 'Kod doğrulanamadı', error)
     },
   })
 }
@@ -370,14 +372,14 @@ export function useUnenrollFactor(): UseMutationResult<void, Error, UnenrollFact
   return useMutation({
     mutationFn: async ({ factorId }: UnenrollFactorInput): Promise<void> => {
       const { error } = await supabase.auth.mfa.unenroll({ factorId })
-      if (error) throw new Error(error.message)
+      if (error) throw wrapSupabaseError(error)
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: mfaQueryKeys.status() })
       notify.success('İki adımlı doğrulama kaldırıldı.')
     },
     onError: (error: Error) => {
-      notify.error(`Kaldırılamadı: ${error.message}`)
+      reportFailure(notify, 'Kaldırılamadı', error)
     },
   })
 }

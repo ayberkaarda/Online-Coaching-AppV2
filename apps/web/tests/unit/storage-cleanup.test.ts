@@ -30,7 +30,8 @@ vi.mock('sonner', () => ({
 // Gerçek magic-byte doğrulaması bu testin kapsamı dışında (tests/unit/upload-validation.test.ts
 // zaten kapsıyor); burada sabit bir sonuç dönülür ki senaryolar yalnızca temizlik mantığına
 // odaklansın.
-vi.mock('@repo/api-client/upload-validation', () => ({
+vi.mock('@repo/api-client/upload-validation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@repo/api-client/upload-validation')>()),
   assertValidImageFile: vi.fn().mockResolvedValue({ mime: 'image/png', extension: 'png' }),
 }))
 
