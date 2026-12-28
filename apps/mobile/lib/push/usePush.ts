@@ -5,7 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useEffect } from 'react'
 
+import { useCurrentUserId } from '../useCurrentUserId'
 import {
+  clearNotifications,
   disablePush,
   enablePush,
   forgetPushToken,
@@ -45,13 +47,17 @@ export function usePush() {
 export function usePushSession(role: 'client' | 'coach' | null): void {
   const supabase = useSupabaseClient()
   const router = useRouter()
+  const userId = useCurrentUserId()
 
   useEffect(() => {
-    if (!role) return
+    if (!role || !userId) return
     // Best effort: a failed refresh leaves the last registered token in place.
     refreshPushToken(supabase).catch(() => undefined)
-    return onPushOpened((url) => router.navigate(pushRoute(url, role)))
-  }, [role, supabase, router])
+    return onPushOpened((data) => {
+      const route = pushRoute(data, role, userId)
+      if (route) router.navigate(route)
+    })
+  }, [role, userId, supabase, router])
 }
 
 /** Sign-out for phones: the push token goes first, then the shared `useSignOut`. */
@@ -62,7 +68,10 @@ export function useSignOutWithPush() {
     mutationFn: () =>
       signOutInOrder(
         () => forgetPushToken(supabase),
-        () => signOut.mutateAsync()
+        async () => {
+          await clearNotifications().catch(() => undefined)
+          await signOut.mutateAsync()
+        }
       ),
   })
 }

@@ -11,15 +11,24 @@ export type PushStatus =
   /** Refused in the system; only the phone's settings can change it. */
   | 'blocked'
 
-/** Screens a notification may open. Anything else opens the home screen of the role. */
-export function pushRoute(url: unknown, role: 'client' | 'coach'): '/' | '/chat' {
+/**
+ * Where a tapped notification leads: a known screen, or the home screen of the role. `null` when
+ * it was sent to another account that used this phone; a tap must not open someone else's chat.
+ */
+export function pushRoute(
+  data: unknown,
+  role: 'client' | 'coach',
+  userId: string
+): '/' | '/chat' | null {
+  const { url, user_id: recipient } = (data ?? {}) as Record<string, unknown>
+  if (recipient !== undefined && recipient !== userId) return null
   return url === '/chat' && role === 'client' ? '/chat' : '/'
 }
 
 /**
  * Removes the phone's token, then ends the session. The order matters: without a session the
- * row can no longer be deleted, and the next person on this phone would get the messages of
- * the last one. A dead network must not hold the sign-out, so the removal has a time limit.
+ * row cannot be deleted. A dead network must not hold the sign-out, so the removal has a time
+ * limit; what it could not remove is kept for later (`registration.ts`).
  */
 export async function signOutInOrder(
   removeToken: () => Promise<void>,

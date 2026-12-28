@@ -23,6 +23,8 @@ export async function refreshPushToken(_client: Client): Promise<void> {}
 
 export async function forgetPushToken(_client: Client): Promise<void> {}
 
-export function onPushOpened(_open: (url: unknown) => void): () => void {
+export async function clearNotifications(): Promise<void> {}
+
+export function onPushOpened(_open: (data: unknown) => void): () => void {
   return () => undefined
 }
