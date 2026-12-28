@@ -229,7 +229,7 @@ export function DashboardTabs({
                 <button
                   type="button"
                   onClick={selectAll}
-                  className="rounded-lg bg-surface-sunken px-3 py-1.5 text-xs font-bold whitespace-nowrap text-fg-muted transition-all hover:bg-accent hover:text-accent-fg"
+                  className="rounded-lg bg-surface-sunken px-3 py-1.5 text-xs font-bold whitespace-nowrap text-fg-muted transition-all hover:bg-brand hover:text-brand-fg"
                 >
                   {selectedClientIds.length === filteredClients.length && filteredClients.length > 0
                     ? 'SEÇİMİ TEMİZLE'
@@ -241,7 +241,7 @@ export function DashboardTabs({
                     onClick={prevBtn}
                     disabled={currentPage === 0}
                     aria-label="Önceki sayfa"
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-sunken transition-all hover:bg-accent hover:text-accent-fg disabled:opacity-30"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-sunken transition-all hover:bg-brand hover:text-brand-fg disabled:opacity-30"
                   >
                     <span aria-hidden="true">{'<'}</span>
                   </button>
@@ -250,7 +250,7 @@ export function DashboardTabs({
                     onClick={nextBtn}
                     disabled={currentPage >= totalPages - 1 || totalPages === 0}
                     aria-label="Sonraki sayfa"
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-sunken transition-all hover:bg-accent hover:text-accent-fg disabled:opacity-30"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-sunken transition-all hover:bg-brand hover:text-brand-fg disabled:opacity-30"
                   >
                     <span aria-hidden="true">{'>'}</span>
                   </button>
@@ -304,7 +304,7 @@ export function DashboardTabs({
                                   {getInitials(fullName)}
                                 </span>
                                 {client.current_streak > 0 && (
-                                  <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-accent text-[9px] font-bold text-accent-fg">
+                                  <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-brand text-[9px] font-bold text-brand-fg">
                                     {client.current_streak}
                                   </span>
                                 )}
@@ -395,7 +395,7 @@ export function DashboardTabs({
             {activeTab === tab && (
               <span
                 aria-hidden="true"
-                // Aktif sekme: düz kor çizgi (parıltı/gölge yok — Kor & Kemik).
+                // Active tab: a thin stroke, so `accent` rather than `brand`.
                 className="absolute bottom-[-9px] left-0 h-[2px] w-full rounded-pill bg-accent"
               />
             )}

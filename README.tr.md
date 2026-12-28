@@ -1,4 +1,4 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/brand/sarmal-logo-dark.svg"><img src="apps/web/public/brand/sarmal-logo.svg" width="216" alt="sarmal logosu: küçük harfli sarmal logotipinin yanında tek merkezli, yükselen bir sarmal"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/web/public/brand/sarmal-logo-dark.svg"><img src="apps/web/public/brand/sarmal-logo.svg" width="194" alt="sarmal logosu: iki ucu içe kıvrılan, tek çizgiyle çizilmiş bir S ve yanında küçük harfli sarmal yazısı"></picture></p>
 
 [English](README.md) | **Türkçe**
 
@@ -20,16 +20,16 @@
 
 _Sarmal_, ürünün gerçekte neyle ilgili olduğunun adıdır. Koçluk döngüsü kapanır — koç bir plan atar, danışan antrenman yapar, bir rapor geri gelir, koç yanıt verir — ama kendi üzerine kapanan bir döngü yalnızca bir daire olurdu; tam olarak başladığı yere dönen antrenman da ilerleme değildir. Tamamlanan her tur, bir sonrakini bir seviye yukarıdan başlatmalıdır. İşte bu bir sarmaldır.
 
-Ürünün imza arayüz öğesi bir **halkadır** ve halka olarak kalır: ekrandaki halka, o sarmalın tek bir turudur. Tek anlam kuralına tabidir — halka döngü durumunu kodlar, başka hiçbir şeyi değil; dekoratif kullanım (avatar çerçeveleri, buton süsleri, arka plan desenleri) yasaktır. Kural [ADR-0017](docs/adr/0017-imza-oge-halka.md) içinde yazılıdır; bu ADR bir halkanın görünmesine izin verilen üç yeri de tek tek sayar. Arayüzün hiçbir yerinde bir "sarmal grafiği" yoktur ve eklemek aynı kuralı çiğnemek olurdu.
+Logo da aynı şeyi söyler: iki ucu içe kıvrılan, tek çizgiyle çizilmiş bir S. Arayüzün önceki sürümünde imza öğe halkaydı; [ADR-0033](docs/adr/0033-sira-kurumsal-kimligi-ve-tur-3.md) onu düz bir ilerleme çizgisiyle değiştirir. Kalan halkalar, ekranları yenilendikçe kalkacak.
 
 ## Marka kimliği
 
-Görsel kimliğin adı **Kor & Kemik**'tir ve [ADR-0031](docs/adr/0031-kor-ve-kemik-kurumsal-kimlik.md) içinde kayıt altındadır; ADR-0015'in önceki "Demir & Tebeşir" yönünün ve onun soğuk mor-gri panel görünümünün yerini alır. Arkasındaki fikir _"sarmal döner; eksen yükselir"_ şeklindedir: progresif yüklenme aynı döngüyü tekrarlar, bazı turlar bilinçli olarak içe kıvrılır (deload, dinlenme, sakatlıktan dönüş) ve uzun eksen yine de ilerlemedir.
+Görsel kimliğin adı **Sıra**'dır ve [ADR-0033](docs/adr/0033-sira-kurumsal-kimligi-ve-tur-3.md) içinde kayıtlıdır. Koçun günü bir iş listesidir: en çok bekleyen en üstte durur, bir iş bitince sıradaki açılır. Slogan _"Sıradaki hazır."_
 
-- **Sembol ve logotip.** Dış ucu teğeti boyunca düz bir kol olarak ayrılan tek merkezli bir Arşimet sarmalı — ok ucu yok, grafik, merdiven ya da ok biçiminde "büyüme" imgeleri yok. Çizgiyi kalınlaştırmak yerine tur düşüren üç optik boyutta (48 / 24 / 16) gelir ve küçük harfli bir `sarmal` logotipiyle birlikte kullanılır. Varlıklar: [`apps/web/public/brand/`](apps/web/public/brand/).
-- **Renk.** Yalnızca sıcak nötrler — mor yok, saf gri yok. Açık tema **Kemik** `#F5F2EC`, koyu tema **Gece** `#121110` üzerindedir ve tek vurgu rengi **Kor** `#B63D0B` (açık) / `#FF8A4C` (koyu)'dur: birincil eylem, aktif sekme, ilerleme halkası, PR anı — ekran başına en fazla bir dolgulu Kor öğesi. Camgöbeği bir _Su_ (`#0E6E78` / `#4CC3CF`) ikinci veri serisidir.
-- **Yazı.** Display, başlıklar ve büyük sayılar için Bricolage Grotesque; arayüz metni için Instrument Sans; veri (setler, tekrarlar, kg, tablolar) için JetBrains Mono. Türkçe glifler (İ ı Ş ş Ğ ğ Ç ç Ö ö Ü ü) teslim edilen font dosyalarında kontrol edilmiştir.
-- **Biçim ve hareket.** 4px ızgara, 10 / 16 / 24 / 999 köşe yarıçapları, tek bir ölçülü gölge, glassmorphism ya da dekoratif gradyan yok, iki platformda da Lucide ikonları. Hareket durum değişikliklerini anlatır; ödül hareketi kaydedilen setlere ve kişisel rekorlara ayrılmıştır ve azaltılmış hareket tercihlerine uyulur.
+- **Sembol ve yazı.** Yayı içeri girdikçe daralan tek kesintisiz çizgi. Çizgi 32 birimlik karede 4 birimdir, 16 pikselde tam 2 piksele oturur; bu yüzden tek çizim her boya yeter. Varlıklar: [`apps/web/public/brand/`](apps/web/public/brand/); simge, açılış ve paylaşım görselleri [`scripts/brand/`](scripts/brand/) kaynaklarından `node scripts/render-brand-assets.mjs` ile üretilir.
+- **Renk.** Sıcak nötrler üstünde tek mavi. Dolu alanlar (ana düğme, seçili satır) açık temada `#2438D8`, koyu temada `#425AEB`; metin, ikon ve ince çizgi `#2438D8` / `#9DB2FF`. Zeminler `#FCFCFA` ve `#161615`.
+- **Yazı.** Her yerde Atkinson Hyperlegible Next, veride tablo rakamlarıyla. 0 ile O, 1 ile l ayrı çizilir. Türkçe glifler (İ ı Ş ş Ğ ğ Ç ç Ö ö Ü ü) teslim edilen font dosyalarında kontrol edilmiştir.
+- **Biçim ve hareket.** 4px ızgara, 6px köşe, gölge ve dekoratif gradyan yok, iki platformda da Lucide ikonları. Hareket durum değişikliklerini anlatır ve azaltılmış hareket tercihine uyulur.
 - **Eşlik.** Web ve mobil tek bir adlandırılmış token sözleşmesini paylaşır (`apps/web/src/design/tokens.ts` ↔ `apps/mobile/lib/palette.ts`); kontrast ile web–mobil palet eşitliği test edilir.
 
 ## Nedir
@@ -646,7 +646,7 @@ apps/
     src/components/activity/  ActivityConsent, ClientActivityLog, CoachActivitySummary
     src/components/progress/  ProgressPhotos, BeforeAfterSlider
     src/components/workout/   GymMode
-    src/design/tokens.ts      light/dark design tokens (ADR-0031)
+    src/design/tokens.ts      light/dark design tokens (ADR-0033)
     src/lib/                  supabase/, api/ (proxy, rate limit, quota), security/,
                               logger.ts (pino branch), notifier.ts
     src/env.{shared,server}.ts  zod env validation + the hosted target guard

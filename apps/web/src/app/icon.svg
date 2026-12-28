@@ -1,12 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
   <style>
-    .g { stroke: #17150F; }
-    .k { stroke: #B63D0B; }
+    path { stroke: #2438D8; }
     @media (prefers-color-scheme: dark) {
-      .g { stroke: #F3EFE8; }
-      .k { stroke: #FF8A4C; }
+      path { stroke: #9DB2FF; }
     }
   </style>
-  <path class="g" d="M7.5 7.6 C8.2 7.1 8.4 5.6 7.4 4.6 C6.3 3.6 4.1 3.6 2.8 5.1 C1.6 6.7 1.8 9.7 3.9 11.2 C5.9 12.7 9.6 12.3 11.4 9.7"/>
-  <path class="k" d="M11.4 9.7 L14 6"/>
+  <path d="M23.72 11.32A3.32 3.32 0 0 0 25.91 8.2A4.2 4.2 0 0 0 21.71 4L10.87 4A5.16 5.16 0 0 0 5.91 7.74A5.16 5.16 0 0 0 9.44 14.12L22.56 17.88A5.16 5.16 0 0 1 26.09 24.26A5.16 5.16 0 0 1 21.13 28L10.29 28A4.2 4.2 0 0 1 6.09 23.8A3.32 3.32 0 0 1 8.28 20.68" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

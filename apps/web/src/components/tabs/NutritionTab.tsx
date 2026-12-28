@@ -336,7 +336,7 @@ function CoachTargetEditor({ clientId }: { clientId: string }): JSX.Element {
         onClick={handleSave}
         disabled={setTargets.isPending}
         aria-busy={setTargets.isPending}
-        className="w-full rounded-control bg-accent py-2.5 text-sm font-bold text-accent-fg transition-transform active:scale-[0.97] disabled:opacity-50 md:w-auto md:px-6"
+        className="w-full rounded-control bg-brand py-2.5 text-sm font-bold text-brand-fg transition-transform active:scale-[0.97] disabled:opacity-50 md:w-auto md:px-6"
       >
         Hedefi Kaydet
       </button>
@@ -628,7 +628,7 @@ function ClientMealSection({ clientId, logs, foodDB }: ClientMealSectionProps): 
         onClick={handleSubmit}
         disabled={createLog.isPending}
         aria-busy={createLog.isPending}
-        className="w-full rounded-control bg-accent py-2.5 text-sm font-bold text-accent-fg transition-transform active:scale-[0.97] disabled:opacity-50"
+        className="w-full rounded-control bg-brand py-2.5 text-sm font-bold text-brand-fg transition-transform active:scale-[0.97] disabled:opacity-50"
       >
         Öğünü Ekle
       </button>
@@ -1058,7 +1058,7 @@ export default function NutritionTab({
                 type="submit"
                 disabled={isGenerating}
                 aria-busy={isGenerating}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-control bg-accent p-3 text-sm font-bold text-accent-fg transition-all hover:bg-accent/90 disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-control bg-brand p-3 text-sm font-bold text-brand-fg transition-all hover:bg-brand/90 disabled:opacity-50"
               >
                 {isGenerating ? (
                   'Hesaplanıyor...'
@@ -1168,7 +1168,7 @@ export default function NutritionTab({
         <button
           type="button"
           onClick={handleQuickAdd}
-          className="flex w-full items-center justify-center gap-1.5 rounded-control bg-accent px-6 py-2.5 font-bold whitespace-nowrap text-accent-fg transition-transform active:scale-[0.97] md:w-auto"
+          className="flex w-full items-center justify-center gap-1.5 rounded-control bg-brand px-6 py-2.5 font-bold whitespace-nowrap text-brand-fg transition-transform active:scale-[0.97] md:w-auto"
         >
           Hızlı Ekle
           <Zap aria-hidden="true" className="h-4 w-4 shrink-0" />

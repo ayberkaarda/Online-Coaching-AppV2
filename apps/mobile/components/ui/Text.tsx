@@ -1,7 +1,7 @@
-// Tipografi ilkelleri — "Kor & Kemik" üç ailesini (Bricolage Grotesque / Instrument Sans /
-// JetBrains Mono) token'lı 1.25 ölçeğiyle sarar. Ham `<Text>` + serpme fontSize yerine
+// Tipografi ilkelleri — tek aileyi (Atkinson Hyperlegible Next) token'lı 1.25 ölçeğiyle
+// sarar. Ham `<Text>` + serpme fontSize yerine
 // bunlar kullanılır; renk her zaman temadan gelir (ham hex serpme yok).
-// Ölçekleme (§4): gövde/UI'da Dynamic Type tavanı YOK; ≥31px display/sayaçta tavan 1.5.
+// Ölçekleme: gövde/UI'da Dynamic Type tavanı YOK; ≥31px display/sayaçta tavan 1.5.
 
 import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native'
 
@@ -33,17 +33,17 @@ function ThemedText({ variant = 'body', color = 'textPrimary', style, ...rest }:
   )
 }
 
-/** Sayfa/kart başlığı — Bricolage Grotesque (display). */
+/** Sayfa/kart başlığı. */
 export function Heading({ variant = 'displayMd', ...rest }: BaseProps) {
   return <ThemedText variant={variant} {...rest} />
 }
 
-/** Gövde metni — Instrument Sans. */
+/** Gövde metni. */
 export function Body({ variant = 'body', ...rest }: BaseProps) {
   return <ThemedText variant={variant} {...rest} />
 }
 
-/** Veri/sayı — JetBrains Mono (tabular). kg, gün, tekrar, sayaç. */
+/** Veri/sayı, tablo rakamlarıyla. kg, gün, tekrar, sayaç. */
 export function Mono({ variant = 'monoMd', ...rest }: BaseProps) {
   return <ThemedText variant={variant} {...rest} />
 }

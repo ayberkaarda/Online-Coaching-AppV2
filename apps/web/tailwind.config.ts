@@ -12,7 +12,7 @@ import type { Config } from 'tailwindcss'
  * KRİTİK: CSS değişkenine `rgb()` SARMALAYICISI OLMADAN, ham kanal olarak yazılır.
  * Yalnızca böyle yazıldığında Tailwind'in `<alpha-value>` yer tutucusu opaklık
  * değiştiricileriyle (`bg-accent/10`, `border-accent/20`, …) geçerli bir
- * `rgb(182 61 11 / 0.1)` üretebilir. Değişkene düz hex yazılırsa bu kullanımlar
+ * `rgb(36 56 216 / 0.1)` üretebilir. Değişkene düz hex yazılırsa bu kullanımlar
  * hata vermeden SESSİZCE renk üretmez.
  */
 export function hexToRgbChannels(hex: string): string {
@@ -34,6 +34,9 @@ const cssVariableName: Record<TokenName, string> = {
   textSecondary: '--color-fg-muted',
   accent: '--color-accent',
   accentContrast: '--color-accent-fg',
+  brandSurface: '--color-brand',
+  brandContrast: '--color-brand-fg',
+  accentSoft: '--color-accent-soft',
   success: '--color-success',
   warning: '--color-warning',
   danger: '--color-danger',
@@ -53,6 +56,8 @@ function themeVariables(theme: (typeof tokens)['light' | 'dark']): Record<string
 /** `<alpha-value>` kalıbı olmadan opaklık değiştiricileri çalışmaz. */
 const withAlpha = (variable: string): string => `rgb(var(${variable}) / <alpha-value>)`
 
+const fontStack = ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif']
+
 const config: Config = {
   darkMode: 'class',
   content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
@@ -69,6 +74,10 @@ const config: Config = {
         'fg-muted': withAlpha('--color-fg-muted'),
         accent: withAlpha('--color-accent'),
         'accent-fg': withAlpha('--color-accent-fg'),
+        // Filled controls use `brand`, never `accent` (see tokens.ts).
+        brand: withAlpha('--color-brand'),
+        'brand-fg': withAlpha('--color-brand-fg'),
+        'accent-soft': withAlpha('--color-accent-soft'),
         success: withAlpha('--color-success'),
         warning: withAlpha('--color-warning'),
         danger: withAlpha('--color-danger'),
@@ -81,13 +90,15 @@ const config: Config = {
         DEFAULT: withAlpha('--color-border'),
       },
       fontFamily: {
-        // next/font (src/app/layout.tsx) bu değişkenleri <html> üzerinde tanımlar.
-        sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        // One family everywhere; next/font (src/app/layout.tsx) defines the variable on <html>.
+        // `display` and `mono` keep their role names: `mono` means "data" and adds tabular
+        // figures in globals.css.
+        sans: fontStack,
+        display: fontStack,
+        mono: fontStack,
       },
       fontSize: {
-        // Kor & Kemik tipografi ölçeği (1.25 oranı): 12 · 14 · 16 · 20 · 25 · 31 · 39 · 49.
+        // Tipografi ölçeği (1.25 oranı): 12 · 14 · 16 · 20 · 25 · 31 · 39 · 49.
         // 12/14/16 Tailwind'in xs/sm/base varsayılanlarıdır. Gövde satır yüksekliği 1.5,
         // başlık/sayaç 1.15. Varsayılan `text-*` anahtarları EZİLMEZ.
         '20': ['1.25rem', { lineHeight: '1.5' }],
@@ -97,17 +108,17 @@ const config: Config = {
         '49': ['3.0625rem', { lineHeight: '1.15' }],
       },
       borderRadius: {
-        // Kor & Kemik şekil dili — adlar korunur, değerler mobil ile birebir aynı.
-        sm: '6px', // badge
-        control: '10px', // input, buton
-        card: '16px', // kart
-        panel: '24px', // sheet / büyük panel
-        pill: '999px', // chip, halka
+        // One corner for everything that holds content; same values as mobile (ADR-0033).
+        sm: '4px', // badge
+        control: '6px', // input, button
+        card: '6px',
+        panel: '6px', // sheet, large panel
+        pill: '999px', // chip, ring
       },
       boxShadow: {
-        // Açık temada TEK kademe (yalnız surfaceRaised: modal, popover, sheet).
-        // Koyu temada gölge yok — değişken `.dark` altında `none` olur (aşağıdaki plugin).
-        raised: 'var(--shadow-raised)',
+        // Surfaces separate by colour and a 1px border, so the raised step has no shadow in
+        // either theme. The name stays: components already use it (ADR-0033).
+        raised: 'none',
       },
       // Motion Doktrini (src/design/motion.ts) — TEK KAYNAK. Süre/eğri burada
       // ms/cubic-bezier olarak ELLE yazılmaz; `duration-fast|base|reward` ve
@@ -145,12 +156,10 @@ const config: Config = {
       addBase({
         ':root': {
           ...themeVariables(tokens.light),
-          '--shadow-raised': '0 1px 2px rgba(23, 21, 15, 0.06), 0 8px 24px rgba(23, 21, 15, 0.08)',
           colorScheme: 'light',
         },
         '.dark': {
           ...themeVariables(tokens.dark),
-          '--shadow-raised': 'none',
           colorScheme: 'dark',
         },
       })

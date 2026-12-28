@@ -144,7 +144,7 @@ export function NotificationForm({ clients }: NotificationFormProps): JSX.Elemen
           type="submit"
           disabled={isSending}
           aria-busy={isSending}
-          className="w-full rounded-control bg-accent py-4 text-sm font-bold text-accent-fg transition-colors hover:bg-accent/90 disabled:opacity-50"
+          className="w-full rounded-control bg-brand py-4 text-sm font-bold text-brand-fg transition-colors hover:bg-brand/90 disabled:opacity-50"
         >
           {isSending ? 'Gönderiliyor...' : 'Gönder'}
         </button>

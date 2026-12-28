@@ -1,4 +1,4 @@
-// Metin girişi — surfaceSunken zemin + borderControl kenarlık (≥3:1, brand-proposal §3),
+// Metin girişi — surfaceSunken zemin + borderControl kenarlık (≥3:1),
 // odakta accent (focusRing) kenarlık. Etiket + hata metni erişilebilir biçimde bağlanır.
 // Opsiyonel sol Lucide ikon (mail/kilit vb.).
 

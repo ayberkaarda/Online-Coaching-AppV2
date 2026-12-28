@@ -206,12 +206,12 @@ export default function DashboardScreen() {
               width: 40,
               height: 40,
               borderRadius: theme.radius.control,
-              backgroundColor: theme.colors.accent,
+              backgroundColor: theme.colors.brandSurface,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Icon name="plus" size={24} color={theme.colors.accentContrast} />
+            <Icon name="plus" size={24} color={theme.colors.brandContrast} />
           </View>
           <View style={{ flex: 1 }}>
             <Body variant="bodyMedium">Kilo ekle</Body>

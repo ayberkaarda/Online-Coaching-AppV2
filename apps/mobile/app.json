@@ -7,8 +7,8 @@
     "userInterfaceStyle": "automatic",
     "scheme": "mycoaching",
     "icon": "./assets/icons/icon.png",
-    "backgroundColor": "#F5F2EC",
-    "primaryColor": "#B63D0B",
+    "backgroundColor": "#FCFCFA",
+    "primaryColor": "#2438D8",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mycoachingapp.mobile",
@@ -19,15 +19,15 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/icons/adaptive-foreground.png",
         "monochromeImage": "./assets/icons/adaptive-monochrome.png",
-        "backgroundColor": "#B63D0B"
+        "backgroundColor": "#2438D8"
       }
     },
     "web": {
       "bundler": "metro",
       "output": "static",
       "favicon": "./assets/icons/favicon.png",
-      "themeColor": "#F5F2EC",
-      "backgroundColor": "#F5F2EC"
+      "themeColor": "#FCFCFA",
+      "backgroundColor": "#FCFCFA"
     },
     "plugins": [
       "expo-router",
@@ -39,10 +39,10 @@
           "image": "./assets/icons/splash.png",
           "imageWidth": 120,
           "resizeMode": "contain",
-          "backgroundColor": "#F5F2EC",
+          "backgroundColor": "#2438D8",
           "dark": {
             "image": "./assets/icons/splash-dark.png",
-            "backgroundColor": "#121110"
+            "backgroundColor": "#161615"
           }
         }
       ]

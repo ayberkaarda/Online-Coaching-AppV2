@@ -1,5 +1,5 @@
 // Veri bulunamadığında gösterilen nötr boş durum kutusu. İkon verilmezse illüstrasyon,
-// marka sembolünün ince çizgili 48'lik sürümüdür (tek dekoratif motif — Kor & Kemik §5).
+// marka sembolünün ince çizgili sürümüdür (tek dekoratif motif).
 
 import type { ReactNode } from 'react'
 

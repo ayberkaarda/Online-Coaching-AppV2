@@ -80,7 +80,7 @@ export default function ForgotPasswordPage(): JSX.Element {
             </div>
             <Link
               href="/login"
-              className="block w-full rounded-control bg-accent py-4 text-center text-sm font-bold text-accent-fg transition-opacity hover:opacity-90"
+              className="block w-full rounded-control bg-brand py-4 text-center text-sm font-bold text-brand-fg transition-opacity hover:opacity-90"
             >
               GİRİŞE DÖN
             </Link>
@@ -123,7 +123,7 @@ export default function ForgotPasswordPage(): JSX.Element {
             <button
               type="submit"
               disabled={isPending}
-              className="w-full rounded-control bg-accent py-4 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="w-full rounded-control bg-brand py-4 text-sm font-bold text-brand-fg transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {isPending ? 'GÖNDERİLİYOR...' : 'SIFIRLAMA BAĞLANTISI GÖNDER'}
             </button>

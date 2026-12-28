@@ -274,7 +274,7 @@ function BodyMetricsSection({ profile }: { profile: ProfileWithAvatar }): JSX.El
           type="submit"
           disabled={updateBodyMetrics.isPending}
           aria-busy={updateBodyMetrics.isPending}
-          className="rounded-control bg-accent px-6 py-3 text-sm font-bold text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="rounded-control bg-brand px-6 py-3 text-sm font-bold text-brand-fg transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {updateBodyMetrics.isPending ? 'Kaydediliyor...' : 'Künyeyi Kaydet'}
         </button>

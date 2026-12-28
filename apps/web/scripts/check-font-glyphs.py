@@ -1,4 +1,4 @@
-# Türkçe glif kabul testi (Kor & Kemik §4, aşama 1 — cmap).
+# Türkçe glif kabul testi (ADR-0033).
 # `next build` sonrası `.next/static/media` altında Next'in ürettiği woff2 dosyalarında
 # her aile/ağırlık için İ ı Ş ş Ğ ğ Ç ç Ö ö Ü ü bulunmasını ve `tnum` özelliğini denetler.
 # Eksik glifte çıkış kodu 1'dir. Çalıştırma: `python scripts/check-font-glyphs.py`
@@ -27,7 +27,8 @@ for (fam, w), urls in sorted(groups.items()):
     cmap = set()
     feats = set()
     for u in urls:
-        path = NEXT / u.split('/_next/')[-1]
+        # Turbopack writes the url relative to the css file; the name is unique in static/media.
+        path = NEXT / 'static' / 'media' / u.split('/')[-1]
         if not path.is_file():
             print(f'HATA: Font bulunamadı: {path}', file=sys.stderr)
             ok = False
@@ -38,10 +39,8 @@ for (fam, w), urls in sorted(groups.items()):
             feats |= {fr.FeatureTag for fr in font['GSUB'].table.FeatureList.FeatureRecord}
     missing = [f'U+{c:04X}' for c in REQ if c not in cmap]
     tnum = 'tnum' in feats
-    # JetBrains Mono zaten eş aralıklıdır; bu ailede tnum beklenmez.
-    requires_tnum = 'jetbrainsmono' not in re.sub(r'[^a-z]', '', fam.lower())
     status = 'OK' if not missing else 'EKSIK ' + ','.join(missing)
-    if missing or (requires_tnum and not tnum):
+    if missing or not tnum:
         ok = False
     print(f'{fam:40s} {w}  dosya={len(urls)}  turkce={status}  tnum={"var" if tnum else "yok"}')
 sys.exit(0 if ok else 1)

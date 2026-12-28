@@ -1,4 +1,4 @@
-// İkon — Lucide (lucide-react-native), 1.75px çizgi, 20px varsayılan (brand-proposal §5).
+// İkon — Lucide (lucide-react-native), 1.75px çizgi, 20px varsayılan.
 // Web'deki lucide-react ile aynı aile. Uygulamanın kullandığı ikonlar burada tek sözlükte
 // toplanır; `IconName` bu sözlüğün anahtarıdır (Lucide kebab-case adları). Grafik/ok/merdiven
 // tipi "büyüme" ikonografisi YASAK — trending-up vb. bilerek sözlükte yok.

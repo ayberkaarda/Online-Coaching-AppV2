@@ -26,7 +26,7 @@ import { useTheme } from '../../lib/theme'
 import { useCurrentUserId } from '../../lib/useCurrentUserId'
 
 // İLERLEME sekmesi (B-052 dilim 3 + Faz 4.7 zenginleştirme) — tek YAZMA yolu: günün kilosu.
-// "Kor & Kemik" kimliği; sayılar JetBrains Mono; bölüm başlığı ikonları. Doğrulama/mutation/hook
+// Sayılar tablo rakamıyla; bölüm başlığı ikonları. Doğrulama/mutation/hook
 // mantığı DEĞİŞMEDİ.
 //
 // Web'deki `StatsTab`'in mantığı paket üzerinden mobilde tüketilir: `validateProgressEntry`

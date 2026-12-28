@@ -6,7 +6,7 @@ import { Body, Heading, Icon, Screen } from './ui'
 import type { IconName } from './ui'
 
 // Kapı/placeholder ekranlarının ortak kabuğu (coach-web, mfa-web, boş sekmeler).
-// "Kor & Kemik" kimliğiyle sade ama markalı — accent ikon işareti + ortalanmış
+// Sade ama markalı — accent ikon işareti + ortalanmış
 // başlık + açıklama. İkon işlevseldir (ekranın konusunu anlatır), dekoratif daire değil.
 export function PlaceholderScreen({
   title,

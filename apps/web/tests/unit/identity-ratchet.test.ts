@@ -215,3 +215,27 @@ describe('identity-ratchet — eski-marka-moru-ondalik (ondalık RGB 139/92/246)
     expect(violation?.files.map((f) => f.path)).toEqual(['src/components/tabs/StatsTab.tsx'])
   })
 })
+
+describe('identity-ratchet: ADR-0033 ile kalkan kimlik', () => {
+  const countOf = (key: string, content: string): number =>
+    countPatterns([{ path: 'src/a.tsx', content }], BASELINES)[key]!.count
+
+  it.each(['#B63D0B', 'rgb(182 61 11 / 0.1)', 'rgba(182, 61, 11, 0.1)', 'Instrument_Sans'])(
+    'eski kimliğin izini yakalar: %s',
+    (content) => {
+      expect(countOf('eski-kimlik-kor-kemik', content)).toBe(1)
+    }
+  )
+
+  it('vurgu rengiyle doldurulmuş düğmeyi yakalar', () => {
+    expect(countOf('vurgu-dolgulu-dugme', '"rounded-control bg-accent px-4 text-accent-fg"')).toBe(
+      1
+    )
+  })
+
+  it('soluk vurgu zeminini ve marka dolgusunu yakalamaz', () => {
+    expect(countOf('vurgu-dolgulu-dugme', '"bg-accent/10 text-accent"')).toBe(0)
+    expect(countOf('vurgu-dolgulu-dugme', '"bg-brand text-brand-fg"')).toBe(0)
+    expect(countOf('vurgu-dolgulu-dugme', '"bg-accent-soft text-fg"')).toBe(0)
+  })
+})

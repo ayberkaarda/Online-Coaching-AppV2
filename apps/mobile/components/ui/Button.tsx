@@ -1,5 +1,5 @@
-// Buton — Kor (accent) zemin + control köşe (10px). Web'in birincil buton deseninin RN karşılığı.
-// Bir ekranda en fazla 1 dolu kor öğe (brand-proposal §3) — ikincil eylemler `secondary`/`ghost`.
+// Button: `brandSurface` fill, control radius. Counterpart of the web primary button.
+// One filled button per screen; secondary actions use `secondary` or `ghost`.
 // Dokunma hedefi ≥44px (minHeight 48). Durumlar: pending (spinner), disabled (soluk), basılı
 // (scale 0.97 + Light haptik, `fast` süre — §6; azaltılmış harekette ölçek atlanır, haptik kalır).
 
@@ -29,7 +29,7 @@ function surfaceFor(
 ): { bg: string; border: string; fg: keyof Colors } {
   switch (variant) {
     case 'primary':
-      return { bg: colors.accent, border: colors.accent, fg: 'accentContrast' }
+      return { bg: colors.brandSurface, border: colors.brandSurface, fg: 'brandContrast' }
     case 'danger':
       return { bg: colors.danger, border: colors.danger, fg: 'accentContrast' }
     case 'secondary':
