@@ -288,7 +288,7 @@ All variables with explanations are in [`apps/web/.env.example`](apps/web/.env.e
 
 | Layer                                | Command                                   | Size                 |
 | ------------------------------------ | ----------------------------------------- | -------------------- |
-| Unit and component (web, packages)   | `pnpm run test`                           | 1,262 tests          |
+| Unit and component (web, packages)   | `pnpm run test`                           | 1,266 tests          |
 | Mobile logic                         | `pnpm --filter mobile run test`           | 57 tests             |
 | Row level security                   | `pnpm run test:rls`                       | 171 scenarios        |
 | Plan transformation (SQL)            | `pnpm run test:transform`                 | 26 scenarios         |

@@ -22,10 +22,12 @@ People who are already signed in notice nothing.
 The order matters. Once step 4 is done, an app without captcha support cannot sign in.
 
 1. In the Cloudflare dashboard, open _Turnstile_ and add a widget in _Managed_ mode with the domain of the web app. You get a site key (public) and a secret key.
-2. Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` for the web app and deploy it again. The value is built into the bundle. The widget now shows on `/login`, `/forgot-password` and `/captcha`, but is not required yet.
+2. Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` for the web app and deploy it again. The value is built into the bundle. Do the same for **every** web deployment that uses this Supabase project, previews included, and add their domains to the widget: without the key they cannot sign in after step 4. The widget now shows on `/login`, `/forgot-password` and `/captcha`, but is not required yet.
 3. Release a mobile build that has captcha support, with `EXPO_PUBLIC_WEB_URL` pointing to that web app, and wait until people have updated. The app needs no key: it opens `/captcha` of the web app when the auth server asks for a token.
 4. In the Supabase dashboard, under _Authentication → Attack Protection_, turn on the captcha, choose Turnstile and enter the **secret** key. The secret belongs only there, not in the repository or in an environment variable of the app.
 5. Check: sign in on the web and on a phone, ask for a password reset, and send one from the coach's client page.
+
+If Cloudflare cannot be reached, nobody can sign in or ask for a reset until it is back or the captcha is turned off. These attempts do not count as wrong passwords.
 
 To turn it off, disable it in Supabase first, then remove the site key.
 
