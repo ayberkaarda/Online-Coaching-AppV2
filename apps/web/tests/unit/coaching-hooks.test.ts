@@ -124,7 +124,7 @@ describe('useProgressionSuggestions', () => {
     },
     workout_logs: { data: [log], error: null },
     workout_sessions: {
-      data: [{ id: 's1', ended_at: '2026-01-05T11:00:00Z', deleted_at: null }],
+      data: [{ id: 's1' }],
       error: null,
     },
   }
