@@ -65,6 +65,12 @@ describe('SiteFrame', () => {
     expect(screen.queryByRole('navigation', { name: 'Koç paneli' })).not.toBeInTheDocument()
   })
 
+  it('gives a passive client a way out of the account pages', () => {
+    const { container } = show('client', 'passive', '/verilerim')
+    expect(screen.getByRole('link', { name: 'Ana sayfa' })).toHaveAttribute('href', '/')
+    expect(railOf(container)).toBeNull()
+  })
+
   it.each([
     ['a passive client', 'client', 'passive', '/'],
     ['a signed-out visitor', 'signed-out', 'loading', '/'],
