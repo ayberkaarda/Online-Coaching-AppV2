@@ -186,29 +186,21 @@ describe('useUpsertProgressEntry — AC-4.1', () => {
     expect(insertMock).not.toHaveBeenCalled()
   })
 
-  it('BÜTÜN ölçüm kolonlarını her zaman gönderir (boş alan null gider, eski değer sessizce kalmaz)', async () => {
-    wireProgressEntriesTable()
-
+  it('sends only the filled fields, so a later waist does not erase the morning weight', async () => {
+    const { rows } = wireProgressEntriesTable()
     const { result } = renderHook(() => useUpsertProgressEntryDirect(), {
       wrapper: createWrapper(),
     })
-    result.current.mutate({ clientId: 'client-1', entryDate: '2026-08-17', ...VALUES })
+    const day = { clientId: 'client-1', entryDate: '2026-08-17' }
+    await result.current.mutateAsync({ ...day, ...VALUES, notes: 'aç karnına' })
+    await result.current.mutateAsync({ ...day, ...VALUES, weight_kg: null, waist_cm: 74 })
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(upsertMock).toHaveBeenCalledWith(
-      {
-        client_id: 'client-1',
-        entry_date: '2026-08-17',
-        weight_kg: 82.4,
-        waist_cm: null,
-        chest_cm: null,
-        arm_cm: null,
-        thigh_cm: null,
-        hip_cm: null,
-        notes: null,
-      },
+    expect(upsertMock).toHaveBeenLastCalledWith(
+      { client_id: 'client-1', entry_date: '2026-08-17', waist_cm: 74 },
       expect.anything()
     )
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ weight_kg: 82.4, waist_cm: 74, notes: 'aç karnına' })
   })
 
   it('AYNI güne ikinci giriş DUPLICATE SATIR ÜRETMEZ — mevcut satırı GÜNCELLER', async () => {

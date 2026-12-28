@@ -5,6 +5,7 @@
 // accounts pass through untouched.
 
 import { Inbox, Megaphone, User, UserCog, Users } from 'lucide-react'
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { JSX, ReactNode } from 'react'
 import { Fragment, useEffect } from 'react'
@@ -75,11 +76,27 @@ export function SiteFrame({ children }: { children: ReactNode }): JSX.Element {
   const isOpening =
     active !== undefined && (access === 'loading' || (access === 'client' && account === 'loading'))
 
+  // The account pages stay open for a passive client, who has no sections: without this there
+  // would be no way out. The first page has its own sign-out.
+  const isStranded =
+    access === 'client' &&
+    account === 'passive' &&
+    pathname !== '/' &&
+    CLIENT_PATHS.includes(pathname)
+
   return (
     <AppShell nav={nav ?? (isOpening ? <ShellPlaceholder /> : null)}>
       {(nav ?? isOpening) && pathname === '/profile' ? (
         <div className="flex gap-2 px-4 pt-4 md:hidden">
           <ShellControls className={cn(buttonOutline, 'flex-1')} />
+        </div>
+      ) : null}
+      {isStranded ? (
+        <div className="mx-auto flex w-full max-w-4xl flex-wrap gap-2 px-4 pt-4 md:px-8">
+          <Link href="/" className={buttonOutline}>
+            Ana sayfa
+          </Link>
+          <ShellControls className={buttonOutline} />
         </div>
       ) : null}
       <Fragment key={switches}>{children}</Fragment>
