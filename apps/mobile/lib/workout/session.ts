@@ -164,9 +164,9 @@ export function nextValues(
   }
 }
 
-/** Limits of the database columns: numeric(6,2), positive reps, whole effort 1-10 or 0-10. */
+/** Same limits as the web log form (`workoutLogSchema`); effort is a whole number. */
 export const LIMITS = {
-  weight: { min: 0, max: 9999, step: 2.5 },
+  weight: { min: 0, max: 1000, step: 2.5 },
   reps: { min: 1, max: 999, step: 1 },
   rpe: { min: 1, max: 10, step: 1, start: 8 },
   rir: { min: 0, max: 10, step: 1, start: 2 },
