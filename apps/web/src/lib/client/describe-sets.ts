@@ -5,14 +5,25 @@ interface DoneSet {
   reps: number | null
 }
 
-/** "60 × 8, 60 × 8, 57,5 × 7"; `null` when there is no earlier workout. */
+/**
+ * "55 kg × 6, 6, 5": the weight is written again only when it changes, as in
+ * "55 kg × 6, 6; 50 kg × 8". `null` when there is no earlier workout.
+ */
 export function describeSets(sets: readonly DoneSet[]): string | null {
-  if (sets.length === 0) return null
-  return sets
-    .map((set) =>
-      set.weight_kg
-        ? `${formatNumber(set.weight_kg)} × ${set.reps ?? '-'}`
-        : `${set.reps ?? '-'} tekrar`
+  const groups: { weight: number | null; reps: string[] }[] = []
+  for (const set of sets) {
+    const weight = set.weight_kg || null
+    const last = groups.at(-1)
+    const reps = String(set.reps ?? '-')
+    if (last && last.weight === weight) last.reps.push(reps)
+    else groups.push({ weight, reps: [reps] })
+  }
+  if (groups.length === 0) return null
+  return groups
+    .map(({ weight, reps }) =>
+      weight === null
+        ? `${reps.join(', ')} tekrar`
+        : `${formatNumber(weight)} kg × ${reps.join(', ')}`
     )
-    .join(', ')
+    .join('; ')
 }

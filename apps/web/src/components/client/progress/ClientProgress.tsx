@@ -54,7 +54,7 @@ export function ClientProgress({
       ) : null}
       {open === 'forms' ? <FormChecks clientId={clientId} now={now} /> : null}
       {open === 'photos' ? (
-        <section aria-labelledby="photos-title" className="max-w-4xl space-y-4">
+        <section aria-labelledby="photos-title" className="space-y-4">
           <h2 id="photos-title" className="text-20 font-bold text-fg">
             İlerleme fotoğrafların
           </h2>

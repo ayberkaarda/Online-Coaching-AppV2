@@ -43,7 +43,8 @@ export function PlannedExercise({ row, logs, planRowIds, now }: PlannedExerciseP
       {target ? <p className="text-base text-fg">Hedef {target}</p> : null}
       {lastTime && lastDate ? (
         <p className="text-base text-fg-muted">
-          Geçen sefer <span className="font-mono">{lastTime}</span>, {formatDayMonth(lastDate, now)}
+          Geçen sefer <span className="font-mono">{lastTime}</span> ({formatDayMonth(lastDate, now)}
+          )
         </p>
       ) : null}
       {row.video_url ? (
