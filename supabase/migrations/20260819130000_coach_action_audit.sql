@@ -2,7 +2,7 @@
 -- 20260819130000_coach_action_audit.sql
 --
 -- FAZ 4.7 — KOÇ MÜDAHALELERİ İÇİN SORGULANABİLİR DENETİM TABLOSU.
---   Fable kararı (agent talimatı, 2026-08-19): koç tetiklemeli şifre sıfırlama
+--   mimari karar (2026-08-19): koç tetiklemeli şifre sıfırlama
 --   (`apps/web/src/app/api/coach/reset-client-password/route.ts`) `service_role`
 --   ile BAŞKASININ (danışanın) hesabına müdahale ediyor. Şimdiye kadar tek iz
 --   `logSecurityEvent()` — yapılandırılmış bir log satırı — barındırma ömrüne

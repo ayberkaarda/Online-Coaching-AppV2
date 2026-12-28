@@ -37,7 +37,7 @@
 -- #                                                                          #
 -- # BUGÜN TEK OLAY TÜRÜ VAR: 'form_check_reviewed' (useFormChecks.ts'in      #
 -- # ihtiyacı budur -- bu dilimin TEK sahip olduğu istemci dosyası). Plan     #
--- # §4.4'ün "plan yayınlandı" olayı BAŞKA bir ajanın sahipliğindeki          #
+-- # §4.4'ün "plan yayınlandı" olayı BAŞKA bir çalışmanın sahipliğindeki          #
 -- # `src/hooks/useWorkoutLogs.ts` / `WorkoutTab.tsx` akışına bağlıdır ve bu   #
 -- # görevin kapsamı DIŞINDADIR -- burada UYGULANMAZ, İCAT EDİLMEZ. Fonksiyon #
 -- # yine de p_event_type'ı bir CASE ile dallıyor: yeni bir olay türü         #

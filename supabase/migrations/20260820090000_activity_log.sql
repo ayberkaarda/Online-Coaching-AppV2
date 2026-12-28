@@ -3,7 +3,7 @@
 --
 -- FAZ 4.8 / DİLİM 1 — ETKİNLİK KAYDI: ŞEMA + RLS + YAZMA YOLU + PURGE
 --   Plan: active_planprogram.md §7c
---   Dört karar noktası (rıza temsili, yazma yetkisi, okuma/aal2, purge) FABLE
+--   Dört karar noktası (rıza temsili, yazma yetkisi, okuma/aal2, purge) dış görüş
 --   DANIŞMASIYLA BAĞLANDI; gerekçeleri ilgili bölümlerin başında yazılıdır.
 --   Emsal desen: 20260819130000_coach_action_audit.sql (tek yazıcı SECURITY
 --                DEFINER fonksiyon), 20260819120000_mfa_aal2_gate.sql (aal2
@@ -48,7 +48,7 @@
 -- #############################################################################
 --
 --    ##########################################################################
---    # KARAR 1 (FABLE): İKİ DAMGA + VERSİYON KOLONU; RIZA GEÇMİŞİ TABLOSU YOK #
+--    # KARAR 1:         İKİ DAMGA + VERSİYON KOLONU; RIZA GEÇMİŞİ TABLOSU YOK #
 --    #                                                                        #
 --    # §7c üç ayrı durum İSTİYOR: "açık / kapalı / hiç-karar-verilmedi" —      #
 --    # çünkü koç rozetinde "aktivite kaydı kapalı" ile "kullanıcı bu soruyu    #
@@ -492,7 +492,7 @@ revoke select, insert, update, delete on public.activity_sessions from service_r
 revoke select, insert, update, delete on public.activity_events   from service_role;
 
 --    ##########################################################################
---    # KARAR 3 (FABLE): OKUMA POLİTİKALARI                                     #
+--    # KARAR 3:         OKUMA POLİTİKALARI                                     #
 --    #                                                                        #
 --    # (a) DANIŞAN KENDİ KAYDINI GÖRÜR — §7c'nin açık kararı. Koç görünümüyle  #
 --    #     SİMETRİK DEĞİLDİR ve olması da gerekmez: kendi davranış verisine    #
@@ -528,7 +528,7 @@ comment on policy activity_events_select on public.activity_events is
   'Danisan KENDI olaylarini (§7c), koc TUMUNU gorur. Yazma politikasi YOKTUR -> INSERT/UPDATE/DELETE reddedilir.';
 
 --    ##########################################################################
---    # KARAR 3b (FABLE): BU İKİ TABLO aal2 KAPISINA GİRER — 14 -> 16           #
+--    # KARAR 3b:         BU İKİ TABLO aal2 KAPISINA GİRER — 14 -> 16           #
 --    #                                                                        #
 --    # Koç `aal1`de danışanın davranış verisini (giriş saatleri, çevrimiçi     #
 --    # örüntü, hangi sekmede ne kadar kaldığı) GÖREMEMELİ — ADR-0026'nın       #
@@ -589,7 +589,7 @@ $$;
 -- #############################################################################
 --
 --    ##########################################################################
---    # KARAR 2 (FABLE): TEK `SECURITY DEFINER` FONKSİYON (upsert).             #
+--    # KARAR 2:         TEK `SECURITY DEFINER` FONKSİYON (upsert).             #
 --    # HEARTBEAT AYRI BİR FONKSİYON DEĞİLDİR — heartbeat = OLAYSIZ ÇAĞRI.      #
 --    #                                                                        #
 --    # Değerlendirilen alternatif: tablolara `service_role` grant'i verip      #
@@ -860,7 +860,7 @@ revoke all     on function public.purge_expired_activity(integer) from authentic
 grant  execute on function public.purge_expired_activity(integer) to service_role;
 
 --    ##########################################################################
---    # KARAR 4 (FABLE): pg_cron BİRİNCİL + YAZMA YOLUNA ASILI TEMBEL SÜPÜRME.  #
+--    # KARAR 4:         pg_cron BİRİNCİL + YAZMA YOLUNA ASILI TEMBEL SÜPÜRME.  #
 --    # ELLE / CI TETİKLİ PURGE REDDEDİLDİ.                                     #
 --    #                                                                        #
 --    # CANLI ÖLÇÜM (bu migration yazılırken, yerel yığında):                   #

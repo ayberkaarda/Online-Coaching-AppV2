@@ -206,7 +206,7 @@ create trigger messages_guard_columns
 --       trigger'ında ŞABLONA bağlamak.
 --
 -- (b) SEÇİLDİ. Belirleyici sebep: bu turda UYGULAMA KODU DEĞİŞTİRİLEMİYOR
--- (`src/**` başka bir ajanın sahipliğinde). (a) yolu `useProgramApprovals.ts:58`
+-- (`src/**` başka bir çalışmanın sahipliğinde). (a) yolu `useProgramApprovals.ts:58`
 -- satırındaki `supabase.from('notifications').insert({...})` çağrısını ANINDA
 -- kırardı — politika dalı kalkar kalkmaz danışanın koça bildirim yazması RLS
 -- ihlali verir ve program gönderme akışı tümüyle çalışmaz hâle gelirdi.

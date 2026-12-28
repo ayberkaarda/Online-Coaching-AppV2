@@ -19,7 +19,7 @@
 --   TARAYICISINA İNDİĞİ için bu sınır yalnızca ARAYÜZ NEZAKETİ oluyordu:
 --   geliştirici konsolunu (ya da ağ sekmesini) açan koç danışanın tam
 --   saatlerini görebiliyordu. Dilim 3b bunu kısıt olarak dürüstçe rapor etti
---   (o turda `supabase/**` başka bir ajandaydı).
+--   (o turda `supabase/**` başka bir çalışmadaydı).
 --
 --   MAHREMİYET SINIRI VERİ KATMANINDA DURMALI: koçun sorgusu ham zaman damgası
 --   DÖNDÜRMEMELİ. Bu dosya o sınırı kurar.
