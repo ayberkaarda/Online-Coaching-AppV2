@@ -1,7 +1,7 @@
-// Kök layout: global sağlayıcılar (React Query, tema, toast), skip link, üç yazı tipi
+// Kök layout: global sağlayıcılar (React Query, tema, toast), skip link, yazı tipi
 // ve genel <html>/<body> iskeleti.
 
-import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono } from 'next/font/google'
+import { Atkinson_Hyperlegible_Next } from 'next/font/google'
 import { headers } from 'next/headers'
 import { connection } from 'next/server'
 
@@ -10,50 +10,43 @@ import type { JSX, ReactNode } from 'react'
 
 import { Providers } from '@/app/providers'
 import { tokens } from '@/design/tokens'
+import { clientEnv } from '@/env'
 
 import './globals.css'
 
-// Kor & Kemik tipografisi. Üç ailenin de `latin-ext` alt kümesi AÇIK — Türkçe
-// `İ ı Ş ş Ğ ğ` karakterleri bu alt kümede yer alır (`Ç ç Ö ö Ü ü` latin'de).
-//
-// Ağırlıklar TEK TEK sayılır (`weight: 'variable'` DEĞİL): değişken kesim tüm
-// ağırlık aralığını açardı; sistemde yalnızca aşağıdaki altı ağırlık vardır.
-
-/** Display — başlık, büyük rakam, logotype ("sarmal"). Paragrafta asla. */
-const bricolage = Bricolage_Grotesque({
+/**
+ * One family for headings, text and data (ADR-0033). `latin-ext` is required: the Turkish
+ * letters İ ı Ş ş Ğ ğ live there. The variable cut ships every weight in one file per subset.
+ */
+const atkinson = Atkinson_Hyperlegible_Next({
   subsets: ['latin', 'latin-ext'],
-  weight: ['600', '700'],
-  display: 'swap',
-  variable: '--font-display',
-})
-
-/** Metin / UI. */
-const instrumentSans = Instrument_Sans({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600'],
   display: 'swap',
   variable: '--font-sans',
 })
 
-/** Veri: sayaç, set/tekrar, kg, tablo. Tabular figürler globals.css'te (`.font-mono`). */
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['500'],
-  display: 'swap',
-  variable: '--font-mono',
-})
+const description = 'Sıradaki hazır. Koçluğun işi tek listede.'
 
 export const metadata: Metadata = {
+  // Share image URLs must be absolute; the image itself is `opengraph-image.png` next to this file.
+  metadataBase: new URL(clientEnv.NEXT_PUBLIC_APP_URL),
   title: {
     default: 'Sarmal',
     template: '%s | Sarmal',
   },
-  description: 'Premium Birebir Koçluk ve Gelişim Paneli',
+  description,
   applicationName: 'Sarmal',
+  openGraph: {
+    type: 'website',
+    locale: 'tr_TR',
+    siteName: 'Sarmal',
+    title: 'Sarmal',
+    description,
+  },
+  twitter: { card: 'summary_large_image', title: 'Sarmal', description },
 }
 
 export const viewport: Viewport = {
-  // Kemik / Gece — gövde zemini (`tokens.light.bg` / `tokens.dark.bg`) ile senkron.
+  // Same as the page ground (`bg`), so the browser bar does not show a seam.
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: tokens.light.bg },
     { media: '(prefers-color-scheme: dark)', color: tokens.dark.bg },
@@ -99,17 +92,13 @@ export default async function RootLayout({
   const nonce = (await headers()).get('x-nonce') ?? undefined
 
   return (
-    <html
-      lang="tr"
-      suppressHydrationWarning
-      className={`${instrumentSans.variable} ${bricolage.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="tr" suppressHydrationWarning className={atkinson.variable}>
       {/* Zemin ve metin semantik token'lardan gelir; `dark:` varyantı GEREKMEZ —
           token'ın kendisi temaya göre değişir. */}
       <body className="min-h-screen bg-canvas font-sans text-fg antialiased transition-colors duration-base ease-standard selection:bg-accent/25">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:m-3 focus:rounded-control focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-fg"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:m-3 focus:rounded-control focus:bg-brand focus:px-4 focus:py-2 focus:text-brand-fg"
         >
           İçeriğe geç
         </a>
