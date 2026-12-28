@@ -42,6 +42,23 @@ export function useNotifications(userId?: string, opts?: NotificationQueryOption
   })
 }
 
+/** Newest notifications of all clients, for the coach. RLS returns nothing more to a client. */
+export function useSentNotifications(limit = 200) {
+  const supabase = useSupabaseClient()
+  return useQuery({
+    queryKey: [...queryKeyRoots.notifications, 'sent', limit] as const,
+    queryFn: async (): Promise<Notification[]> => {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit)
+      if (error) throw wrapSupabaseError(error, { table: 'notifications', op: 'select' })
+      return data
+    },
+  })
+}
+
 export interface MarkNotificationReadInput {
   id: string
   userId?: string

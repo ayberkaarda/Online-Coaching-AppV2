@@ -78,7 +78,7 @@ describe('NotificationForm', () => {
 
     render(<NotificationForm clients={clients} />)
 
-    await user.type(screen.getByLabelText('MESAJ DETAYI'), 'Sadece mesaj dolduruldu.')
+    await user.type(screen.getByLabelText('Mesaj'), 'Sadece mesaj dolduruldu.')
     await user.click(screen.getByRole('button', { name: 'Gönder' }))
 
     const alert = await screen.findByRole('alert')
@@ -93,8 +93,8 @@ describe('NotificationForm', () => {
 
     render(<NotificationForm clients={clients} />)
 
-    await user.type(screen.getByLabelText('BAŞLIK'), 'Yeni Duyuru')
-    await user.type(screen.getByLabelText('MESAJ DETAYI'), 'Herkese mesaj.')
+    await user.type(screen.getByLabelText('Başlık'), 'Yeni Duyuru')
+    await user.type(screen.getByLabelText('Mesaj'), 'Herkese mesaj.')
     await user.click(screen.getByRole('button', { name: 'Gönder' }))
 
     await waitFor(() => expect(mutation.mutateAsync).toHaveBeenCalledTimes(1))
@@ -112,9 +112,9 @@ describe('NotificationForm', () => {
 
     render(<NotificationForm clients={clients} />)
 
-    await user.selectOptions(screen.getByLabelText('KİME'), CLIENT_1_ID)
-    await user.type(screen.getByLabelText('BAŞLIK'), 'Özel Not')
-    await user.type(screen.getByLabelText('MESAJ DETAYI'), 'Sadece sana.')
+    await user.selectOptions(screen.getByLabelText('Kime'), CLIENT_1_ID)
+    await user.type(screen.getByLabelText('Başlık'), 'Özel Not')
+    await user.type(screen.getByLabelText('Mesaj'), 'Sadece sana.')
     await user.click(screen.getByRole('button', { name: 'Gönder' }))
 
     await waitFor(() => expect(mutation.mutateAsync).toHaveBeenCalledTimes(1))
@@ -123,6 +123,52 @@ describe('NotificationForm', () => {
       title: 'Özel Not',
       message: 'Sadece sana.',
     })
+  })
+
+  it('an unknown recipient chooses nobody and nothing is sent until the coach picks', async () => {
+    const mutation = mockSendNotification()
+    vi.mocked(useSendNotification).mockReturnValue(mutation)
+    const user = userEvent.setup()
+
+    render(
+      <NotificationForm clients={clients} initialTarget="33333333-3333-4333-8333-333333333333" />
+    )
+    expect(screen.getByRole('option', { name: 'Danışan seç' })).toHaveProperty('selected', true)
+    expect(screen.getByRole('alert')).toHaveTextContent('Danışan bulunamadı.')
+
+    await user.type(screen.getByLabelText('Başlık'), 'Özel Not')
+    await user.type(screen.getByLabelText('Mesaj'), 'Sadece sana.')
+    await user.click(screen.getByRole('button', { name: 'Gönder' }))
+    expect(mutation.mutateAsync).not.toHaveBeenCalled()
+
+    await user.selectOptions(screen.getByLabelText('Kime'), CLIENT_2_ID)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Gönder' }))
+    await waitFor(() => expect(mutation.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(mutation.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ clientIds: [CLIENT_2_ID] })
+    )
+  })
+
+  it('never falls back to everybody when the chosen client leaves the list', async () => {
+    const mutation = mockSendNotification()
+    vi.mocked(useSendNotification).mockReturnValue(mutation)
+    const user = userEvent.setup()
+
+    const { rerender } = render(<NotificationForm clients={clients} initialTarget={CLIENT_1_ID} />)
+    await user.type(screen.getByLabelText('Başlık'), 'Özel Not')
+    await user.type(screen.getByLabelText('Mesaj'), 'Sadece sana.')
+    rerender(
+      <NotificationForm
+        clients={clients.filter((client) => client.id !== CLIENT_1_ID)}
+        initialTarget={CLIENT_1_ID}
+      />
+    )
+    await user.click(screen.getByRole('button', { name: 'Gönder' }))
+
+    expect(screen.getByRole('option', { name: 'Danışan seç' })).toHaveProperty('selected', true)
+    expect(screen.getByLabelText('Başlık')).toHaveValue('Özel Not')
+    expect(mutation.mutateAsync).not.toHaveBeenCalled()
   })
 
   it('isPending iken buton disabled olur ve metin "Gönderiliyor..." olur', () => {
@@ -141,8 +187,8 @@ describe('NotificationForm', () => {
 
     render(<NotificationForm clients={clients} />)
 
-    expect(screen.getByLabelText('KİME')).toBeInTheDocument()
-    expect(screen.getByLabelText('BAŞLIK')).toBeInTheDocument()
-    expect(screen.getByLabelText('MESAJ DETAYI')).toBeInTheDocument()
+    expect(screen.getByLabelText('Kime')).toBeInTheDocument()
+    expect(screen.getByLabelText('Başlık')).toBeInTheDocument()
+    expect(screen.getByLabelText('Mesaj')).toBeInTheDocument()
   })
 })

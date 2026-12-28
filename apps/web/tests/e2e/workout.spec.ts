@@ -16,7 +16,7 @@
 
 import { type Page } from '@playwright/test'
 
-import { TEST_USERS, login, loginAsCoach } from './fixtures'
+import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // src/lib/utils.ts `getTodayName()` ile AYNI eşleme (0 = Pazar).
@@ -43,20 +43,6 @@ const CLIENT1_FULL_NAME = 'Ahmet Yılmaz'
 /** Aktif sekme paneli — strict-mode ihlallerini önlemek için seçiciler buna kapsanır. */
 const panelOf = (page: Page) => page.getByRole('tabpanel')
 
-/**
- * Koç panelinde bir danışanı arayıp seçer.
- * `.last()` gerekli: aynı aria-label "Acil İlgilenilmesi Gerekenler" panelinde de
- * görünebilir (plans.spec.ts ile aynı kalıp ve aynı gerekçe).
- */
-async function selectClient(page: Page, fullName: string): Promise<void> {
-  const firstName = fullName.split(' ')[0] as string
-  await page.getByLabel('Danışan Ara').fill(firstName)
-  await page
-    .getByRole('button', { name: `${fullName} seç`, exact: true })
-    .last()
-    .click()
-}
-
 const workoutDayField = (page: Page, day: string) =>
   panelOf(page).getByLabel(`${day} antrenman içeriği`, { exact: true })
 
@@ -69,9 +55,15 @@ const workoutDayField = (page: Page, day: string) =>
  * kalmış koşulardan birden çok bekleyen kayıt kalmışsa hepsini tüketir.
  */
 async function clearPendingApprovals(coachPage: Page): Promise<void> {
-  const approveButton = coachPage.getByRole('button', { name: /Onayla ve Profiline İşle/ })
+  const approveButton = coachPage.getByRole('button', { name: /Onayla ve programa işle/ })
+  // A program can only be approved while it is open in the table.
+  const showDraftButton = coachPage.getByRole('button', { name: 'Taslağı görüntüle' })
+  // Bekleyen onay okunmadan sekme içeriği çizilmez; tablo görünüyorsa buton da kesindir.
+  await expect(panelOf(coachPage).getByLabel('Pazartesi antrenman içeriği')).toBeVisible()
   await expect(async () => {
-    if ((await approveButton.count()) > 0) await approveButton.first().click()
+    if ((await showDraftButton.count()) > 0) await showDraftButton.click()
+    if ((await approveButton.count()) > 0) await approveButton.click()
+    await expect(showDraftButton).toHaveCount(0)
     await expect(approveButton).toHaveCount(0)
   }).toPass({ timeout: 30_000 })
 }
@@ -118,7 +110,7 @@ test.describe('Antrenman akışı (AC-2.1 — antrenman yarısı)', () => {
 
       // --- 1) Koç: bekleyen onayları temizle, bugünün planını yayınla ----------
       await loginAsCoach(coachPage)
-      await selectClient(coachPage, CLIENT1_FULL_NAME)
+      await openClient(coachPage, CLIENT1_FULL_NAME)
       await coachPage.getByRole('tab', { name: /Antrenman/ }).click()
       await clearPendingApprovals(coachPage)
 
@@ -129,7 +121,7 @@ test.describe('Antrenman akışı (AC-2.1 — antrenman yarısı)', () => {
       await coachField.fill(planLine)
 
       await coachPage
-        .getByRole('button', { name: 'Antrenman Tablosunu Güncelle', exact: true })
+        .getByRole('button', { name: 'Antrenman tablosunu güncelle', exact: true })
         .click()
       await expect(coachPage.getByText(/Antrenman programı kaydedildi\./)).toBeVisible()
 
@@ -197,13 +189,17 @@ test.describe('Antrenman akışı (AC-2.1 — antrenman yarısı)', () => {
         // Reload gerekli: koç sayfası zaten açıkken workout_logs sorgusu
         // kendiliğinden tazelenmeyebilir; reload danışan seçimini de sıfırlar.
         await coachPage.reload()
-        await selectClient(coachPage, CLIENT1_FULL_NAME)
+        await openClient(coachPage, CLIENT1_FULL_NAME)
         await coachPage.getByRole('tab', { name: /Antrenman/ }).click()
 
-        await expect(panelOf(coachPage).getByText(exerciseName, { exact: true })).toHaveCount(2)
-        await expect(
-          panelOf(coachPage).getByText('Tamamlandı', { exact: true }).first()
-        ).toBeVisible()
+        await coachPage.getByRole('button', { name: 'Kayıtlar' }).click()
+
+        // Koç aynı iki seti tek egzersiz satırında, tamamlanmış antrenmanın altında görür.
+        const session = panelOf(coachPage).getByRole('listitem').filter({ hasText: exerciseName })
+        await expect(session.getByText(exerciseName, { exact: true })).toHaveCount(1)
+        await expect(session.getByText('40 × 5', { exact: true })).toBeVisible()
+        await expect(session.getByText('42,5 × 5', { exact: true })).toBeVisible()
+        await expect(session.getByText(/2 set, tamamlandı/)).toBeVisible()
       } finally {
         await clientContext.close()
       }

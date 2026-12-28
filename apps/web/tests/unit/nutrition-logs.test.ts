@@ -62,6 +62,8 @@ vi.mock('@repo/api-client', async (importOriginal) => {
   }
 })
 
+import { emptyNutritionPlan } from '@/lib/nutrition-plan'
+import { CoachNutritionTab } from '@/components/client-page/CoachNutritionTab'
 import NutritionTab from '@/components/tabs/NutritionTab'
 import {
   useCreateNutritionLog as useCreateNutritionLogBarrel,
@@ -82,6 +84,8 @@ import {
 } from '@repo/api-client/hooks/useNutritionLogs'
 import { SupabaseClientProvider } from '@repo/api-client/context'
 import { NotifierProvider, type Notifier } from '@repo/api-client/notify'
+
+import type { Profile } from '@repo/types'
 
 import { asSupabaseClient } from './test-utils'
 
@@ -380,24 +384,23 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
     mockNutritionHooks({ nutritionLogs: { data: [log()] } })
 
     render(
-      createElement(NutritionTab, {
-        targetId: 'client-1',
-        currentUserId: 'coach-1',
-        userRole: 'coach',
-        selectedClientIds: ['client-1'],
+      createElement(CoachNutritionTab, {
+        clientId: 'client-1',
+        others: [],
+        now: new Date(),
         onDownloadImage: vi.fn(),
       })
     )
 
     // Koç hedefi GÖREBİLİR/DÜZENLEYEBİLİR (bu bir CRUD yüzeyi, §4.2 "koç: günlük
     // makro hedefi CRUD") — ama öğün EKLEME formu koç için hiç render edilmez.
-    expect(screen.getByText('Günlük Makro Hedefi')).toBeInTheDocument()
+    expect(screen.getByText('Günlük makro hedefi')).toBeInTheDocument()
     expect(screen.queryByText('Öğün Ekle')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Öğünü Ekle' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('AÇIKLAMA')).not.toBeInTheDocument()
 
     // Salt-okunur geçmiş görünür, ama silme eylemi SUNULMAZ.
-    expect(screen.getByText('Danışanın Öğün Geçmişi (salt okunur)')).toBeInTheDocument()
+    expect(screen.getByText('Danışanın öğün geçmişi (salt okunur)')).toBeInTheDocument()
     expect(screen.getByText('Izgara tavuk + pilav')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /kaydını sil/ })).not.toBeInTheDocument()
   })
@@ -409,16 +412,14 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
       createElement(NutritionTab, {
         targetId: 'client-1',
         currentUserId: 'client-1',
-        userRole: 'client',
-        selectedClientIds: [],
         onDownloadImage: vi.fn(),
       })
     )
 
     expect(screen.getByText('Öğün Ekle')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Öğünü Ekle' })).toBeInTheDocument()
-    expect(screen.queryByText('Günlük Makro Hedefi')).not.toBeInTheDocument()
-    expect(screen.queryByText('Danışanın Öğün Geçmişi (salt okunur)')).not.toBeInTheDocument()
+    expect(screen.queryByText('Günlük makro hedefi')).not.toBeInTheDocument()
+    expect(screen.queryByText('Danışanın öğün geçmişi (salt okunur)')).not.toBeInTheDocument()
   })
 
   it('danışan "Öğünü Ekle"ye bastığında kendi client_id\'siyle create mutasyonunu çağırır', async () => {
@@ -429,8 +430,6 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
       createElement(NutritionTab, {
         targetId: 'client-1',
         currentUserId: 'client-1',
-        userRole: 'client',
-        selectedClientIds: [],
         onDownloadImage: vi.fn(),
       })
     )
@@ -455,22 +454,48 @@ describe('NutritionTab — koçun yazma denemesi arayüzde SUNULMAZ', () => {
     )
   })
 
-  it('koç birden fazla danışan seçtiğinde hedef/öğün panelleri yerine tek danışan uyarısı gösterilir', () => {
+  it('saves the week plan for the chosen clients but the target only for the open one', async () => {
     mockNutritionHooks()
+    const savePlan = mockMutation()
+    const setTargets = mockMutation()
+    const refetch = vi.fn().mockResolvedValue({ isError: false })
+    vi.mocked(useNutritionPlan).mockReturnValue(
+      mockQuery({ data: emptyNutritionPlan(), refetch }) as unknown as ReturnType<
+        typeof useNutritionPlan
+      >
+    )
+    vi.mocked(useNutritionTargets).mockReturnValue(
+      mockQuery({ data: EMPTY_TARGETS_UI, refetch }) as unknown as ReturnType<
+        typeof useNutritionTargets
+      >
+    )
+    vi.mocked(useSaveNutritionPlan).mockReturnValue(
+      savePlan as unknown as ReturnType<typeof useSaveNutritionPlan>
+    )
+    vi.mocked(useSetNutritionTargets).mockReturnValue(
+      setTargets as unknown as ReturnType<typeof useSetNutritionTargets>
+    )
+    const user = userEvent.setup()
 
     render(
-      createElement(NutritionTab, {
-        targetId: 'client-1',
-        currentUserId: 'coach-1',
-        userRole: 'coach',
-        selectedClientIds: ['client-1', 'client-2'],
+      createElement(CoachNutritionTab, {
+        clientId: 'client-1',
+        others: [{ id: 'client-2', full_name: 'Mert Çağlar', role: 'client' } as Profile],
+        now: new Date(),
         onDownloadImage: vi.fn(),
       })
     )
 
-    expect(screen.queryByText('Günlük Makro Hedefi')).not.toBeInTheDocument()
-    expect(
-      screen.getByText('Makro hedefi ve öğün geçmişi için tek danışan seçili bırakın.')
-    ).toBeInTheDocument()
+    await user.click(screen.getByText('Başka danışanlara da uygula'))
+    await user.click(screen.getByLabelText('Mert Çağlar'))
+    await user.click(screen.getByRole('button', { name: 'Hedefi kaydet' }))
+    await user.click(screen.getByRole('button', { name: 'Beslenme tablosunu kaydet' }))
+
+    expect(setTargets.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ clientId: 'client-1' })
+    )
+    expect(savePlan.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ clientIds: ['client-1', 'client-2'] })
+    )
   })
 })

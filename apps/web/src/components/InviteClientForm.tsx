@@ -22,6 +22,7 @@
 // TAŞIMAZ (ADR-0027 Karar 1) — başarı durumunda yalnızca "e-posta gönderildi" denir.
 
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import type { JSX } from 'react'
 import { useForm } from 'react-hook-form'
@@ -29,6 +30,8 @@ import { z } from 'zod'
 
 import { useInviteClient } from '@repo/api-client'
 import { ApiError } from '@repo/api-client/api/client'
+
+import { buttonPrimary, field, fieldLabel } from '@/components/ui'
 
 const inviteClientFormSchema = z.object({
   email: z
@@ -47,7 +50,12 @@ type InviteClientFormValues = z.infer<typeof inviteClientFormSchema>
 
 const GENERIC_ERROR_MESSAGE = 'Davet gönderilemedi. Lütfen tekrar deneyin.'
 
-export function InviteClientForm(): JSX.Element {
+export interface InviteClientFormProps {
+  /** Back to the list on phones, where the form has the screen to itself. */
+  onBack?: () => void
+}
+
+export function InviteClientForm({ onBack }: InviteClientFormProps): JSX.Element {
   const inviteClient = useInviteClient()
   const {
     register,
@@ -71,19 +79,31 @@ export function InviteClientForm(): JSX.Element {
   return (
     <section
       aria-labelledby="invite-client-heading"
-      className="mb-8 rounded-panel border border-border bg-surface p-6"
+      className="max-w-xl space-y-5 px-5 pt-5 pb-12 md:px-8"
     >
-      <h3 id="invite-client-heading" className="mb-1 text-xl font-bold text-fg">
-        Danışan Davet Et
-      </h3>
-      <p className="mb-4 text-sm text-fg-muted">
-        Girdiğiniz e-postaya bir davet bağlantısı gönderilir; danışan şifresini kendisi belirler.
-      </p>
+      {onBack ? (
+        <button
+          type="button"
+          onClick={onBack}
+          className="-ml-1 inline-flex min-h-11 items-center gap-2 text-base font-bold text-accent md:hidden"
+        >
+          <ArrowLeft aria-hidden="true" className="h-5 w-5 shrink-0" />
+          Kullanıcılar
+        </button>
+      ) : null}
+      <div className="space-y-2">
+        <h2 id="invite-client-heading" className="text-25 font-extrabold text-fg">
+          Danışan davet et
+        </h2>
+        <p className="text-base text-fg-muted">
+          Yazdığın adrese bir davet bağlantısı gider; danışan şifresini kendisi belirler.
+        </p>
+      </div>
 
       {inviteClient.isSuccess && (
         <div
           role="status"
-          className="mb-4 rounded-control border border-success/30 bg-success/10 p-4 text-sm font-bold text-success"
+          className="rounded-control border border-success/30 bg-success/10 p-4 text-base font-bold text-success"
         >
           Davet e-postası gönderildi.
         </div>
@@ -92,7 +112,7 @@ export function InviteClientForm(): JSX.Element {
       {error && (
         <div
           role="alert"
-          className="mb-4 space-y-2 rounded-control border border-danger/30 bg-danger/10 p-4 text-sm font-bold text-danger"
+          className="space-y-2 rounded-control border border-danger/30 bg-danger/10 p-4 text-base font-bold text-danger"
         >
           <p>{isApiError ? (error as ApiError).message : GENERIC_ERROR_MESSAGE}</p>
           {isMfaRequired && (
@@ -105,10 +125,7 @@ export function InviteClientForm(): JSX.Element {
 
       <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
         <div>
-          <label
-            htmlFor="invite-client-email"
-            className="mb-1 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
-          >
+          <label htmlFor="invite-client-email" className={fieldLabel}>
             E-posta
           </label>
           <input
@@ -117,7 +134,7 @@ export function InviteClientForm(): JSX.Element {
             autoComplete="email"
             aria-invalid={errors.email ? 'true' : 'false'}
             aria-describedby={errors.email ? 'invite-client-email-error' : undefined}
-            className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg focus:border-accent focus:outline-hidden"
+            className={field}
             placeholder="danisan@ornek.com"
             {...register('email')}
           />
@@ -125,7 +142,7 @@ export function InviteClientForm(): JSX.Element {
             <p
               id="invite-client-email-error"
               role="alert"
-              className="mt-1 text-xs font-bold text-danger"
+              className="mt-1 text-sm font-bold text-danger"
             >
               {errors.email.message}
             </p>
@@ -133,17 +150,14 @@ export function InviteClientForm(): JSX.Element {
         </div>
 
         <div>
-          <label
-            htmlFor="invite-client-full-name"
-            className="mb-1 block text-xs font-bold tracking-[0.06em] text-fg-muted uppercase"
-          >
-            Ad Soyad (opsiyonel)
+          <label htmlFor="invite-client-full-name" className={fieldLabel}>
+            Ad soyad (isteğe bağlı)
           </label>
           <input
             id="invite-client-full-name"
             type="text"
             autoComplete="name"
-            className="w-full rounded-control border border-border-control bg-canvas p-3 text-sm text-fg focus:border-accent focus:outline-hidden"
+            className={field}
             placeholder="Ayşe Yılmaz"
             {...register('full_name')}
           />
@@ -154,9 +168,9 @@ export function InviteClientForm(): JSX.Element {
             type="submit"
             disabled={inviteClient.isPending}
             aria-busy={inviteClient.isPending}
-            className="rounded-control bg-brand px-5 py-3 text-sm font-bold text-brand-fg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className={`${buttonPrimary} max-sm:w-full`}
           >
-            {inviteClient.isPending ? 'Gönderiliyor...' : 'Davet Gönder'}
+            {inviteClient.isPending ? 'Gönderiliyor...' : 'Davet gönder'}
           </button>
         </div>
       </form>

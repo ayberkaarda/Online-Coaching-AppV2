@@ -60,9 +60,9 @@ async function fillAndSubmit(options: { email?: string; fullName?: string } = {}
     await user.type(screen.getByLabelText('E-posta'), options.email)
   }
   if (options.fullName) {
-    await user.type(screen.getByLabelText('Ad Soyad (opsiyonel)'), options.fullName)
+    await user.type(screen.getByLabelText('Ad soyad (isteğe bağlı)'), options.fullName)
   }
-  await user.click(screen.getByRole('button', { name: /Davet Gönder/ }))
+  await user.click(screen.getByRole('button', { name: /Davet gönder/ }))
 }
 
 beforeEach(() => {

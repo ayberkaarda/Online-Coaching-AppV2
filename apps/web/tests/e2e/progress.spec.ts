@@ -20,7 +20,7 @@
 
 import { type Locator, type Page } from '@playwright/test'
 
-import { TEST_USERS, login, loginAsCoach } from './fixtures'
+import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // supabase/seed.sql: client1 -> "Ahmet Yılmaz".
@@ -38,7 +38,7 @@ function randomWeight(): string {
 
 /** "Son ölçüm: 18.08.2026 · 82.4 kg" satırını değere göre yakalar. */
 function lastMeasurementRe(weight: string): RegExp {
-  return new RegExp(`Son ölçüm:.*·\\s*${weight.replace('.', '\\.')} kg`)
+  return new RegExp(`Son ölçüm .*, ${Number(weight).toLocaleString('tr-TR')} kg`)
 }
 
 /** "Seçili aralıkta N ölçüm günü kayıtlı." metnindeki N. */
@@ -47,16 +47,6 @@ async function readMeasuredDays(panel: Locator): Promise<number> {
   const match = /(\d+) ölçüm günü kayıtlı/.exec(text)
   if (!match?.[1]) throw new Error(`Ölçüm günü sayısı okunamadı: "${text}"`)
   return Number(match[1])
-}
-
-/** Koç panelinde bir danışanı arayıp seçer (bkz. nutrition.spec.ts — aynı desen). */
-async function selectClient(page: Page, fullName: string): Promise<void> {
-  const firstName = fullName.split(' ')[0] as string
-  await page.getByLabel('Danışan Ara').fill(firstName)
-  await page
-    .getByRole('button', { name: `${fullName} seç` })
-    .last()
-    .click()
 }
 
 /** Aktif sekme paneli — strict-mode ihlallerini önlemek için tüm seçiciler buna kapsanır. */
@@ -107,8 +97,8 @@ test.describe('İlerleme Takibi (§6)', () => {
       try {
         const coachPage = await coachContext.newPage()
         await loginAsCoach(coachPage)
-        await selectClient(coachPage, CLIENT1_FULL_NAME)
-        await coachPage.getByRole('tab', { name: 'İstatistikler' }).click()
+        await openClient(coachPage, CLIENT1_FULL_NAME)
+        await coachPage.getByRole('tab', { name: 'Ölçüm' }).click()
 
         const coachPanel = panelOf(coachPage)
         // Danışanın az önce yazdığı DEĞER — koç aynı seriyi okur (AC-4.2).

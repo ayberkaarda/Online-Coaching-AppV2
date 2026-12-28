@@ -385,8 +385,8 @@ describe('ProgressPhotos — readOnly (koç görünümü, RLS gerçeği)', () =>
     await waitFor(() => expect(screen.getAllByRole('group').length).toBeGreaterThan(0))
 
     // Yükleme arayüzü: dosya input'u yok.
-    expect(screen.queryByLabelText('FOTOĞRAF')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Fotoğrafı Yükle/ })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Fotoğraf')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Fotoğrafı yükle/ })).not.toBeInTheDocument()
     // Silme arayüzü: hiçbir "sil" butonu yok.
     expect(screen.queryByRole('button', { name: /sil/i })).not.toBeInTheDocument()
   })
@@ -397,8 +397,8 @@ describe('ProgressPhotos — readOnly (koç görünümü, RLS gerçeği)', () =>
 
     await waitFor(() => expect(screen.getAllByRole('group').length).toBeGreaterThan(0))
 
-    expect(screen.getByLabelText('FOTOĞRAF')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Fotoğrafı Yükle/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Fotoğraf')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Fotoğrafı yükle/ })).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /sil$/i }).length).toBeGreaterThan(0)
   })
 })
@@ -408,10 +408,10 @@ describe('ProgressPhotos — created_at desc seçimi (aynı gün/açı çoklu ç
     wireProgressPhotosQuery(rowsFor('front'))
     renderProgressPhotos({ readOnly: false })
 
-    await waitFor(() => expect(screen.getByLabelText('SONRASI')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByLabelText('Sonrası')).toBeInTheDocument())
 
-    const afterSelect = screen.getByLabelText('SONRASI') as HTMLSelectElement
-    const beforeSelect = screen.getByLabelText('ÖNCESİ') as HTMLSelectElement
+    const afterSelect = screen.getByLabelText('Sonrası') as HTMLSelectElement
+    const beforeSelect = screen.getByLabelText('Öncesi') as HTMLSelectElement
 
     // Aynı gün (2026-08-17) için İKİ satır var; varsayılan "sonrası" bunların
     // EN YENİ created_at'lısı olmalı (migration yorumu: "belirsizlikte en yeni

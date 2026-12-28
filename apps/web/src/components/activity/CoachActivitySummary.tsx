@@ -62,22 +62,19 @@ function formatDayLabel(isoDate: string): string {
 function DayRow({ day }: { day: CoachActivityDaySummary }): JSX.Element {
   const activeTypes = ACTIVITY_EVENT_TYPES.filter((type) => (day.eventCounts[type] ?? 0) > 0)
   return (
-    <li className="space-y-2 rounded-card border border-border bg-surface px-4 py-3">
+    <li className="space-y-1 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-bold text-fg">{formatDayLabel(day.date)}</p>
+        <p className="text-base font-bold text-fg">{formatDayLabel(day.date)}</p>
         {day.totalDurationSec > 0 && (
-          <span className="rounded-control bg-accent/10 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-accent">
+          <span className="font-mono text-base whitespace-nowrap text-fg">
             {formatDurationLabel(day.totalDurationSec)}
           </span>
         )}
       </div>
       {activeTypes.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {activeTypes.map((type) => (
-            <li
-              key={type}
-              className="rounded-control bg-canvas px-2 py-1 text-xs font-medium text-fg-muted"
-            >
+            <li key={type} className="text-sm text-fg-muted">
               {activityEventLabel(type)}: {day.eventCounts[type]}
             </li>
           ))}
@@ -115,12 +112,12 @@ function CoachActivityDays({ clientId }: { clientId?: string }): JSX.Element {
   return (
     <div className="space-y-3">
       {summary.lastActiveDate && (
-        <p className="flex items-center gap-2 text-xs font-bold tracking-[0.06em] text-fg-muted uppercase">
+        <p className="flex items-center gap-2 text-base text-fg-muted">
           <CalendarClock aria-hidden="true" className="h-4 w-4 shrink-0" />
           Son aktif: {formatDayLabel(summary.lastActiveDate)}
         </p>
       )}
-      <ul className="space-y-2">
+      <ul className="divide-y divide-border border-y border-border">
         {summary.days.map((day) => (
           <DayRow key={day.date} day={day} />
         ))}

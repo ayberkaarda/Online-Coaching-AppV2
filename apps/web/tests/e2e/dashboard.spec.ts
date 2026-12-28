@@ -1,6 +1,6 @@
 // Panel sekmeleri, klavye navigasyonu, tema değiştirme ve rol bazlı erişim testleri.
 
-import { TEST_USERS, login, loginAsCoach } from './fixtures'
+import { TEST_USERS, coachNavigation, login, loginAsCoach } from './fixtures'
 // Bu dosyadaki testler SALT OKUNUR (sekme gezinme, tema, rol bazlı yönlendirme):
 // hiçbir paylaşılan kaynağa yazmadıkları için `resource(...)` ilan ETMEZLER ve
 // kilit fixture'ı onlar için no-op'tur — tam paralel koşmaya devam ederler.
@@ -84,24 +84,27 @@ test.describe('Koç Paneli', () => {
     await loginAsCoach(page)
   })
 
-  test('"Koç Paneli" başlığı ve "Kullanıcı Yönetimi" butonu görünür', async ({ page }) => {
-    await expect(page.getByText('Koç Paneli', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Kullanıcı Yönetimi' })).toBeVisible()
+  test('koç bölümleri ve "Kullanıcı yönetimi" bağlantısı görünür', async ({ page }) => {
+    await expect(coachNavigation(page)).toBeVisible()
+    await expect(coachNavigation(page).getByRole('link', { name: /Kullanıcı/ })).toBeVisible()
   })
 
-  test('danışan seçilmeden içerik alanında "en az bir danışan seçin" mesajı görünür', async ({
+  test('danışan seçilmeden danışan sayfasında içerik yerine seçim istenir', async ({
     page,
+    isMobile,
   }) => {
-    // Kaynak: DashboardTabs.tsx. Metin birebir kopyalandı ("danışan" ı içerir,
-    // bu yüzden `/i` bayraklı regex kullanılmaz).
-    await expect(
-      page.getByText('Lütfen yukarıdaki panelden en az bir danışan seçin.')
-    ).toBeVisible()
+    await page.goto('/clients')
+    await expect(page.getByLabel('Danışan ara')).toBeVisible()
+    await expect(page.getByRole('tabpanel')).toHaveCount(0)
+    // Telefonda listenin kendisi ekranın tamamıdır; ayrıca bir uyarı gösterilmez.
+    if (!isMobile) await expect(page.getByText('Soldaki listeden bir danışan seç.')).toBeVisible()
   })
 
   test('koç /users sayfasına gidebilir', async ({ page }) => {
-    await page.getByRole('button', { name: 'Kullanıcı Yönetimi' }).click()
+    await coachNavigation(page)
+      .getByRole('link', { name: /Kullanıcı/ })
+      .click()
     await page.waitForURL('/users')
-    await expect(page.getByText('Kullanıcı Yönetim Merkezi')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Kullanıcı yönetimi' })).toBeVisible()
   })
 })

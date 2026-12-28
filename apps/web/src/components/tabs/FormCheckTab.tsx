@@ -307,7 +307,7 @@ export default function FormCheckTab({
                 <div
                   key={check.id}
                   role="group"
-                  // Erişilebilir/test kancası: CoachUserManagement.tsx'teki bekleyen
+                  // Erişilebilir/test kancası: client-page/FormHistoryTab.tsx'teki bekleyen
                   // kuyruk kartlarıyla AYNI desen — kart tek, belirsizliksiz bir
                   // hedeftir (bkz. tests/e2e/form-check.spec.ts).
                   aria-label={`Form check kaydı, ${check.current_weight} kg`}

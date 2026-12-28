@@ -29,7 +29,7 @@ import { useApproveProgram, useSubmitProgramForApproval } from '@repo/api-client
 import { SupabaseClientProvider } from '@repo/api-client/context'
 import { NotifierProvider, type Notifier } from '@repo/api-client/notify'
 import { queryKeys, queryKeyRoots } from '@repo/api-client/query/keys'
-import { SupabaseQueryError } from '@repo/api-client/query/supabase-error'
+import { AlreadyHandledError, SupabaseQueryError } from '@repo/api-client/query/supabase-error'
 import { EMPTY_WORKOUT_PLAN, DAY_NAMES, type WorkoutPlan } from '@repo/types'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
@@ -172,6 +172,21 @@ describe('useApproveProgram — tek atomik RPC (B-019)', () => {
       'Program onaylandı ve danışanın profiline işlendi.'
     )
     expect(notifier.error).not.toHaveBeenCalled()
+  })
+
+  it('reports a program that is no longer pending as handled and refreshes the queue', async () => {
+    const message = 'Bu program artık onay beklemiyor, daha önce karara bağlanmış.'
+    rpc.mockResolvedValue({ data: null, error: { message, code: 'PT409' } })
+
+    const { result } = renderHook(() => useApproveProgram(), { wrapper })
+    result.current.mutate({ approvalId: APPROVAL_ID, clientId: CLIENT_ID, plan: PLAN })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error).toBeInstanceOf(AlreadyHandledError)
+    expect(notifier.info).toHaveBeenCalledWith(message)
+    expect(notifier.error).not.toHaveBeenCalled()
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.programApprovals(CLIENT_ID) })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.coachQueue() })
   })
 
   it('RPC hatasını .code’u KORUYARAK sarar ve hata metnini değiştirmez', async () => {

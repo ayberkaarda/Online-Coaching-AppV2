@@ -20,7 +20,14 @@
 
 import { type Page } from '@playwright/test'
 
-import { TEST_USERS, login, loginAsCoach, type TestUser } from './fixtures'
+import {
+  TEST_USERS,
+  coachNavigation,
+  login,
+  loginAsCoach,
+  openClient,
+  type TestUser,
+} from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // Date.now() yerine testin kendi ürettiği rastgele sayı: tekrarlanan/paralel
@@ -37,26 +44,6 @@ const SECOND_CLIENT: TestUser = {
 // supabase/seed.sql: client1 -> "Ahmet Yılmaz", client2 -> "Elif Demir".
 const CLIENT1_FULL_NAME = 'Ahmet Yılmaz'
 const CLIENT2_FULL_NAME = 'Elif Demir'
-
-/**
- * Koç panelinde bir danışanı arayıp seçer.
- *
- * `.last()` gerekli: current_streak === 0 olan danışanlar "Acil İlgilenilmesi
- * Gerekenler" panelinde de aynı aria-label ile göründüğü için strict-mode
- * ihlali oluşabilir; asıl "Danışan Yönetimi" listesindeki buton DOM'da sonda
- * yer alır (DashboardTabs.tsx). Aynı kalıp messaging.spec.ts'te de kullanılıyor.
- *
- * "Danışan Ara" etiketi noktasız ı (U+0131) içerir; kaynaktaki sr-only label
- * metni birebir kopyalandı, `/i` bayraklı regex KULLANILMADI.
- */
-async function selectClient(page: Page, fullName: string): Promise<void> {
-  const firstName = fullName.split(' ')[0] as string
-  await page.getByLabel('Danışan Ara').fill(firstName)
-  await page
-    .getByRole('button', { name: `${fullName} seç` })
-    .last()
-    .click()
-}
 
 /** Aktif sekme paneli — strict-mode ihlallerini önlemek için tüm seçiciler buna kapsanır. */
 const panelOf = (page: Page) => page.getByRole('tabpanel')
@@ -116,7 +103,7 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
 
       // --- 1) Koç: danışanı seç, Antrenman sekmesinde planı yaz, kaydet ---
       await loginAsCoach(page)
-      await selectClient(page, CLIENT1_FULL_NAME)
+      await openClient(page, CLIENT1_FULL_NAME)
       await page.getByRole('tab', { name: /Antrenman/ }).click()
 
       const coachField = workoutDayField(page, day)
@@ -124,11 +111,26 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
       await coachField.fill(uniquePlan)
 
       // WorkoutTab.tsx: koç rolünde kaydet butonunun metni birebir budur.
-      await page.getByRole('button', { name: 'Antrenman Tablosunu Güncelle' }).click()
+      await page.getByRole('button', { name: 'Antrenman tablosunu güncelle' }).click()
 
       // usePlans.ts -> useSaveWorkoutPlan onSuccess toast'ı (tek danışan hali).
       // `i` bayrağı YOK: "programı" ı (U+0131) içeriyor.
       await expect(page.getByText(/Antrenman programı kaydedildi\./)).toBeVisible()
+
+      // The editor opens again from the cache. It has to hold the plan, not an empty week.
+      await page.getByRole('tab', { name: /Beslenme/ }).click()
+      await expect(coachField).toHaveCount(0)
+      await page.getByRole('tab', { name: /Antrenman/ }).click()
+      await expect(coachField).toHaveValue(uniquePlan)
+
+      // Unsaved work survives a look at another section and the browser's back button.
+      await coachField.fill(`${uniquePlan} taslak`)
+      await coachNavigation(page).getByRole('link', { name: 'Duyurular' }).click()
+      await expect(page).toHaveURL(/\/announcements/)
+      await page.goBack()
+      await expect(coachField).toHaveValue(`${uniquePlan} taslak`)
+      await page.getByRole('button', { name: 'Değişikliklerden vazgeç' }).click()
+      await expect(coachField).toHaveValue(uniquePlan)
 
       // --- 2) Danışan ikinci bir tarayıcı bağlamında aynı içeriği görmeli ---
       const clientContext = await browser.newContext()
@@ -164,13 +166,13 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
 
       // --- 1) Koç: planı "Antrenman" sekmesinden kaydeder ---
       await loginAsCoach(page)
-      await selectClient(page, CLIENT1_FULL_NAME)
+      await openClient(page, CLIENT1_FULL_NAME)
       await page.getByRole('tab', { name: /Antrenman/ }).click()
 
       const coachField = workoutDayField(page, day)
       await waitForPlanLoaded(coachField)
       await coachField.fill(uniquePlan)
-      await page.getByRole('button', { name: 'Antrenman Tablosunu Güncelle' }).click()
+      await page.getByRole('button', { name: 'Antrenman tablosunu güncelle' }).click()
       await expect(page.getByText(/Antrenman programı kaydedildi\./)).toBeVisible()
 
       // --- 2) Danışan: kendi profil sayfasında aynı içeriği görmeli ---
@@ -306,13 +308,15 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
       // Koç varsayılan `page` bağlamında, danışan ikinci bir bağlamda çalışır.
       const coachPage = page
       await loginAsCoach(coachPage)
-      await selectClient(coachPage, CLIENT2_FULL_NAME)
+      await openClient(coachPage, CLIENT2_FULL_NAME)
       await coachPage.getByRole('tab', { name: /Antrenman/ }).click()
 
       // WorkoutTab.tsx: onay butonundaki ikon (`<Check aria-hidden />`) erişilebilir
       // ada girmez; yine de metnin başına/sonuna ekleme yapılabildiği için
       // substring regex kullanılır (`i` bayrağı YOK: "İşle" noktalı büyük İ içeriyor).
-      const approveButton = coachPage.getByRole('button', { name: /Onayla ve Profiline İşle/ })
+      const approveButton = coachPage.getByRole('button', { name: /Onayla ve programa işle/ })
+      // A program can only be approved while it is open in the table.
+      const showDraftButton = coachPage.getByRole('button', { name: 'Taslağı görüntüle' })
 
       // --- 0) Ön koşul: bekleyen onayları temizle ---
       // supabase/seed.sql her danışan için 1 adet 'pending' onay yaratıyor. Bu
@@ -328,8 +332,12 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
       // bir 'pending' kayıt üretir, yani kuyruk test biterken yine 1 bekleyen kayıtla
       // kalır — ister seed'in ilk kaydı ister bu testin önceki koşusunun bıraktığı
       // kayıt olsun, davranış aynı: testi kendi ürettiği fikstürle "kendi temizler".
+      // Bekleyen onay okunmadan sekme içeriği çizilmez; alan görünüyorsa buton da kesindir.
+      await expect(workoutDayField(coachPage, day)).toBeVisible()
       await expect(async () => {
-        if ((await approveButton.count()) > 0) await approveButton.first().click()
+        if ((await showDraftButton.count()) > 0) await showDraftButton.click()
+        if ((await approveButton.count()) > 0) await approveButton.click()
+        await expect(showDraftButton).toHaveCount(0)
         await expect(approveButton).toHaveCount(0)
       }).toPass({ timeout: 30_000 })
 
@@ -374,11 +382,16 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
         // kendiliğinden tazelenmeyebilir; reload state'i (danışan seçimi dahil)
         // sıfırladığı için danışan yeniden seçilir.
         await coachPage.reload()
-        await selectClient(coachPage, CLIENT2_FULL_NAME)
+        await openClient(coachPage, CLIENT2_FULL_NAME)
         await coachPage.getByRole('tab', { name: /Antrenman/ }).click()
 
-        await expect(coachPage.getByText('ONAY BEKLEYEN PROGRAM VAR')).toBeVisible()
-        await expect(approveButton).toBeVisible()
+        await expect(coachPage.getByText('Onay bekleyen program var.')).toBeVisible()
+        await expect(approveButton).toHaveCount(0)
+        await showDraftButton.click()
+        await expect(workoutDayField(coachPage, day)).toHaveValue(uniquePlan)
+        // What the coach changes in the table is part of what gets published.
+        const editedPlan = `${uniquePlan} koç`
+        await workoutDayField(coachPage, day).fill(editedPlan)
         await approveButton.click()
 
         // useProgramApprovals.ts -> useApproveProgram onSuccess toast'ı.
@@ -393,7 +406,7 @@ test.describe('Plan Akışları (karakterizasyon)', () => {
         await clientPage.getByRole('tab', { name: /Antrenman/ }).click()
 
         const clientFieldAfter = workoutDayField(clientPage, day)
-        await expect(clientFieldAfter).toHaveValue(uniquePlan)
+        await expect(clientFieldAfter).toHaveValue(editedPlan)
         await expect(clientFieldAfter).toBeEnabled()
         await expect(submitButton).toBeEnabled()
         await expect(waitingButton).toHaveCount(0)

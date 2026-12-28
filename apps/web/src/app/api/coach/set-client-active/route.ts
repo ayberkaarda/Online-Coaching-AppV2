@@ -36,7 +36,7 @@ import 'server-only'
 // ─────────────────────────────────────────────────────────────────────────────
 // Pasifleştirme/yeniden aktifleştirme GERİ ALINABİLİR (koç istediğinde tersine
 // çevirir), bu yüzden hesap silme gibi "yazarak doğrulama" gerektirmez; arayüz
-// tek bir onay adımıyla yeter (bkz. CoachUserManagement).
+// tek bir onay adımıyla yeter (bkz. components/users/AccountState).
 
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'

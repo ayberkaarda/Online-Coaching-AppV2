@@ -6,107 +6,34 @@
 // doğrudan Supabase sorgu çağrısı bu dosyada YOKTUR — hepsi `@repo/api-client/hooks/useMessages`
 // içinde).
 
-import { Check, CheckCheck, Download, ImageOff, Info, Paperclip, X } from 'lucide-react'
+import { CheckCheck, Paperclip, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, JSX } from 'react'
 import { toast } from 'sonner'
 
+import { MessageList } from '@/components/messages/MessageList'
 import { recordActivityEvent } from '@/lib/activity/emit'
-import { QueryState, SkeletonText } from '@/components/ui'
+import { QueryState, SkeletonText, buttonPrimary, field } from '@/components/ui'
+import { cn } from '@/lib/utils'
 import {
   resolveConversationClientId,
   useCoachId,
   useMarkConversationRead,
-  useMessageAttachmentDownloadUrl,
-  useMessageAttachmentUrl,
   useMessages,
   usePresence,
   useSendMessage,
   useUnreadCount,
 } from '@repo/api-client'
 import { UploadValidationError, assertValidImageFile } from '@repo/api-client/upload-validation'
-import type { Message, UserRole } from '@repo/types'
+import type { UserRole } from '@repo/types'
 
 export interface MessagesTabProps {
   targetId: string | undefined
   currentUserId: string | undefined
   userRole: UserRole | null | undefined
   selectedClientIds: string[]
-}
-
-/**
- * Bir mesaj ekinin imzalı görüntüleme adresini çözer ve gösterir.
- *
- * Ayrı bileşen olmasının nedeni React Hook kuralı: `useMessageAttachmentUrl`
- * her mesaj için ayrı çağrılmalı, bu da `.map()` gövdesinde DOĞRUDAN
- * çağrılamaz (koşullu/döngüsel hook çağrısı yasak). Bucket PRIVATE olduğu için
- * `getPublicUrl` yerine imzalı adres kullanılır (I-4).
- *
- * ###########################################################################
- * # B-008 — İKİ ADRES, İKİ İŞ                                                #
- * #   `<img src>`  -> `useMessageAttachmentUrl`         (inline; download YOK)#
- * #   "İndir" bağı -> `useMessageAttachmentDownloadUrl` (?download= ->        #
- * #                    `Content-Disposition: attachment`)                     #
- * #                                                                          #
- * # Kullanıcının dosyaya GİTTİĞİ tek yer indirme bağlantısıdır ve o bağlantı  #
- * # artık tarayıcıya "bu bir indirmedir" der. Görsel gösterimi bozmamak için  #
- * # `<img>` adresi DEĞİŞMEDİ. İndirme imzası, görsel gerçekten görünür        #
- * # olduğunda üretilir — görünmeyen bir ek için ikinci bir imza istenmez.     #
- * ###########################################################################
- */
-function MessageAttachmentImage({
-  path,
-  senderLabel,
-}: {
-  path: string
-  senderLabel: string
-}): JSX.Element {
-  const { data: url, isLoading } = useMessageAttachmentUrl(path)
-  const { data: downloadUrl } = useMessageAttachmentDownloadUrl(path, Boolean(url))
-
-  if (isLoading) {
-    return (
-      <div
-        className="flex h-40 w-48 items-center justify-center rounded-card bg-surface"
-        aria-hidden="true"
-      >
-        <span className="h-6 w-6 animate-pulse rounded-full bg-border" />
-      </div>
-    )
-  }
-
-  if (!url) {
-    return (
-      <div className="flex h-24 w-48 flex-col items-center justify-center gap-1 rounded-card bg-surface text-fg-muted">
-        <ImageOff className="h-5 w-5" aria-hidden="true" />
-        <span className="text-xs">Fotoğraf yüklenemedi</span>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-1">
-      {/* eslint-disable-next-line @next/next/no-img-element -- imzalı adres kısa ömürlü (TTL 3600 sn), next/image önbelleği bu süreyle çakışır. */}
-      <img
-        src={url}
-        alt={`${senderLabel} tarafından gönderilen fotoğraf`}
-        className="max-h-64 w-full max-w-[220px] rounded-card object-cover"
-      />
-      {downloadUrl && (
-        <a
-          href={downloadUrl}
-          // `rel` sızıntı kapatır; `download` özniteliği YALNIZCA bir ipucudur —
-          // gerçek zorlama sunucudan gelen `Content-Disposition: attachment`tır
-          // (imzalı adresteki `?download=`), B-008'in kapanış koşulu budur.
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs underline underline-offset-2 opacity-80 hover:opacity-100"
-        >
-          <Download className="h-3 w-3" aria-hidden="true" />
-          İndir
-        </a>
-      )}
-    </div>
-  )
+  /** `fill` takes the height of its container instead of drawing its own box. */
+  layout?: 'card' | 'fill'
 }
 
 export default function MessagesTab({
@@ -114,16 +41,19 @@ export default function MessagesTab({
   currentUserId,
   userRole,
   selectedClientIds,
+  layout = 'card',
 }: MessagesTabProps): JSX.Element {
   const [newMessage, setNewMessage] = useState('')
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
   const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState<string | null>(null)
-  const messagesEndRef = useRef<HTMLDivElement | null>(null)
   const messageListRef = useRef<HTMLDivElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  const { data: coachId } = useCoachId()
+  const coachIdQuery = useCoachId()
+  const coachId = coachIdQuery.data
   const chatPartnerId = userRole === 'coach' ? targetId : (coachId ?? undefined)
+  // Until the partner is known the list is not empty, it is unknown, and nothing can be sent.
+  const isFindingPartner = !chatPartnerId && (!currentUserId || coachIdQuery.isLoading)
   const clientId = resolveConversationClientId(currentUserId, chatPartnerId, coachId)
 
   const { data, isLoading, isError, error, refetch } = useMessages(currentUserId, chatPartnerId)
@@ -132,15 +62,17 @@ export default function MessagesTab({
   const { data: unreadCount = 0 } = useUnreadCount(clientId)
   const { isOnline } = usePresence(currentUserId)
 
+  // The client's messages count as read when they are seen. For the coach an unread message
+  // is open work: it stays open until it is answered or explicitly marked as read.
+  const marksReadOnView = userRole !== 'coach'
+
   const messages = data ?? []
   const isTargetOnline = chatPartnerId ? isOnline(chatPartnerId) : false
 
-  // Liste her değiştiğinde en alta kaydır (DOM güncellemesi için kısa gecikme).
+  // Keep the newest message in view. Only the list scrolls, never the page around it.
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }, 100)
-    return () => clearTimeout(timeoutId)
+    const list = messageListRef.current
+    if (list) list.scrollTop = list.scrollHeight
   }, [messages.length])
 
   // ---------------------------------------------------------------------------
@@ -166,7 +98,7 @@ export default function MessagesTab({
 
   useEffect(() => {
     const root = messageListRef.current
-    if (!root) return
+    if (!root || !marksReadOnView) return
     // Cleanup'ta `.current`'ı DOĞRUDAN okumak yerine sabit bir yerel referansa
     // bağlanır (`intersectingUnreadRef.current` DOM'a değil salt bir `Set`e
     // işaret etse de, react-hooks/exhaustive-deps genel kuralı budur).
@@ -193,7 +125,7 @@ export default function MessagesTab({
       intersecting.clear()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- markConversationRead her render'da yeni referans; yalnızca konuşma değiştiğinde gözlemci yeniden kurulmalı.
-  }, [clientId])
+  }, [clientId, marksReadOnView])
 
   // Sekme arka plandayken görünür kalmış (ama tetiklenmemiş) bir balon varsa,
   // sekme tekrar öne geldiğinde yeniden dene.
@@ -259,6 +191,11 @@ export default function MessagesTab({
       return
     }
 
+    // Taken now: a message that comes in while a photo uploads has not been seen yet.
+    const seenIds = messages
+      .filter((message) => message.receiver_id === currentUserId && message.read_at === null)
+      .map((message) => message.id)
+
     setNewMessage('')
     const file = attachmentFile ?? undefined
     clearAttachment()
@@ -273,7 +210,12 @@ export default function MessagesTab({
       },
       // Faz 4.8 §7c — iyimser güncelleme geri alınabildiği için olay `mutate`
       // çağrısında DEĞİL, yalnızca `onSuccess` dalında yayınlanır.
-      { onSuccess: () => recordActivityEvent('message_sent') }
+      {
+        onSuccess: () => {
+          recordActivityEvent('message_sent')
+          if (!marksReadOnView && seenIds.length > 0) markConversationRead.mutate(seenIds)
+        },
+      }
     )
   }
 
@@ -285,42 +227,67 @@ export default function MessagesTab({
     )
   }
 
+  const presence = (
+    <div className="flex items-center gap-1.5" role="status" aria-live="polite">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'h-2.5 w-2.5 rounded-full',
+          isTargetOnline ? 'bg-success' : 'border border-border-control'
+        )}
+      />
+      <span className={`text-sm ${isTargetOnline ? 'text-success' : 'text-fg-muted'}`}>
+        {isTargetOnline ? 'Çevrimiçi' : 'Çevrimdışı'}
+      </span>
+    </div>
+  )
+
   return (
-    <div className="flex h-[500px] flex-col overflow-hidden rounded-panel border border-border bg-canvas">
+    <div
+      className={cn(
+        'flex flex-col bg-canvas',
+        layout === 'card'
+          ? 'h-[min(40rem,70dvh)] min-h-96 overflow-hidden rounded-panel border border-border'
+          : 'h-full min-h-0'
+      )}
+    >
       {/* Sohbet Başlığı */}
-      <div className="flex items-center justify-between border-b border-border bg-surface-raised p-4">
-        <div className="flex items-center gap-2">
-          <h4 className="text-sm font-bold text-fg">
-            {userRole === 'coach' ? 'Danışan ile Sohbet' : 'Koç ile Sohbet'}
-          </h4>
-          {unreadCount > 0 && (
-            <span
-              className="rounded-control bg-brand px-2 py-0.5 text-xs font-bold text-brand-fg"
-              role="status"
-              aria-label={`${unreadCount} okunmamış mesaj`}
-            >
-              {unreadCount}
-            </span>
-          )}
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-2">
+        <div>
+          <div className="flex items-center gap-2">
+            <h4 className="text-base font-bold text-fg">
+              {layout === 'fill'
+                ? 'Sohbet'
+                : userRole === 'coach'
+                  ? 'Danışan ile Sohbet'
+                  : 'Koç ile Sohbet'}
+            </h4>
+            {unreadCount > 0 && (
+              <span
+                className="rounded-control bg-brand px-2 py-0.5 font-mono text-xs font-bold text-brand-fg"
+                role="status"
+                aria-label={`${unreadCount} okunmamış mesaj`}
+              >
+                {unreadCount}
+              </span>
+            )}
+          </div>
+          {userRole === 'coach' ? presence : null}
         </div>
 
-        <div className="flex items-center gap-1.5" role="status" aria-live="polite">
-          <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
-            {isTargetOnline ? (
-              <>
-                <span className="absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
-              </>
-            ) : (
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-border" />
-            )}
-          </span>
-          <span
-            className={`text-xs font-bold ${isTargetOnline ? 'text-success' : 'text-fg-muted'}`}
+        {!marksReadOnView && unreadCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => markConversationRead.mutate()}
+            disabled={markConversationRead.isPending}
+            className="flex min-h-11 items-center gap-1.5 rounded-control px-2 text-sm font-bold text-accent hover:bg-accent-soft"
           >
-            {isTargetOnline ? 'Çevrimiçi' : 'Çevrimdışı'}
-          </span>
-        </div>
+            <CheckCheck aria-hidden="true" className="h-4 w-4" />
+            Okundu say
+          </button>
+        ) : null}
+
+        {userRole === 'coach' ? null : presence}
       </div>
 
       {/* Mesaj Kutusu */}
@@ -329,97 +296,29 @@ export default function MessagesTab({
         role="log"
         aria-live="polite"
         aria-label="Mesajlar"
-        className="hide-scrollbar flex-1 space-y-4 overflow-y-auto p-4"
+        className="min-h-0 flex-1 overflow-y-auto px-4 pb-4"
       >
         <QueryState
-          isLoading={isLoading}
+          isLoading={isLoading || isFindingPartner}
           isError={isError}
           error={error}
-          skeleton={<SkeletonText lines={4} />}
+          skeleton={<SkeletonText lines={4} className="pt-4" />}
           onRetry={() => void refetch()}
         >
           {messages.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-xs font-bold text-fg-muted">
+            <div className="flex h-full min-h-40 items-center justify-center text-base text-fg-muted">
               Henüz mesaj yok. İlk mesajı gönder!
             </div>
           ) : (
-            <ul className="space-y-4">
-              {messages.map((msg: Message) => {
-                if (msg.kind === 'system') {
-                  return (
-                    <li key={msg.id} className="flex justify-center">
-                      <span className="inline-flex items-center gap-1.5 rounded-control bg-surface px-3 py-1 text-xs text-fg-muted">
-                        <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        {msg.message}
-                      </span>
-                    </li>
-                  )
-                }
-
-                const isMe = msg.sender_id === currentUserId
-
-                return (
-                  <li
-                    key={msg.id}
-                    data-message-id={msg.id}
-                    // GÖZLEM TÜM GELEN balonlara bağlanır (yalnızca `read_at === null`
-                    // olanlara değil): `ref` fonksiyon KİMLİĞİ mesaj okunduktan sonra
-                    // DEĞİŞMEMELİDİR — değişseydi React eski ref'i `null` ile çağırır,
-                    // biz de gözlemciden çıkarmazdık (unobserve edecek referans kalmaz),
-                    // balon kaydırıldıkça sonsuza dek gereksiz callback tetiklenirdi.
-                    // Zaten okunmuş bir balonun görünür olması `markConversationRead`ı
-                    // tekrar tetiklese bile ZARARSIZDIR (sunucu `.is('read_at', null)`
-                    // ile filtreler, 0 satır güncellenir).
-                    ref={!isMe ? observeUnreadBubble : undefined}
-                    className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div
-                      className={`max-w-[70%] rounded-panel p-3 text-sm ${
-                        isMe
-                          ? 'rounded-br-none bg-brand text-brand-fg'
-                          : 'rounded-bl-none border border-border bg-surface-raised text-fg'
-                      }`}
-                    >
-                      <span className="sr-only">{isMe ? 'Sen: ' : 'Karşı taraf: '}</span>
-                      {msg.attachment_path && (
-                        <div className="mb-2">
-                          <MessageAttachmentImage
-                            path={msg.attachment_path}
-                            senderLabel={isMe ? 'Sen' : 'Karşı taraf'}
-                          />
-                        </div>
-                      )}
-                      <p className="whitespace-pre-wrap">{msg.message}</p>
-                      <span
-                        className={`mt-1 flex items-center justify-end gap-1 text-[9px] ${
-                          isMe ? 'text-brand-fg/90' : 'text-fg-muted'
-                        }`}
-                      >
-                        {new Date(msg.created_at).toLocaleTimeString('tr-TR', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                        {isMe &&
-                          (msg.read_at ? (
-                            <>
-                              <CheckCheck className="h-3 w-3" aria-hidden="true" />
-                              <span className="sr-only">Görüldü</span>
-                            </>
-                          ) : (
-                            <>
-                              <Check className="h-3 w-3" aria-hidden="true" />
-                              <span className="sr-only">İletildi</span>
-                            </>
-                          ))}
-                      </span>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
+            <MessageList
+              messages={messages}
+              currentUserId={currentUserId}
+              // Every received bubble is observed, not only the unread ones: the ref must keep
+              // its identity when a message turns read, or the observer would hold on to it.
+              onReceivedRef={marksReadOnView ? observeUnreadBubble : undefined}
+            />
           )}
         </QueryState>
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Ek önizleme */}
@@ -446,10 +345,7 @@ export default function MessagesTab({
       )}
 
       {/* Mesaj Gönderme Formu */}
-      <form
-        onSubmit={handleSend}
-        className="flex gap-2 border-t border-border bg-surface-raised p-4"
-      >
+      <form onSubmit={handleSend} className="flex gap-2 border-t border-border p-3">
         <label htmlFor="chat-message" className="sr-only">
           Mesajınız
         </label>
@@ -465,9 +361,9 @@ export default function MessagesTab({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           aria-label="Fotoğraf ekle"
-          className="shrink-0 rounded-card border border-border bg-canvas px-3 text-fg-muted transition-colors hover:text-accent"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-surface-sunken hover:text-fg"
         >
-          <Paperclip className="h-4 w-4" aria-hidden="true" />
+          <Paperclip className="h-5 w-5" aria-hidden="true" />
         </button>
         <input
           id="chat-message"
@@ -475,12 +371,12 @@ export default function MessagesTab({
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}
           placeholder="Mesajınızı yazın..."
-          className="flex-1 rounded-card border border-border-control bg-canvas p-3 text-sm text-fg placeholder:text-fg-muted focus:border-accent focus:outline-hidden"
+          className={cn(field, 'min-w-0 flex-1')}
         />
         <button
           type="submit"
-          disabled={!newMessage.trim() || sendMessage.isPending}
-          className="rounded-card bg-brand px-6 py-3 font-bold text-brand-fg transition-transform active:scale-[0.97] disabled:opacity-50"
+          disabled={!newMessage.trim() || sendMessage.isPending || isFindingPartner}
+          className={buttonPrimary}
         >
           Gönder
         </button>

@@ -11,12 +11,12 @@
 //
 // Kaynaklar (metinler birebir buradan alındı, tahmin yürütülmedi):
 //   src/components/tabs/FormCheckTab.tsx
-//   src/components/CoachUserManagement.tsx
+//   src/components/client-page/FormHistoryTab.tsx, src/components/queue/FormDetail.tsx
 //   packages/api-client/src/hooks/useFormChecks.ts (toast metinleri)
 
 import { type Page } from '@playwright/test'
 
-import { TEST_USERS, login, loginAsCoach } from './fixtures'
+import { TEST_USERS, login, loginAsCoach, openClient } from './fixtures'
 import { expect, resource, test } from './resource-lock'
 
 // supabase/seed.sql: client1 -> "Ahmet Yılmaz".
@@ -96,41 +96,36 @@ test.describe('Form check akışı (AC-2.3 kanıtı curl ile ayrıca doğruland�
       await expect(clientRecordCard).toBeVisible()
       await expect(clientRecordCard.getByText('Beklemede')).toBeVisible()
 
-      // --- 2) Koç: /users sayfasında bekleyen kuyruğunda kaydı görür, geri bildirim yazar ---
+      // --- 2) Koç: bekleyen kaydı görür, Sıra'da açar, geri bildirim yazar ---
       const coachContext = await browser.newContext()
       const feedback = `E2E geri bildirim ${randomSuffix()}`
       try {
         const coachPage: Page = await coachContext.newPage()
         await loginAsCoach(coachPage)
-        await coachPage.goto('/users')
-
-        await expect(
-          coachPage.getByRole('heading', { name: /Bekleyen Form Checkler/ })
-        ).toBeVisible()
-
-        // Kuyruk kartı: `role="group"` + benzersiz `aria-label` ile TAM OLARAK hedeflenir
-        // (bkz. CoachUserManagement.tsx — kart konteyneri `aria-label={"${ad} form check
-        // kaydı, ${kilo} kg"}`). Seed/önceki koşulardan client1 için BAŞKA bekleyen
-        // kayıtlar da kalmış olabilir; isim + BU KOŞUYA ÖZGÜ kilo bileşimi bunları ayırt eder.
-        // NOT: metin bazlı `div`+`filter({hasText})` YAKLAŞIMI KASITLI OLARAK KULLANILMADI —
-        // ilk denemede ad+kilo'yu saran EN İÇ `div` yalnızca metni sarıyordu, `textarea`/
-        // `button` KARDEŞ öğelerdi ve `.fill()`/`.click()` sessizce (hata vermeden) test
-        // timeout'una kadar beklemişti. `role="group"` kartın KENDİSİNİ (tüm alt öğeleriyle
-        // birlikte) tek, belirsizliksiz bir hedefe indirger.
-        const queueCard = coachPage.getByRole('group', {
-          name: `${CLIENT1_FULL_NAME} form check kaydı, ${uniqueWeight} kg`,
+        // Bekleyen kayıt danışan sayfasında kilosuyla TAM OLARAK bulunur (seed'den ya da önceki
+        // koşulardan kalan başka bekleyen kayıtlar da olabilir); "Yanıtla" onu Sıra'da açar.
+        await openClient(coachPage, CLIENT1_FULL_NAME)
+        await coachPage.getByRole('tab', { name: 'Form check' }).click()
+        const pendingRecord = coachPage.getByRole('group', {
+          name: `Form check kaydı, ${uniqueWeight} kg`,
           exact: true,
         })
-        await expect(queueCard).toBeVisible()
+        await expect(pendingRecord).toBeVisible()
+        await expect(pendingRecord.getByText('Yanıtını bekliyor.')).toBeVisible()
+        await pendingRecord.getByRole('link', { name: 'Yanıtla' }).click()
 
-        await queueCard.getByPlaceholder('Geri bildiriminizi yazın...').fill(feedback)
-        await queueCard.getByRole('button', { name: 'İncele ve Gönder', exact: true }).click()
+        await expect(coachPage).toHaveURL(/item=form/)
+        await coachPage.getByLabel('Ahmet için yanıtın').fill(feedback)
+        await coachPage.getByRole('button', { name: 'Gönder, sıradakine geç' }).click()
 
-        await expect(coachPage.getByText('Geri bildirim danışana iletildi.')).toBeVisible()
-
-        // İncelenen kayıt kuyruktan DÜŞER (status artık 'pending' değil) — client1
-        // için BAŞKA bekleyen kayıt kalmış olsa bile BU kart (isim + bu kilo) artık YOKTUR.
-        await expect(queueCard).toHaveCount(0, { timeout: 15_000 })
+        // Yanıt geri alma süresi dolunca gider, kayıt kuyruktan düşer.
+        await expect(coachPage.getByText('Geri bildirim danışana iletildi.')).toBeVisible({
+          timeout: 20_000,
+        })
+        await openClient(coachPage, CLIENT1_FULL_NAME)
+        await coachPage.getByRole('tab', { name: 'Form check' }).click()
+        await expect(pendingRecord.getByText(feedback)).toBeVisible()
+        await expect(pendingRecord.getByText('Yanıtını bekliyor.')).toHaveCount(0)
       } finally {
         await coachContext.close()
       }
