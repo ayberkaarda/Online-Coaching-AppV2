@@ -74,6 +74,15 @@ WEEKLY_PROGRESSION: tuple[tuple[int, str], ...] = (
 )
 
 # ---------------------------------------------------------------------------
+# Nutrition: safety limits
+# ---------------------------------------------------------------------------
+#: Lowest daily calorie target of a plan.
+MIN_DAILY_KCAL: dict[str, int] = {"female": 1200, "male": 1500}
+
+#: No weight loss plan below this age. The web form has the same limit (``aiDietSchema``).
+MIN_WEIGHT_LOSS_AGE: int = 18
+
+# ---------------------------------------------------------------------------
 # Beslenme: öğün yapısı
 # ---------------------------------------------------------------------------
 #: Günün adlandırılmış öğünleri. Protein ve karbonhidrat seçimleri sırayla bu

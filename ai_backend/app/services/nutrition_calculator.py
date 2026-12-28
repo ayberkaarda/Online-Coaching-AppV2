@@ -26,7 +26,7 @@ Literatür:
 
 from __future__ import annotations
 
-from app.data.constants import ACTIVITY_MULTIPLIER_DEFAULT, ACTIVITY_MULTIPLIERS
+from app.data.constants import ACTIVITY_MULTIPLIER_DEFAULT, ACTIVITY_MULTIPLIERS, MIN_DAILY_KCAL
 from app.schemas.nutrition import Gender, MacroTargets
 from app.schemas.workout import Goal
 
@@ -75,6 +75,11 @@ def calculate_tdee(*, bmr: float, steps: int, goal: Goal) -> float:
     return tdee
 
 
+def apply_calorie_floor(tdee: float, gender: Gender) -> int:
+    """The daily target, never below the minimum that is usual without medical supervision."""
+    return max(round(tdee), MIN_DAILY_KCAL[gender])
+
+
 def calculate_macro_targets(*, weight_kg: float, target_calories: int) -> MacroTargets:
     """Hedef kaloriye göre protein/karbonhidrat/yağ (gram) hedeflerini hesaplar.
 
@@ -97,9 +102,10 @@ def calculate_macro_targets(*, weight_kg: float, target_calories: int) -> MacroT
     ``app.services.diet_generator`` bu durumda yağ bütçesini korumak için
     yağsız protein kaynaklarını tercih eder.
     """
-    target_p = weight_kg * 2.2
     target_f = (target_calories * 0.25) / 9
-    target_c = (target_calories - (target_p * 4) - (target_f * 9)) / 4
+    # A very heavy person with a low target: protein alone must not use more than the calories.
+    target_p = min(weight_kg * 2.2, (target_calories - target_f * 9) / 4)
+    target_c = max(0.0, (target_calories - (target_p * 4) - (target_f * 9)) / 4)
 
     return MacroTargets(
         protein_g=target_p,

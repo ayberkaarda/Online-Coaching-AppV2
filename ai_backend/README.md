@@ -37,7 +37,7 @@ uv run pytest
 
 Kapsam raporu (`--cov=app --cov-report=term-missing`) otomatik olarak
 `pyproject.toml` içindeki `[tool.pytest.ini_options]` ayarlarıyla çalışır;
-minimum kapsam eşiği %70'tir. Son doğrulamada: **63 test geçti, kapsam %92.42**.
+minimum kapsam eşiği %70'tir. Son doğrulamada: **274 test geçti, kapsam %96**.
 
 ## Lint, Format & Tip Kontrolü
 
@@ -69,6 +69,17 @@ Deprecated endpoint'ler geriye dönük uyumluluk için korunmuştur ve OpenAPI
 şemasında `deprecated: true` olarak işaretlenmiştir; yeni entegrasyonlar
 `/analyze/*` yollarını kullanmalıdır.
 
+## Nutrition plan limits
+
+- **Calories:** the target is never below 1,200 kcal (women) or 1,500 kcal (men). A raised target is
+  reported in `notices`.
+- **Age:** no weight loss plan below 18 (`422 minor_weight_loss`).
+- **Food requests:** `user_prompt` is read with a word list (`app/services/food_preferences.py`), not
+  by a language model. Foods that were left out are in `excluded_foods`. A sentence that could not be
+  applied completely is in `notices`. An allergy to one nut removes all nuts. If a whole food group is
+  excluded there is no plan (`422 no_food_left`).
+- **Requests:** the API key and the body size (64 KB) are checked before the body is parsed.
+
 ## Ortam Değişkenleri
 
 Tüm ayarlar `.env` dosyasından veya ortam değişkenlerinden okunur (bkz.
@@ -80,7 +91,7 @@ Tüm ayarlar `.env` dosyasından veya ortam değişkenlerinden okunur (bkz.
 | `VERSION` | `1.0.0` | Uygulama sürümü. |
 | `ENVIRONMENT` | `development` | `development` \| `staging` \| `production`. Production'da hata mesajları generic'e döner. |
 | `CORS_ORIGINS` | `http://localhost:3000` | Virgülle ayrılmış izinli origin listesi. |
-| `API_KEY` | *(boş)* | Ayarlanırsa `/analyze/*` ve `/recommendations` için `X-API-Key` header'ı zorunlu olur. |
+| `API_KEY` | *(boş)* | Ayarlanırsa `/analyze/*` ve `/recommendations` için `X-API-Key` header'ı zorunlu olur. Boş değer ayarlanmamış sayılır; production'da servis başlamaz. |
 | `RATE_LIMIT` | `60/minute` | Genel (varsayılan) istek sınırı. `/analyze/*` ve `/recommendations` ayrıca `20/minute` ile sınırlıdır; `/health*` muaftır. |
 | `LOG_LEVEL` | `INFO` | Log seviyesi. |
 | `LOG_JSON` | `true` | `true` ise production'da JSON log, `false` ise geliştirme konsol formatı. |
